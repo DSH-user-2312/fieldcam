@@ -1,31 +1,18 @@
 import Foundation
 
-/// Configuration for the deterministic synthetic sensor feed used by Simulator Mode and tests.
-public struct SimulationConfig: Codable, Equatable, Sendable {
-    public var scenario: SimulationScenario
-    public var seed: UInt64
-    public var baseLatitude: Double
-    public var baseLongitude: Double
-    public var baseAltitudeMeters: Double
-    public var sampleRateHz: Double
-    public var noiseScale: Double
-
-    public init(
-        scenario: SimulationScenario = .walk,
-        seed: UInt64 = 20261220,
-        baseLatitude: Double = 10.7769,
-        baseLongitude: Double = 106.7009,
-        baseAltitudeMeters: Double = 12.0,
-        sampleRateHz: Double = 20.0,
-        noiseScale: Double = 1.0
-    ) {
-        self.scenario = scenario
-        self.seed = seed
-        self.baseLatitude = baseLatitude
-        self.baseLongitude = baseLongitude
-        self.baseAltitudeMeters = baseAltitudeMeters
-        self.sampleRateHz = sampleRateHz
-        self.noiseScale = noiseScale
+/// Metadata view of the active virtual-device configuration.
+public extension SimulationInfo {
+    init(config: SimulationConfig) {
+        self.init(
+            scenario: config.scenario,
+            seed: config.seed,
+            sampleRateHz: config.sampleRateHz,
+            noiseScale: config.noiseScale,
+            baseLatitude: config.baseLatitude,
+            baseLongitude: config.baseLongitude,
+            baseAltitudeMeters: config.baseAltitudeMeters,
+            generatorVersion: SensorSimulator.generatorVersion
+        )
     }
 }
 

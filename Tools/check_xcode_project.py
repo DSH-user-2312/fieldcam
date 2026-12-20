@@ -70,6 +70,14 @@ def phases_by_isa(target):
     return phases
 
 
+def source_paths(target):
+    phases = phases_by_isa(target)
+    phase = phases['PBXSourcesBuildPhase']
+    names = [build_file_name(k) for k in phase.files]
+    paths = sorted(group_paths.get(ref_id(build_file_ref_id(k)), '<unresolved>') for k in phase.files)
+    return names, paths
+
+
 group_paths = file_ref_paths_from_main_group()
 checks = []
 
@@ -79,74 +87,102 @@ def check(name, cond, detail=''):
     print(f"{'PASS' if cond else 'FAIL'} {name}" + (f' - {detail}' if detail else ''))
 
 
+def swift_paths(folder):
+    return sorted(x.relative_to(ROOT).as_posix() for x in (ROOT / folder).rglob('*.swift'))
+
+
 native_targets = o.get_objects_in_section('PBXNativeTarget')
 targets = {str(getattr(t, 'name', '?')): t for t in native_targets}
-check('two native targets (app + UI tests)', len(native_targets) == 2, f'{len(native_targets)} target(s): {sorted(targets)}')
+check('three native targets (production app, virtual app, UI tests)', len(native_targets) == 3, f'{len(native_targets)} target(s): {sorted(targets)}')
 app_target = targets.get('FieldCam')
+virtual_target = targets.get('FieldCamVirtualDevice')
 ui_target = targets.get('FieldCamUITests')
-if app_target is None or ui_target is None:
-    print('FATAL: app or UI test target missing')
+if app_target is None or virtual_target is None or ui_target is None:
+    print('FATAL: production, virtual or UI test target missing')
     sys.exit(1)
 app_target_id = ref_id(app_target.get_id())
+virtual_target_id = ref_id(virtual_target.get_id())
 ui_target_id = ref_id(ui_target.get_id())
 check('FieldCam target is an app', str(getattr(app_target, 'productType', '')) == 'com.apple.product-type.application', getattr(app_target, 'productType', '?'))
+check('FieldCamVirtualDevice target is an app', str(getattr(virtual_target, 'productType', '')) == 'com.apple.product-type.application', getattr(virtual_target, 'productType', '?'))
 check('FieldCamUITests target is a UI test bundle', str(getattr(ui_target, 'productType', '')) == 'com.apple.product-type.bundle.ui-testing', getattr(ui_target, 'productType', '?'))
 
 dependencies = getattr(ui_target, 'dependencies', [])
 dep_target_ids = [ref_id(getattr(resolve(str(dep_id)), 'target', None)) for dep_id in dependencies]
-check('UI test target depends on FieldCam', app_target_id in dep_target_ids, dep_target_ids)
+check('UI test target depends on the virtual app, not the production app', virtual_target_id in dep_target_ids and app_target_id not in dep_target_ids, dep_target_ids)
 
-# ---- App target -----------------------------------------------------------------
-app_phases = phases_by_isa(app_target)
-check('app target has source/framework/resource phases', sorted(app_phases) == ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase'], sorted(app_phases))
-src_phase = app_phases['PBXSourcesBuildPhase']
-src_names = [build_file_name(k) for k in src_phase.files]
-src_ref_ids = [build_file_ref_id(k) for k in src_phase.files]
-expected_app = sorted(x.name for x in (ROOT / 'FieldCam').rglob('*.swift'))
-expected_core = sorted(x.name for x in (ROOT / 'FieldCamCore' / 'Sources' / 'FieldCamCore').rglob('*.swift'))
-expected_source_paths = sorted([x.relative_to(ROOT).as_posix() for x in (ROOT / 'FieldCam').rglob('*.swift')] + [x.relative_to(ROOT).as_posix() for x in (ROOT / 'FieldCamCore' / 'Sources' / 'FieldCamCore').rglob('*.swift')])
-resolved_src_paths = sorted(group_paths.get(ref_id, '<unresolved>') for ref_id in src_ref_ids)
-check('40 app/core source build files', len(src_names) == 40, len(src_names))
-check('app source build files are unique', len(set(src_names)) == len(src_names), len(set(src_names)))
-check('app source names match files on disk', sorted(src_names) == sorted(expected_app + expected_core), f'app={len(expected_app)} core={len(expected_core)}')
-check('all 40 app/core source refs resolve through the group tree to real files', resolved_src_paths == expected_source_paths and all((ROOT / p).is_file() for p in resolved_src_paths), len(resolved_src_paths))
-check('28 app Swift files', len(expected_app) == 28, len(expected_app))
-check('12 core Swift files', len(expected_core) == 12, len(expected_core))
+# ---- Source partitioning ---------------------------------------------------------
+all_app = swift_paths('FieldCam')
+shared_app = [p for p in all_app if not p.startswith('FieldCam/Devices/Real/') and not p.startswith('FieldCam/Devices/Virtual/')]
+real_device = [p for p in all_app if p.startswith('FieldCam/Devices/Real/')]
+virtual_device = [p for p in all_app if p.startswith('FieldCam/Devices/Virtual/')]
+all_core = swift_paths('FieldCamCore/Sources/FieldCamCore')
+simulator_core = [p for p in all_core if Path(p).name == 'SensorSimulator.swift']
+shared_core = [p for p in all_core if p not in simulator_core]
+expected_prod = sorted(shared_app + real_device + shared_core)
+expected_virtual = sorted(shared_app + virtual_device + all_core)
+expected_ui = swift_paths('FieldCamUITests')
 
-res_phase = app_phases['PBXResourcesBuildPhase']
-res_names = [build_file_name(k) for k in res_phase.files]
-res_ref_ids = [build_file_ref_id(k) for k in res_phase.files]
-resolved_res_paths = sorted(group_paths.get(ref_id, '<unresolved>') for ref_id in res_ref_ids)
-check('resources are Assets.xcassets + PrivacyInfo.xcprivacy', sorted(res_names) == ['Assets.xcassets', 'PrivacyInfo.xcprivacy'], res_names)
-check('Info.plist is not copied as a resource', 'Info.plist' not in res_names, res_names)
-check('resource refs resolve through the group tree to real files', resolved_res_paths == ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy'] and all((ROOT / p).exists() for p in resolved_res_paths), resolved_res_paths)
+check('shared app sources exist', bool(shared_app), len(shared_app))
+check('real-device source set exists', bool(real_device), len(real_device))
+check('virtual-device source set exists', bool(virtual_device), len(virtual_device))
+check('exactly one SensorSimulator core source', len(simulator_core) == 1, simulator_core)
+
+prod_phases = phases_by_isa(app_target)
+virtual_phases = phases_by_isa(virtual_target)
+check('production app target has source/framework/resource phases', sorted(prod_phases) == ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase'], sorted(prod_phases))
+check('virtual app target has source/framework/resource phases', sorted(virtual_phases) == ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase'], sorted(virtual_phases))
+check('production app target build phases count is 3', len(getattr(app_target, 'buildPhases', [])) == 3, len(getattr(app_target, 'buildPhases', [])))
+check('virtual app target build phases count is 3', len(getattr(virtual_target, 'buildPhases', [])) == 3, len(getattr(virtual_target, 'buildPhases', [])))
+
+prod_names, prod_paths = source_paths(app_target)
+virt_names, virt_paths = source_paths(virtual_target)
+check('production source build files match shared + real + core (minus SensorSimulator)', prod_paths == expected_prod and sorted(prod_names) == sorted(Path(p).name for p in expected_prod) and all((ROOT / p).is_file() for p in prod_paths), f'{len(prod_paths)} files')
+check('production source build files are unique', len(set(prod_names)) == len(prod_names), len(set(prod_names)))
+check('production excludes the virtual-device backend', not any(p.startswith('FieldCam/Devices/Virtual/') for p in prod_paths), [p for p in prod_paths if p.startswith('FieldCam/Devices/Virtual/')])
+check('production excludes the simulator engine', not any(Path(p).name == 'SensorSimulator.swift' for p in prod_paths), [p for p in prod_paths if Path(p).name == 'SensorSimulator.swift'])
+check('production includes the real-device backend', sorted(p for p in prod_paths if p.startswith('FieldCam/Devices/Real/')) == sorted(real_device), real_device)
+check('virtual app source build files match shared + virtual + all core', virt_paths == expected_virtual and sorted(virt_names) == sorted(Path(p).name for p in expected_virtual) and all((ROOT / p).is_file() for p in virt_paths), f'{len(virt_paths)} files')
+check('virtual app source build files are unique', len(set(virt_names)) == len(virt_names), len(set(virt_names)))
+check('virtual app excludes the real-device backend', not any(p.startswith('FieldCam/Devices/Real/') for p in virt_paths), [p for p in virt_paths if p.startswith('FieldCam/Devices/Real/')])
+check('virtual app includes the virtual-device backend', sorted(p for p in virt_paths if p.startswith('FieldCam/Devices/Virtual/')) == sorted(virtual_device), virtual_device)
+check('virtual app includes the simulator engine', any(Path(p).name == 'SensorSimulator.swift' for p in virt_paths), simulator_core)
+check('shared-app source count is stable', len(prod_paths) - len(real_device) - len(shared_core) == len(shared_app), f'{len(shared_app)} shared app files')
+
+# ---- Resources / plists -----------------------------------------------------------
 plist_refs = [str(ref.get_id()) for ref in o.get_objects_in_section('PBXFileReference') if getattr(ref, 'path', None) == 'Info.plist']
-check('Info.plist ref resolves to FieldCam/Resources/Info.plist', len(plist_refs) == 1 and group_paths.get(plist_refs[0]) == 'FieldCam/Resources/Info.plist', [group_paths.get(x) for x in plist_refs])
-check('app target build phases count is 3', len(getattr(app_target, 'buildPhases', [])) == 3, len(getattr(app_target, 'buildPhases', [])))
+virtual_plist_refs = [str(ref.get_id()) for ref in o.get_objects_in_section('PBXFileReference') if getattr(ref, 'path', None) == 'Info-Virtual.plist']
+check('production Info.plist ref resolves to FieldCam/Resources/Info.plist', len(plist_refs) == 1 and group_paths.get(plist_refs[0]) == 'FieldCam/Resources/Info.plist', [group_paths.get(x) for x in plist_refs])
+check('virtual Info.plist ref resolves to FieldCam/Resources/Info-Virtual.plist', len(virtual_plist_refs) == 1 and group_paths.get(virtual_plist_refs[0]) == 'FieldCam/Resources/Info-Virtual.plist', [group_paths.get(x) for x in virtual_plist_refs])
 
-# ---- UI test target --------------------------------------------------------------
+for label, target, phases in [('production', app_target, prod_phases), ('virtual', virtual_target, virtual_phases)]:
+    res_phase = phases['PBXResourcesBuildPhase']
+    res_names = [build_file_name(k) for k in res_phase.files]
+    res_ref_ids = [build_file_ref_id(k) for k in res_phase.files]
+    resolved_res_paths = sorted(group_paths.get(ref_id, '<unresolved>') for ref_id in res_ref_ids)
+    check(f'{label} resources are Assets.xcassets + PrivacyInfo.xcprivacy', sorted(res_names) == ['Assets.xcassets', 'PrivacyInfo.xcprivacy'], res_names)
+    check(f'{label} Info.plist is not copied as a resource', 'Info.plist' not in res_names and 'Info-Virtual.plist' not in res_names, res_names)
+    check(f'{label} resource refs resolve through the group tree to real files', resolved_res_paths == ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy'] and all((ROOT / p).exists() for p in resolved_res_paths), resolved_res_paths)
+
+# ---- UI test target ---------------------------------------------------------------
 ui_phases = phases_by_isa(ui_target)
 check('UI test target build phases count is 3', len(getattr(ui_target, 'buildPhases', [])) == 3, len(getattr(ui_target, 'buildPhases', [])))
-ui_src_phase = ui_phases['PBXSourcesBuildPhase']
-ui_src_names = [build_file_name(k) for k in ui_src_phase.files]
-ui_src_ref_ids = [build_file_ref_id(k) for k in ui_src_phase.files]
-expected_ui_paths = sorted(x.relative_to(ROOT).as_posix() for x in (ROOT / 'FieldCamUITests').rglob('*.swift'))
-resolved_ui_paths = sorted(group_paths.get(ref_id, '<unresolved>') for ref_id in ui_src_ref_ids)
-check('UI test source build files', sorted(ui_src_names) == sorted(Path(p).name for p in expected_ui_paths) and len(ui_src_names) == len(expected_ui_paths), ui_src_names)
-check('UI test sources resolve through the group tree to real files', resolved_ui_paths == expected_ui_paths and all((ROOT / p).is_file() for p in resolved_ui_paths), resolved_ui_paths)
+ui_names, ui_paths = source_paths(ui_target)
+check('UI test source build files match files on disk', ui_paths == expected_ui and sorted(ui_names) == sorted(Path(p).name for p in expected_ui), ui_names)
 check('UI test target has no app resources', len(getattr(ui_phases['PBXResourcesBuildPhase'], 'files', [])) == 0)
 
 text = Path('FieldCam.xcodeproj/project.pbxproj').read_text(encoding='utf-8')
 for needle in ['IPHONEOS_DEPLOYMENT_TARGET = 17.0;', 'SWIFT_VERSION = 5.0;', 'TARGETED_DEVICE_FAMILY = 1;',
-               'PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app;', 'INFOPLIST_FILE = FieldCam/Resources/Info.plist;',
+               'PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app;', 'PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.virtual;',
+               'INFOPLIST_FILE = FieldCam/Resources/Info.plist;', 'INFOPLIST_FILE = "FieldCam/Resources/Info-Virtual.plist";',
                'GENERATE_INFOPLIST_FILE = NO;', 'CODE_SIGN_STYLE = Automatic;', 'DEVELOPMENT_TEAM = "";',
-               'TEST_TARGET_NAME = FieldCam;', 'PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests;',
+               'TEST_TARGET_NAME = FieldCamVirtualDevice;', 'PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests;',
                'GENERATE_INFOPLIST_FILE = YES;']:
     check('pbxproj contains ' + needle, needle in text, text.count(needle))
 
 project = o.get_objects_in_section('PBXProject')[0]
 project_target_ids = sorted(ref_id(x) for x in getattr(project, 'targets', []))
-check('project lists both targets', project_target_ids == sorted([app_target_id, ui_target_id]), project_target_ids)
+check('project lists all three targets', project_target_ids == sorted([app_target_id, virtual_target_id, ui_target_id]), project_target_ids)
 
 # ---- Shared scheme ---------------------------------------------------------------
 scheme = Path('FieldCam.xcodeproj/xcshareddata/xcschemes/FieldCam.xcscheme')
@@ -162,15 +198,24 @@ if scheme_root is not None:
         testable_ids.append(ref.get('BlueprintIdentifier'))
     for ref in scheme_root.findall('.//BuildAction/BuildActionEntries/BuildActionEntry/BuildableReference'):
         build_names.append(ref.get('BlueprintName'))
-check('scheme builds app and UI tests', sorted(build_names) == ['FieldCam', 'FieldCamUITests'], build_names)
-check('scheme test action includes the UI test bundle', testable_names == ['FieldCamUITests'] and testable_ids == [ui_target_id], f'{testable_names} {testable_ids}')
+check('scheme builds production app, virtual app and UI tests', sorted(build_names) == ['FieldCam', 'FieldCamUITests', 'FieldCamVirtualDevice'], build_names)
+check('scheme test action includes only the UI test bundle', testable_names == ['FieldCamUITests'] and testable_ids == [ui_target_id], f'{testable_names} {testable_ids}')
+macro = []
+if scheme_root is not None:
+    for ref in scheme_root.findall('.//TestAction/MacroExpansion/BuildableReference'):
+        macro.append(ref.get('BlueprintName'))
+check('scheme test macro expands the virtual app', macro == ['FieldCamVirtualDevice'], macro)
 
 # ---- App metadata -----------------------------------------------------------------
-info = plistlib.loads(Path('FieldCam/Resources/Info.plist').read_bytes())
 required_strings = ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
-check('Info.plist parseable and usage strings present', all(bool(info.get(k)) for k in required_strings), sorted(required_strings))
-check('Info.plist enables Files visibility', info.get('UIFileSharingEnabled') is True and info.get('LSSupportsOpeningDocumentsInPlace') is True)
-check('Info.plist portrait iPhone only', info.get('UISupportedInterfaceOrientations') == ['UIInterfaceOrientationPortrait'] and info.get('UIRequiredDeviceCapabilities') == ['arm64'], info.get('UISupportedInterfaceOrientations'))
+for label, plist_path in [('production', 'FieldCam/Resources/Info.plist'), ('virtual', 'FieldCam/Resources/Info-Virtual.plist')]:
+    info = plistlib.loads(Path(plist_path).read_bytes())
+    check(f'{label} Info.plist parseable and usage strings present', all(bool(info.get(k)) for k in required_strings), sorted(required_strings))
+    check(f'{label} Info.plist enables Files visibility', info.get('UIFileSharingEnabled') is True and info.get('LSSupportsOpeningDocumentsInPlace') is True)
+    check(f'{label} Info.plist portrait iPhone only', info.get('UISupportedInterfaceOrientations') == ['UIInterfaceOrientationPortrait'] and info.get('UIRequiredDeviceCapabilities') == ['arm64'], info.get('UISupportedInterfaceOrientations'))
+production_info = plistlib.loads(Path('FieldCam/Resources/Info.plist').read_bytes())
+virtual_info = plistlib.loads(Path('FieldCam/Resources/Info-Virtual.plist').read_bytes())
+check('production and virtual apps have distinct display names', production_info.get('CFBundleDisplayName') == 'FieldCam' and virtual_info.get('CFBundleDisplayName') == 'FieldCam Virtual', [production_info.get('CFBundleDisplayName'), virtual_info.get('CFBundleDisplayName')])
 privacy = plistlib.loads(Path('FieldCam/Resources/PrivacyInfo.xcprivacy').read_bytes())
 api_types = {x['NSPrivacyAccessedAPIType']: x['NSPrivacyAccessedAPITypeReasons'] for x in privacy.get('NSPrivacyAccessedAPITypes', [])}
 check('privacy manifest not tracking', privacy.get('NSPrivacyTracking') is False)
@@ -182,12 +227,17 @@ check('privacy reasons present', api_types == {
 
 summary = {
     'object': 'xcode-project-structure',
-    'sourceBuildFiles': len(src_names),
-    'appSwiftFiles': len(expected_app),
-    'coreSwiftFiles': len(expected_core),
-    'uiTestSwiftFiles': len(expected_ui_paths),
-    'resourceBuildFiles': res_names,
     'nativeTargets': sorted(targets),
+    'productionSourceBuildFiles': len(prod_paths),
+    'virtualSourceBuildFiles': len(virt_paths),
+    'uiTestSwiftFiles': len(expected_ui),
+    'sharedAppSwiftFiles': len(shared_app),
+    'realDeviceSwiftFiles': len(real_device),
+    'virtualDeviceSwiftFiles': len(virtual_device),
+    'coreSwiftFiles': len(all_core),
+    'coreSharedSwiftFiles': len(shared_core),
+    'simulatorCoreSwiftFiles': len(simulator_core),
+    'resourceBuildFiles': ['Assets.xcassets', 'PrivacyInfo.xcprivacy'],
     'checks': checks,
     'passed': all(c['passed'] for c in checks),
 }

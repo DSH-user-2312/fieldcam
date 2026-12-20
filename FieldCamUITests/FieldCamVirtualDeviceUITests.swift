@@ -1,21 +1,21 @@
 import XCTest
 
-/// End-to-end UI test for the signed Simulator build.
-/// Launches FieldCam in Simulator Mode, drives the deterministic sensor channel through the
-/// camera HUD, takes a photo through the real capture pipeline, and checks library/detail/tab navigation.
-final class FieldCamSimulationUITests: XCTestCase {
+/// End-to-end UI test for the separate FieldCamVirtualDevice app.
+/// The production FieldCam target has no simulation mode: this target supplies virtual camera,
+/// location, motion and permission devices behind the same device-facing APIs the real app uses.
+/// The test captures through the app's real capture pipeline and checks library/detail/navigation.
+final class FieldCamVirtualDeviceUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchEnvironment["FIELDCAM_SIMULATION"] = "1"
-        app.launchEnvironment["FIELDCAM_SIM_SCENARIO"] = "walk"
-        app.launchEnvironment["FIELDCAM_SIM_SEED"] = "24680"
-        app.launchEnvironment["FIELDCAM_SIM_RATE"] = "20"
-        app.launchEnvironment["FIELDCAM_SIM_LAT"] = "10.7769"
-        app.launchEnvironment["FIELDCAM_SIM_LON"] = "106.7009"
-        app.launchEnvironment["FIELDCAM_SIM_NOISE"] = "1.0"
+        app = XCUIApplication(bundleIdentifier: "com.fieldcam.app.virtual")
+        app.launchEnvironment["FIELDCAM_VDEV_SCENARIO"] = "walk"
+        app.launchEnvironment["FIELDCAM_VDEV_SEED"] = "24680"
+        app.launchEnvironment["FIELDCAM_VDEV_RATE"] = "20"
+        app.launchEnvironment["FIELDCAM_VDEV_LAT"] = "10.7769"
+        app.launchEnvironment["FIELDCAM_VDEV_LON"] = "106.7009"
+        app.launchEnvironment["FIELDCAM_VDEV_NOISE"] = "1.0"
         app.launch()
     }
 
@@ -25,13 +25,13 @@ final class FieldCamSimulationUITests: XCTestCase {
         }
     }
 
-    func testSimulatedSensorChannelCaptureFlow() throws {
-        // 1. Camera screen shows the simulated feed through the real capture UI.
+    func testVirtualDeviceCaptureFlow() throws {
+        // 1. Camera screen shows the virtual-device feed through the normal capture UI.
         let modeLine = require([
             app.staticTexts["camera.modeLine"],
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "SIMULATED", "PHOTO")).firstMatch,
         ], "simulated camera mode line", timeout: 60)
-        XCTAssertTrue(modeLine.label.contains("SIMULATED"), "Simulator Mode should be active, got: \(modeLine.label)")
+        XCTAssertTrue(modeLine.label.contains("SIMULATED"), "Virtual device provenance should be shown, got: \(modeLine.label)")
 
         let feedBadge = require([
             app.staticTexts["hud.streamBadge"],
@@ -42,15 +42,15 @@ final class FieldCamSimulationUITests: XCTestCase {
         let location = require([
             app.staticTexts["hud.location"],
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "10.77", ", 106.70")).firstMatch,
-        ], "simulated GPS HUD value", timeout: 20)
+        ], "virtual GPS HUD value", timeout: 20)
         let heading = require([
             app.staticTexts["hud.heading"],
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "HDG ")).firstMatch,
-        ], "simulated heading HUD value", timeout: 20)
+        ], "virtual heading HUD value", timeout: 20)
         let motion = require([
             app.staticTexts["hud.motion"],
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "ACC ")).firstMatch,
-        ], "simulated motion HUD value", timeout: 20)
+        ], "virtual motion HUD value", timeout: 20)
         XCTAssertFalse(location.label.isEmpty)
         XCTAssertFalse(heading.label.isEmpty)
         XCTAssertFalse(motion.label.isEmpty)
@@ -58,20 +58,20 @@ final class FieldCamSimulationUITests: XCTestCase {
         // The stream is live, not a one-shot static placeholder.
         let firstLocation = location.label
         Thread.sleep(forTimeInterval: 2.0)
-        XCTAssertNotEqual(firstLocation, location.label, "Simulated GPS channel should update live")
+        XCTAssertNotEqual(firstLocation, location.label, "Virtual GPS channel should update live")
         attachScreenshot("01-camera-simulated-feed")
 
-        // 2. Shutter runs the real simulated-photo and ZIP packaging pipeline.
+        // 2. Shutter runs the app's photo and ZIP packaging pipeline.
         let shutter = require([
             app.buttons["camera.shutter"],
             app.buttons["Take photo"],
         ], "camera shutter", timeout: 20)
         shutter.tap()
         let savedToast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Photo saved as ZIP")).firstMatch
-        XCTAssertTrue(savedToast.waitForExistence(timeout: 60), "Simulated photo should be packaged and saved")
+        XCTAssertTrue(savedToast.waitForExistence(timeout: 60), "Virtual-device photo should be packaged and saved")
         attachScreenshot("02-photo-saved")
 
-        // 3. Library shows the simulated capture.
+        // 3. Library shows the capture produced from virtual devices.
         let openLibrary = require([
             app.buttons["camera.openLibrary"],
             app.buttons["Open capture library"],
@@ -81,7 +81,7 @@ final class FieldCamSimulationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 capture"].waitForExistence(timeout: 20), "One capture should be stored")
         attachScreenshot("03-library")
 
-        // 4. Open the capture detail and check the simulated badge.
+        // 4. Open the capture detail and check the provenance badge.
         let card = require([
             app.buttons["library.captureCard"],
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open capture ")).firstMatch,
@@ -92,36 +92,28 @@ final class FieldCamSimulationUITests: XCTestCase {
         XCTAssertTrue(card.isHittable, "Capture card should be reachable")
         card.tap()
         XCTAssertTrue(app.navigationBars["Capture"].waitForExistence(timeout: 30), "Capture detail should open")
-        XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20), "Detail should show the simulated badge")
+        XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20), "Detail should show the simulated provenance badge")
         attachScreenshot("04-capture-overview")
 
         // Go back to the library using the navigation bar.
         app.navigationBars["Capture"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["CAPTURE ARCHIVE"].waitForExistence(timeout: 20), "Back should return to the library")
 
-        // 5. The tab bar is a live navigation surface; reach Settings -> Simulation Lab.
+        // 5. The production Settings surface identifies the virtual device and has no simulation UI.
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "Settings tab should exist")
         settingsTab.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "Settings tab should open")
+        XCTAssertFalse(app.buttons["settings.openSimulationLab"].exists, "The app must not embed a simulation lab")
+        XCTAssertFalse(app.staticTexts["Simulation Lab"].exists, "The app must not embed a simulation lab")
         attachScreenshot("05-settings")
 
-        let openLab = require([
-            app.buttons["settings.openSimulationLab"],
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Open Simulation Lab")).firstMatch,
-        ], "Open Simulation Lab link", timeout: 20)
-        for _ in 0..<6 where !openLab.isHittable {
+        let deviceModel = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "FieldCam Virtual Device")).firstMatch
+        for _ in 0..<8 where !deviceModel.exists {
             app.swipeUp()
         }
-        XCTAssertTrue(openLab.isHittable, "Simulation Lab link should be reachable")
-        openLab.tap()
-        XCTAssertTrue(app.navigationBars["Simulation Lab"].waitForExistence(timeout: 20), "Simulation Lab should open")
-        XCTAssertTrue(app.staticTexts["LIVE SIMULATED SENSOR FEED"].waitForExistence(timeout: 20), "Simulation Lab feed should render")
-        let seedLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Walking loop", "seed")).firstMatch
-        XCTAssertTrue(seedLine.waitForExistence(timeout: 20), "Simulation Lab should show the running simulation")
-        let seedDigits = seedLine.label.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
-        XCTAssertTrue(seedDigits.contains("24680"), "Launch channel should configure seed 24680, got: \(seedLine.label)")
-        attachScreenshot("06-simulation-lab")
+        XCTAssertTrue(deviceModel.waitForExistence(timeout: 20), "Settings should identify the virtual device")
+        attachScreenshot("06-virtual-device-about")
     }
 
     /// Waits for the first candidate that exists, preferring the earlier (identifier-based) query.

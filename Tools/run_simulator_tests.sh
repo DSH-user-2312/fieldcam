@@ -1,7 +1,11 @@
 #!/bin/bash
-# Build and verify an ad-hoc signed FieldCam Simulator app, launch it on a real iOS Simulator with
-# FieldCam's deterministic simulated sensor channel, run the XCUITest flow, then validate the ZIP
-# the UI test produced through the real capture pipeline.
+# Build and verify ad-hoc signed FieldCam Simulator apps, run the separate FieldCamVirtualDevice
+# app with its deterministic virtual devices, execute the XCUITest flow, then validate the ZIP the
+# test produced through the app's normal capture pipeline.
+#
+# FieldCam (production) and FieldCamVirtualDevice share app sources but use different device
+# backends. The production target contains no simulator engine; only the virtual target is driven
+# by FIELDCAM_VDEV_* launch-environment configuration.
 #
 # Runs on macOS with Xcode. Simulator signing is ad-hoc ("Sign to Run Locally"); this is not a
 # device/App Store signing identity.
@@ -13,6 +17,8 @@ cd "$ROOT"
 DERIVED_DATA="${DERIVED_DATA:-DerivedData}"
 OUT="artifacts/simulator"
 RESULT_BUNDLE="$OUT/FieldCamUITests.xcresult"
+PRODUCTION_BUNDLE_ID="com.fieldcam.app"
+VIRTUAL_BUNDLE_ID="com.fieldcam.app.virtual"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
@@ -36,7 +42,7 @@ swift --version | tee "$OUT/swift-version.log"
 xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$SIM_UDID" -b
 
-echo "== Building ad-hoc signed FieldCam for the Simulator =="
+echo "== Building ad-hoc signed production and virtual apps for testing =="
 set -o pipefail
 xcodebuild \
   -project FieldCam.xcodeproj \
@@ -44,45 +50,66 @@ xcodebuild \
   -configuration Debug \
   -destination "platform=iOS Simulator,id=$SIM_UDID" \
   -derivedDataPath "$DERIVED_DATA" \
+  -parallel-testing-enabled NO \
   CODE_SIGN_IDENTITY="-" \
   CODE_SIGNING_REQUIRED=YES \
   CODE_SIGNING_ALLOWED=YES \
-  build 2>&1 | tee "$OUT/xcodebuild-signed.log"
+  build-for-testing 2>&1 | tee "$OUT/xcodebuild-signed.log"
 
 APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/FieldCam.app"
-if [ ! -d "$APP" ]; then
-  echo "Expected signed app bundle at $APP" >&2
-  exit 1
-fi
+VIRTUAL_APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/FieldCamVirtualDevice.app"
+for bundle in "$APP" "$VIRTUAL_APP"; do
+  if [ ! -d "$bundle" ]; then
+    echo "Expected signed app bundle at $bundle" >&2
+    exit 1
+  fi
+done
 
-echo "== Verifying the code signature =="
-codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | tee "$OUT/codesign-verify.log"
-codesign -dvvv "$APP" > "$OUT/codesign-info.log" 2>&1 || true
-codesign -d --entitlements :- "$APP" > "$OUT/codesign-entitlements.plist" 2>&1 || true
-if ! grep -q 'Signature=adhoc' "$OUT/codesign-info.log"; then
-  echo "Expected an ad-hoc signed simulator build; see $OUT/codesign-info.log" >&2
+echo "== Verifying both code signatures =="
+: > "$OUT/codesign-verify.log"
+: > "$OUT/codesign-info.log"
+for entry in "FieldCam=$APP" "FieldCamVirtualDevice=$VIRTUAL_APP"; do
+  name="${entry%%=*}"
+  bundle="${entry#*=}"
+  {
+    echo "== $name =="
+    codesign --verify --deep --strict --verbose=2 "$bundle"
+  } >> "$OUT/codesign-verify.log" 2>&1
+  {
+    echo "== $name =="
+    codesign -dvvv "$bundle"
+    echo "-- entitlements --"
+    codesign -d --entitlements :- "$bundle" 2>&1 || true
+  } >> "$OUT/codesign-info.log" 2>&1
+done
+if [ "$(grep -c 'Signature=adhoc' "$OUT/codesign-info.log" || true)" -lt 2 ]; then
+  echo "Expected both simulator apps to be ad-hoc signed; see $OUT/codesign-info.log" >&2
   cat "$OUT/codesign-info.log" >&2
   exit 1
 fi
 ditto -c -k --keepParent "$APP" "$OUT/FieldCam-simulator-adhoc-signed.zip"
-shasum -a 256 "$OUT/FieldCam-simulator-adhoc-signed.zip" | tee "$OUT/FieldCam-simulator-adhoc-signed.zip.sha256"
+ditto -c -k --keepParent "$VIRTUAL_APP" "$OUT/FieldCamVirtualDevice-simulator-adhoc-signed.zip"
+shasum -a 256 "$OUT/FieldCam-simulator-adhoc-signed.zip" > "$OUT/FieldCam-simulator-adhoc-signed.zip.sha256"
+shasum -a 256 "$OUT/FieldCamVirtualDevice-simulator-adhoc-signed.zip" > "$OUT/FieldCamVirtualDevice-simulator-adhoc-signed.zip.sha256"
+cat "$OUT/FieldCam-simulator-adhoc-signed.zip.sha256" "$OUT/FieldCamVirtualDevice-simulator-adhoc-signed.zip.sha256" | tee "$OUT/signed-apps.sha256"
 
-echo "== Installing and launching the signed app with the simulated sensor channel =="
-xcrun simctl uninstall "$SIM_UDID" com.fieldcam.app >/dev/null 2>&1 || true
+echo "== Installing both apps; launching the virtual app with deterministic virtual devices =="
+xcrun simctl uninstall "$SIM_UDID" "$PRODUCTION_BUNDLE_ID" >/dev/null 2>&1 || true
+xcrun simctl uninstall "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl install "$SIM_UDID" "$APP"
-SIMCTL_CHILD_FIELDCAM_SIMULATION=1 \
-SIMCTL_CHILD_FIELDCAM_SIM_SCENARIO=walk \
-SIMCTL_CHILD_FIELDCAM_SIM_SEED=24680 \
-SIMCTL_CHILD_FIELDCAM_SIM_RATE=20 \
-SIMCTL_CHILD_FIELDCAM_SIM_LAT=10.7769 \
-SIMCTL_CHILD_FIELDCAM_SIM_LON=106.7009 \
-SIMCTL_CHILD_FIELDCAM_SIM_NOISE=1.0 \
-xcrun simctl launch "$SIM_UDID" com.fieldcam.app | tee "$OUT/simctl-launch.log"
+xcrun simctl install "$SIM_UDID" "$VIRTUAL_APP"
+SIMCTL_CHILD_FIELDCAM_VDEV_SCENARIO=walk \
+SIMCTL_CHILD_FIELDCAM_VDEV_SEED=24680 \
+SIMCTL_CHILD_FIELDCAM_VDEV_RATE=20 \
+SIMCTL_CHILD_FIELDCAM_VDEV_LAT=10.7769 \
+SIMCTL_CHILD_FIELDCAM_VDEV_LON=106.7009 \
+SIMCTL_CHILD_FIELDCAM_VDEV_NOISE=1.0 \
+xcrun simctl launch "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" | tee "$OUT/simctl-launch.log"
 sleep 6
-xcrun simctl io "$SIM_UDID" screenshot "$OUT/simulator-camera-simulated.png" >/dev/null 2>&1 || true
-xcrun simctl terminate "$SIM_UDID" com.fieldcam.app >/dev/null 2>&1 || true
+xcrun simctl io "$SIM_UDID" screenshot "$OUT/simulator-virtual-device-camera.png" >/dev/null 2>&1 || true
+xcrun simctl terminate "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" >/dev/null 2>&1 || true
 
-echo "== Running XCUITest (signed app, live simulator, simulated sensor channel) =="
+echo "== Running XCUITest without rebuilding (virtual app, live simulator, virtual devices) =="
 set +e
 xcodebuild \
   -project FieldCam.xcodeproj \
@@ -94,10 +121,7 @@ xcodebuild \
   -only-testing:FieldCamUITests \
   -parallel-testing-enabled NO \
   -resultBundlePath "$RESULT_BUNDLE" \
-  CODE_SIGN_IDENTITY="-" \
-  CODE_SIGNING_REQUIRED=YES \
-  CODE_SIGNING_ALLOWED=YES \
-  test 2>&1 | tee "$OUT/xcodebuild-uitest.log"
+  test-without-building 2>&1 | tee "$OUT/xcodebuild-uitest.log"
 TEST_STATUS=${PIPESTATUS[0]}
 set -e
 echo "xcodebuild test exit status: $TEST_STATUS"
@@ -117,9 +141,9 @@ fi
 
 if [ "$TEST_STATUS" -ne 0 ]; then
   xcrun simctl spawn "$SIM_UDID" log show --last 10m --style compact \
-    --predicate 'process == "FieldCam" OR process == "FieldCamUITests-Runner" OR process == "FieldCamUITests"' \
+    --predicate 'process == "FieldCam" OR process == "FieldCamVirtualDevice" OR process == "FieldCamUITests-Runner" OR process == "FieldCamUITests"' \
     > "$OUT/simulator-fieldcam-log.txt" 2>&1 || true
-  FAILED_CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" com.fieldcam.app data 2>/dev/null || true)"
+  FAILED_CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" data 2>/dev/null || true)"
   if [ -n "$FAILED_CONTAINER" ] && [ -d "$FAILED_CONTAINER/Documents/FieldCam" ]; then
     rm -rf "$OUT/app-container-library"
     cp -R "$FAILED_CONTAINER/Documents/FieldCam" "$OUT/app-container-library"
@@ -128,14 +152,14 @@ if [ "$TEST_STATUS" -ne 0 ]; then
   exit "$TEST_STATUS"
 fi
 
-echo "== Copying and validating the capture written inside the Simulator app container =="
-CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" com.fieldcam.app data)"
+echo "== Copying and validating the capture written inside the virtual app's container =="
+CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" data)"
 if [ -d "$CONTAINER/Documents/FieldCam" ]; then
   rm -rf "$OUT/app-container-library"
   cp -R "$CONTAINER/Documents/FieldCam" "$OUT/app-container-library"
   printf '%s\n' "$CONTAINER" > "$OUT/app-container-path.txt"
 else
-  echo "No Documents/FieldCam in app container: $CONTAINER" >&2
+  echo "No Documents/FieldCam in virtual app container: $CONTAINER" >&2
   find "$CONTAINER" -maxdepth 4 -print >&2 || true
   exit 1
 fi
@@ -148,4 +172,4 @@ python3 Tools/validate_simulator_capture.py \
   --copy-latest "$OUT/FieldCam-simulated-walk-capture.zip" \
   2>&1 | tee "$OUT/simulator-capture-validation.log"
 
-echo "Simulator build, code-signature check, UI test, and simulated-capture validation passed."
+echo "Both signed builds, signatures, virtual-device UI test, and capture validation passed."

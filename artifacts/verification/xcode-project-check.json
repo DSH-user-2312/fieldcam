@@ -1,25 +1,36 @@
 {
   "object": "xcode-project-structure",
-  "sourceBuildFiles": 40,
-  "appSwiftFiles": 28,
-  "coreSwiftFiles": 12,
+  "nativeTargets": [
+    "FieldCam",
+    "FieldCamUITests",
+    "FieldCamVirtualDevice"
+  ],
+  "productionSourceBuildFiles": 39,
+  "virtualSourceBuildFiles": 42,
   "uiTestSwiftFiles": 1,
+  "sharedAppSwiftFiles": 21,
+  "realDeviceSwiftFiles": 7,
+  "virtualDeviceSwiftFiles": 9,
+  "coreSwiftFiles": 12,
+  "coreSharedSwiftFiles": 11,
+  "simulatorCoreSwiftFiles": 1,
   "resourceBuildFiles": [
     "Assets.xcassets",
     "PrivacyInfo.xcprivacy"
   ],
-  "nativeTargets": [
-    "FieldCam",
-    "FieldCamUITests"
-  ],
   "checks": [
     {
-      "name": "two native targets (app + UI tests)",
+      "name": "three native targets (production app, virtual app, UI tests)",
       "passed": true,
-      "detail": "2 target(s): ['FieldCam', 'FieldCamUITests']"
+      "detail": "3 target(s): ['FieldCam', 'FieldCamUITests', 'FieldCamVirtualDevice']"
     },
     {
       "name": "FieldCam target is an app",
+      "passed": true,
+      "detail": "com.apple.product-type.application"
+    },
+    {
+      "name": "FieldCamVirtualDevice target is an app",
       "passed": true,
       "detail": "com.apple.product-type.application"
     },
@@ -29,14 +40,36 @@
       "detail": "com.apple.product-type.bundle.ui-testing"
     },
     {
-      "name": "UI test target depends on FieldCam",
+      "name": "UI test target depends on the virtual app, not the production app",
       "passed": true,
       "detail": [
-        "FF179624B69128D5DE2506F7"
+        "627F68F23DB6CDF45DB6DB8C"
       ]
     },
     {
-      "name": "app target has source/framework/resource phases",
+      "name": "shared app sources exist",
+      "passed": true,
+      "detail": 21
+    },
+    {
+      "name": "real-device source set exists",
+      "passed": true,
+      "detail": 7
+    },
+    {
+      "name": "virtual-device source set exists",
+      "passed": true,
+      "detail": 9
+    },
+    {
+      "name": "exactly one SensorSimulator core source",
+      "passed": true,
+      "detail": [
+        "FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift"
+      ]
+    },
+    {
+      "name": "production app target has source/framework/resource phases",
       "passed": true,
       "detail": [
         "PBXFrameworksBuildPhase",
@@ -45,37 +78,115 @@
       ]
     },
     {
-      "name": "40 app/core source build files",
+      "name": "virtual app target has source/framework/resource phases",
       "passed": true,
-      "detail": 40
+      "detail": [
+        "PBXFrameworksBuildPhase",
+        "PBXResourcesBuildPhase",
+        "PBXSourcesBuildPhase"
+      ]
     },
     {
-      "name": "app source build files are unique",
+      "name": "production app target build phases count is 3",
       "passed": true,
-      "detail": 40
+      "detail": 3
     },
     {
-      "name": "app source names match files on disk",
+      "name": "virtual app target build phases count is 3",
       "passed": true,
-      "detail": "app=28 core=12"
+      "detail": 3
     },
     {
-      "name": "all 40 app/core source refs resolve through the group tree to real files",
+      "name": "production source build files match shared + real + core (minus SensorSimulator)",
       "passed": true,
-      "detail": 40
+      "detail": "39 files"
     },
     {
-      "name": "28 app Swift files",
+      "name": "production source build files are unique",
       "passed": true,
-      "detail": 28
+      "detail": 39
     },
     {
-      "name": "12 core Swift files",
+      "name": "production excludes the virtual-device backend",
       "passed": true,
-      "detail": 12
+      "detail": []
     },
     {
-      "name": "resources are Assets.xcassets + PrivacyInfo.xcprivacy",
+      "name": "production excludes the simulator engine",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "production includes the real-device backend",
+      "passed": true,
+      "detail": [
+        "FieldCam/Devices/Real/CameraController.swift",
+        "FieldCam/Devices/Real/CameraPreviewView.swift",
+        "FieldCam/Devices/Real/CaptureOrigin.swift",
+        "FieldCam/Devices/Real/DeviceInfoProvider.swift",
+        "FieldCam/Devices/Real/LocationTracker.swift",
+        "FieldCam/Devices/Real/MotionTracker.swift",
+        "FieldCam/Devices/Real/PermissionsCenter.swift"
+      ]
+    },
+    {
+      "name": "virtual app source build files match shared + virtual + all core",
+      "passed": true,
+      "detail": "42 files"
+    },
+    {
+      "name": "virtual app source build files are unique",
+      "passed": true,
+      "detail": 42
+    },
+    {
+      "name": "virtual app excludes the real-device backend",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "virtual app includes the virtual-device backend",
+      "passed": true,
+      "detail": [
+        "FieldCam/Devices/Virtual/SimulatedSceneRenderer.swift",
+        "FieldCam/Devices/Virtual/VirtualCameraController.swift",
+        "FieldCam/Devices/Virtual/VirtualCameraPreview.swift",
+        "FieldCam/Devices/Virtual/VirtualCaptureOrigin.swift",
+        "FieldCam/Devices/Virtual/VirtualDeviceConfiguration.swift",
+        "FieldCam/Devices/Virtual/VirtualDeviceInfoProvider.swift",
+        "FieldCam/Devices/Virtual/VirtualLocationTracker.swift",
+        "FieldCam/Devices/Virtual/VirtualMotionTracker.swift",
+        "FieldCam/Devices/Virtual/VirtualPermissionsCenter.swift"
+      ]
+    },
+    {
+      "name": "virtual app includes the simulator engine",
+      "passed": true,
+      "detail": [
+        "FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift"
+      ]
+    },
+    {
+      "name": "shared-app source count is stable",
+      "passed": true,
+      "detail": "21 shared app files"
+    },
+    {
+      "name": "production Info.plist ref resolves to FieldCam/Resources/Info.plist",
+      "passed": true,
+      "detail": [
+        "FieldCam/Resources/Info.plist"
+      ]
+    },
+    {
+      "name": "virtual Info.plist ref resolves to FieldCam/Resources/Info-Virtual.plist",
+      "passed": true,
+      "detail": [
+        "FieldCam/Resources/Info-Virtual.plist"
+      ]
+    },
+    {
+      "name": "production resources are Assets.xcassets + PrivacyInfo.xcprivacy",
       "passed": true,
       "detail": [
         "Assets.xcassets",
@@ -83,7 +194,7 @@
       ]
     },
     {
-      "name": "Info.plist is not copied as a resource",
+      "name": "production Info.plist is not copied as a resource",
       "passed": true,
       "detail": [
         "Assets.xcassets",
@@ -91,7 +202,7 @@
       ]
     },
     {
-      "name": "resource refs resolve through the group tree to real files",
+      "name": "production resource refs resolve through the group tree to real files",
       "passed": true,
       "detail": [
         "FieldCam/Resources/Assets.xcassets",
@@ -99,16 +210,28 @@
       ]
     },
     {
-      "name": "Info.plist ref resolves to FieldCam/Resources/Info.plist",
+      "name": "virtual resources are Assets.xcassets + PrivacyInfo.xcprivacy",
       "passed": true,
       "detail": [
-        "FieldCam/Resources/Info.plist"
+        "Assets.xcassets",
+        "PrivacyInfo.xcprivacy"
       ]
     },
     {
-      "name": "app target build phases count is 3",
+      "name": "virtual Info.plist is not copied as a resource",
       "passed": true,
-      "detail": 3
+      "detail": [
+        "Assets.xcassets",
+        "PrivacyInfo.xcprivacy"
+      ]
+    },
+    {
+      "name": "virtual resource refs resolve through the group tree to real files",
+      "passed": true,
+      "detail": [
+        "FieldCam/Resources/Assets.xcassets",
+        "FieldCam/Resources/PrivacyInfo.xcprivacy"
+      ]
     },
     {
       "name": "UI test target build phases count is 3",
@@ -116,17 +239,10 @@
       "detail": 3
     },
     {
-      "name": "UI test source build files",
+      "name": "UI test source build files match files on disk",
       "passed": true,
       "detail": [
-        "FieldCamSimulationUITests.swift"
-      ]
-    },
-    {
-      "name": "UI test sources resolve through the group tree to real files",
-      "passed": true,
-      "detail": [
-        "FieldCamUITests/FieldCamSimulationUITests.swift"
+        "FieldCamVirtualDeviceUITests.swift"
       ]
     },
     {
@@ -137,20 +253,25 @@
     {
       "name": "pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0;",
       "passed": true,
-      "detail": 6
+      "detail": 8
     },
     {
       "name": "pbxproj contains SWIFT_VERSION = 5.0;",
       "passed": true,
-      "detail": 6
+      "detail": 8
     },
     {
       "name": "pbxproj contains TARGETED_DEVICE_FAMILY = 1;",
       "passed": true,
-      "detail": 6
+      "detail": 8
     },
     {
       "name": "pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.virtual;",
       "passed": true,
       "detail": 2
     },
@@ -160,22 +281,27 @@
       "detail": 2
     },
     {
-      "name": "pbxproj contains GENERATE_INFOPLIST_FILE = NO;",
+      "name": "pbxproj contains INFOPLIST_FILE = \"FieldCam/Resources/Info-Virtual.plist\";",
       "passed": true,
       "detail": 2
     },
     {
-      "name": "pbxproj contains CODE_SIGN_STYLE = Automatic;",
+      "name": "pbxproj contains GENERATE_INFOPLIST_FILE = NO;",
       "passed": true,
       "detail": 4
+    },
+    {
+      "name": "pbxproj contains CODE_SIGN_STYLE = Automatic;",
+      "passed": true,
+      "detail": 6
     },
     {
       "name": "pbxproj contains DEVELOPMENT_TEAM = \"\";",
       "passed": true,
-      "detail": 4
+      "detail": 6
     },
     {
-      "name": "pbxproj contains TEST_TARGET_NAME = FieldCam;",
+      "name": "pbxproj contains TEST_TARGET_NAME = FieldCamVirtualDevice;",
       "passed": true,
       "detail": 2
     },
@@ -190,9 +316,10 @@
       "detail": 2
     },
     {
-      "name": "project lists both targets",
+      "name": "project lists all three targets",
       "passed": true,
       "detail": [
+        "627F68F23DB6CDF45DB6DB8C",
         "CD3EC75B011E06BDDD63968E",
         "FF179624B69128D5DE2506F7"
       ]
@@ -203,20 +330,28 @@
       "detail": ""
     },
     {
-      "name": "scheme builds app and UI tests",
+      "name": "scheme builds production app, virtual app and UI tests",
       "passed": true,
       "detail": [
         "FieldCam",
+        "FieldCamVirtualDevice",
         "FieldCamUITests"
       ]
     },
     {
-      "name": "scheme test action includes the UI test bundle",
+      "name": "scheme test action includes only the UI test bundle",
       "passed": true,
       "detail": "['FieldCamUITests'] ['CD3EC75B011E06BDDD63968E']"
     },
     {
-      "name": "Info.plist parseable and usage strings present",
+      "name": "scheme test macro expands the virtual app",
+      "passed": true,
+      "detail": [
+        "FieldCamVirtualDevice"
+      ]
+    },
+    {
+      "name": "production Info.plist parseable and usage strings present",
       "passed": true,
       "detail": [
         "NSCameraUsageDescription",
@@ -227,15 +362,46 @@
       ]
     },
     {
-      "name": "Info.plist enables Files visibility",
+      "name": "production Info.plist enables Files visibility",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "Info.plist portrait iPhone only",
+      "name": "production Info.plist portrait iPhone only",
       "passed": true,
       "detail": [
         "UIInterfaceOrientationPortrait"
+      ]
+    },
+    {
+      "name": "virtual Info.plist parseable and usage strings present",
+      "passed": true,
+      "detail": [
+        "NSCameraUsageDescription",
+        "NSLocationWhenInUseUsageDescription",
+        "NSMicrophoneUsageDescription",
+        "NSMotionUsageDescription",
+        "NSPhotoLibraryAddUsageDescription"
+      ]
+    },
+    {
+      "name": "virtual Info.plist enables Files visibility",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "virtual Info.plist portrait iPhone only",
+      "passed": true,
+      "detail": [
+        "UIInterfaceOrientationPortrait"
+      ]
+    },
+    {
+      "name": "production and virtual apps have distinct display names",
+      "passed": true,
+      "detail": [
+        "FieldCam",
+        "FieldCam Virtual"
       ]
     },
     {

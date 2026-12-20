@@ -394,7 +394,6 @@ struct LibraryScreen: View {
             featureLine(icon: "location.fill", tint: Theme.teal, title: "GPS track", detail: "WGS-84 fixes, altitude, speed, course, GeoJSON track and CSV (toggle: GPS).")
             featureLine(icon: "location.north.fill", tint: Theme.sky, title: "Orientation & bearing", detail: "Compass heading, roll, pitch, yaw and physical posture (toggle: Heading).")
             featureLine(icon: "waveform.path.ecg", tint: Theme.violet, title: "Motion sensors", detail: "Accelerometer, gravity, gyroscope, magnetometer, attitude and barometer (toggle: Sensors).")
-            featureLine(icon: "sparkles", tint: Theme.accent, title: "Simulator Mode", detail: "Synthetic camera and deterministic sensor feeds make every feature testable without hardware.")
         }
         .cardStyle()
     }

@@ -86,7 +86,6 @@ struct SettingsScreen: View {
                     headerCard
                     dataRecordingCard
                     cameraDefaultsCard
-                    simulatorCard
                     storageCard
                     permissionsCard
                     aboutCard
@@ -119,7 +118,7 @@ struct SettingsScreen: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Recorder toggles, timer, grid, flash, HUD and simulation settings return to their defaults. Captures and the current library are kept.")
+                Text("Recorder toggles, timer, grid, flash, HUD and other preferences return to their defaults. Captures and the current library are kept.")
             }
         }
     }
@@ -301,75 +300,6 @@ struct SettingsScreen: View {
         .cardStyle()
     }
 
-    // MARK: Simulator
-
-    private var simulatorCard: some View {
-        let config = settingsStore.settings.simulationConfig
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Theme.accent)
-                Text("TESTING")
-                    .font(.system(size: 11, weight: .heavy, design: .rounded))
-                    .tracking(1.4)
-                    .foregroundStyle(Theme.accent)
-                Spacer()
-                if settingsStore.settings.simulationEnabled {
-                    TagPill(text: "ACTIVE", icon: "checkmark.circle.fill", tint: Theme.accent)
-                }
-            }
-            SettingToggleRow(
-                icon: "sparkles",
-                tint: Theme.accent,
-                title: "Simulator Mode",
-                subtitle: "Replaces the camera and sensors with FieldCam's synthetic scene and deterministic sensor generator. Photos, videos, ZIP packaging, library and exports all run through the same pipeline.",
-                isOn: binding(\.simulationEnabled)
-            )
-            HStack(spacing: 8) {
-                TagPill(text: config.scenario.displayName, icon: "figure.walk", tint: Theme.teal)
-                TagPill(text: "seed \(config.seed)", icon: "number", tint: Theme.sky)
-                TagPill(text: "\(AppFormat.fixed(config.sampleRateHz, decimals: 0)) Hz", icon: "metronome", tint: Theme.violet)
-            }
-            NavigationLink {
-                SimulationLabView()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "waveform.path.ecg.rectangle")
-                        .font(.system(size: 14, weight: .bold))
-                    Text("Open Simulation Lab")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                    Spacer()
-                    Text("Feed test data")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.textTertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
-                }
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(Theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.accent.opacity(0.25), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("settings.openSimulationLab")
-            Text("Simulator Mode is also enabled automatically on the iOS Simulator (or launch with “-FieldCamSimulation YES”). No camera, location or motion permissions are needed while it is on.")
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                .fill(Theme.accent.opacity(0.06))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                .stroke(Theme.accent.opacity(0.26), lineWidth: 1)
-        )
-    }
-
     // MARK: Storage
 
     private var storageCard: some View {
@@ -420,7 +350,7 @@ struct SettingsScreen: View {
                     permissions.openSystemSettings()
                 }
             }
-            Text("Denied a permission? Enable it in iOS Settings → FieldCam. You can also leave hardware untouched and turn on Simulator Mode above.")
+            Text("Denied a permission? Enable it in iOS Settings → FieldCam.")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -454,10 +384,11 @@ struct SettingsScreen: View {
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeading(title: "About & privacy")
             InfoRow(label: "App", value: "FieldCam \(device.appVersion) (\(device.appBuild))", icon: "app.badge")
+            InfoRow(label: "Device model", value: device.model, icon: "iphone.gen3")
+                .accessibilityIdentifier("settings.deviceModel")
             InfoRow(label: "Target", value: "iPhone 12 and later · iOS 17+", icon: "iphone.gen3")
             InfoRow(label: "Capture format", value: "Schema v\(CaptureBuilder.schemaVersion) · ZIP with manifest + SHA-256", icon: "shippingbox.fill")
-            InfoRow(label: "Simulator", value: "SensorSimulator v\(SensorSimulator.generatorVersion)", icon: "sparkles")
-            Text("Privacy: all captures stay on this device. FieldCam does not upload anything. Data leaves the app only when you share a ZIP or save media to the Photos library. Simulated captures are marked “SIMULATED” in their manifest, README, library badge and viewer.")
+            Text("Privacy: all captures stay on this device. FieldCam does not upload anything. Data leaves the app only when you share a ZIP or save media to the Photos library. Each capture records its source and is provenance-labelled in the manifest, README, library card and viewer.")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -40,8 +40,6 @@ struct AppSettings: Codable, Equatable {
     var sensorSampleRateHz: Double = 20
     var preRollSeconds: Double = 1.5
     var postRollSeconds: Double = 0.35
-    var simulationEnabled: Bool = false
-    var simulationConfig: SimulationConfig = SimulationConfig()
     var gridEnabled: Bool = true
     var timerSeconds: Int = 0
     var flashModeRaw: String = FlashSetting.auto.rawValue
@@ -50,7 +48,7 @@ struct AppSettings: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
-        case preRollSeconds, postRollSeconds, simulationEnabled, simulationConfig
+        case preRollSeconds, postRollSeconds
         case gridEnabled, timerSeconds, flashModeRaw, showLiveHUD, hapticsEnabled
     }
 
@@ -64,8 +62,6 @@ struct AppSettings: Codable, Equatable {
         sensorSampleRateHz = try c.decodeIfPresent(Double.self, forKey: .sensorSampleRateHz) ?? 20
         preRollSeconds = try c.decodeIfPresent(Double.self, forKey: .preRollSeconds) ?? 1.5
         postRollSeconds = try c.decodeIfPresent(Double.self, forKey: .postRollSeconds) ?? 0.35
-        simulationEnabled = try c.decodeIfPresent(Bool.self, forKey: .simulationEnabled) ?? false
-        simulationConfig = try c.decodeIfPresent(SimulationConfig.self, forKey: .simulationConfig) ?? SimulationConfig()
         gridEnabled = try c.decodeIfPresent(Bool.self, forKey: .gridEnabled) ?? true
         timerSeconds = try c.decodeIfPresent(Int.self, forKey: .timerSeconds) ?? 0
         flashModeRaw = try c.decodeIfPresent(String.self, forKey: .flashModeRaw) ?? FlashSetting.auto.rawValue
@@ -110,57 +106,7 @@ final class SettingsStore: ObservableObject {
            let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
             loaded = decoded
         }
-
-        let environment = ProcessInfo.processInfo.environment
-        let arguments = ProcessInfo.processInfo.arguments
-        var changed = false
-        if arguments.contains("-FieldCamSimulation") || environment["FIELDCAM_SIMULATION"] == "1" {
-            loaded.simulationEnabled = true
-            changed = true
-        }
-        #if DEBUG
-        // Test-only launch channel: lets the simulator UI tests (and developers) choose the
-        // deterministic sensor stream without editing persisted settings by hand.
-        var simulated = loaded.simulationConfig
-        var simulationOverridden = false
-        if let raw = environment["FIELDCAM_SIM_SCENARIO"], let scenario = SimulationScenario(rawValue: raw) {
-            simulated.scenario = scenario
-            simulationOverridden = true
-        }
-        if let raw = environment["FIELDCAM_SIM_SEED"], let seed = UInt64(raw) {
-            simulated.seed = seed
-            simulationOverridden = true
-        }
-        if let raw = environment["FIELDCAM_SIM_RATE"], let rate = Double(raw), (1...100).contains(rate) {
-            simulated.sampleRateHz = rate
-            simulationOverridden = true
-        }
-        if let raw = environment["FIELDCAM_SIM_LAT"], let latitude = Double(raw), (-90...90).contains(latitude) {
-            simulated.baseLatitude = latitude
-            simulationOverridden = true
-        }
-        if let raw = environment["FIELDCAM_SIM_LON"], let longitude = Double(raw), (-180...180).contains(longitude) {
-            simulated.baseLongitude = longitude
-            simulationOverridden = true
-        }
-        if let raw = environment["FIELDCAM_SIM_NOISE"], let noise = Double(raw), (0...10).contains(noise) {
-            simulated.noiseScale = noise
-            simulationOverridden = true
-        }
-        if simulationOverridden {
-            loaded.simulationConfig = simulated
-            changed = true
-        }
-        #endif
-        #if targetEnvironment(simulator)
-        if environment["FIELDCAM_SIMULATION"] != "0" && !defaults.bool(forKey: "FieldCam.didAutoEnableSimulator") {
-            loaded.simulationEnabled = true
-            defaults.set(true, forKey: "FieldCam.didAutoEnableSimulator")
-            changed = true
-        }
-        #endif
         self.settings = loaded
-        if changed { persist() }
     }
 
     func persist() {
@@ -170,8 +116,6 @@ final class SettingsStore: ObservableObject {
     }
 
     func resetToDefaults() {
-        var fresh = AppSettings()
-        fresh.simulationEnabled = settings.simulationEnabled
-        settings = fresh
+        settings = AppSettings()
     }
 }

@@ -13,9 +13,6 @@ struct FocusIndicator: Equatable {
 
 @MainActor
 final class CameraViewModel: ObservableObject {
-    static let simulationMaximumDuration: TimeInterval = 30
-    static let realMaximumDuration = CameraController.maximumVideoDuration
-
     let camera = CameraController()
     private let locationTracker = LocationTracker()
     private let motionTracker = MotionTracker()
@@ -31,7 +28,7 @@ final class CameraViewModel: ObservableObject {
     /// Photo (false) is the default camera mode. It is never persisted, so every launch starts in Photo mode.
     @Published var videoEnabled = false
     @Published var live = SensorSnapshot()
-    @Published var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published var cameraAuthStatus: AVAuthorizationStatus = .notDetermined
     @Published var cameraReady = false
     @Published var cameraUnavailable = false
     @Published var flashMode: FlashSetting = .auto
@@ -50,15 +47,9 @@ final class CameraViewModel: ObservableObject {
     @Published var zoomChips: [Double] = [1.0, 2.0, 3.0]
     @Published var cameraPosition: CameraPosition = .back
     @Published var cameraLens: CameraLens = .wide
-    @Published var isSimulationActive = false
     @Published var maxRecordingDuration: TimeInterval = CameraController.maximumVideoDuration
 
     // MARK: Private runtime state
-
-    private var simulationTimer: Timer?
-    private var simulationStartDate = Date()
-    private var simulationConfig = SimulationConfig()
-    private var simulationSimulator = SensorSimulator()
 
     private var activeCountdownTask: Task<Void, Never>?
     private var focusTask: Task<Void, Never>?
@@ -76,11 +67,9 @@ final class CameraViewModel: ObservableObject {
         app?.settingsStore.settings ?? AppSettings()
     }
 
-    var activeSimulationConfig: SimulationConfig { simulationConfig }
-
-    func simulatedSceneElapsed(at date: Date) -> TimeInterval {
-        max(0, date.timeIntervalSince(simulationStartDate))
-    }
+    /// Provenance comes from the active device backend, not from a runtime simulation switch.
+    var captureSource: CaptureSource { CaptureOrigin.source }
+    var isSimulatedSource: Bool { captureSource == .simulated }
 
     var areControlsLocked: Bool {
         isRecording || isStartingRecording || isFinalizing || isCapturing || countdown != nil
@@ -138,26 +127,8 @@ final class CameraViewModel: ObservableObject {
     func settingsDidChange(_ newSettings: AppSettings) {
         flashMode = newSettings.flashSetting
         timerSeconds = newSettings.timerSeconds
-
-        if newSettings.simulationEnabled != isSimulationActive {
-            guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing else {
-                // Defer switching until the active capture completes.
-                pendingPauseAfterRecording = true
-                return
-            }
-            stopCurrentInputs()
-            startCurrentMode()
-            return
-        }
-
-        if newSettings.simulationEnabled {
-            if newSettings.simulationConfig != simulationConfig, !isRecording, !isFinalizing, !isCapturing {
-                startSimulationDriver(config: newSettings.simulationConfig)
-            }
-        } else {
-            applyRealSensors()
-            camera.setTorch(enabled: videoEnabled && flashMode == .on)
-        }
+        applySensors()
+        camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
 
     private func wireCamera() {
@@ -165,10 +136,10 @@ final class CameraViewModel: ObservableObject {
             Task { @MainActor [weak self] in self?.syncCameraState() }
         }
         camera.onVideoStarted = { [weak self] in
-            Task { @MainActor [weak self] in self?.realVideoDidStart() }
+            Task { @MainActor [weak self] in self?.videoDidStart() }
         }
         camera.onVideoFinished = { [weak self] result in
-            Task { @MainActor [weak self] in await self?.finishRealVideo(result) }
+            Task { @MainActor [weak self] in await self?.finishVideo(result) }
         }
     }
 
@@ -199,31 +170,20 @@ final class CameraViewModel: ObservableObject {
     // MARK: Starting / stopping inputs
 
     private func startCurrentMode() {
-        let settings = currentSettings
-        isSimulationActive = settings.simulationEnabled
-        if settings.simulationEnabled {
-            stopRealInputs()
-            cameraUnavailable = false
-            cameraReady = false
-            maxRecordingDuration = min(Self.simulationMaximumDuration, Self.realMaximumDuration)
-            cameraPosition = cameraPosition == .front && cameraPosition != .back ? cameraPosition : .back
-            applySimulatedLensDefaultsIfNeeded()
-            startSimulationDriver(config: settings.simulationConfig)
-        } else {
-            stopSimulationDriver()
-            cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
-            cameraUnavailable = false
-            maxRecordingDuration = Self.realMaximumDuration
-            camera.start()
-            applyRealSensors()
-            camera.setVideoMode(videoEnabled)
-            camera.setTorch(enabled: videoEnabled && flashMode == .on)
-        }
+        cameraAuthStatus = camera.authorizationStatus
+        cameraUnavailable = false
+        cameraReady = false
+        maxRecordingDuration = CameraController.maximumVideoDuration
+        camera.start()
+        applySensors()
+        camera.setVideoMode(videoEnabled)
+        camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
 
     private func stopCurrentInputs() {
-        stopSimulationDriver()
-        stopRealInputs()
+        if camera.isConfigured || camera.isRunning {
+            camera.stop()
+        }
         locationTracker.stop()
         if motionTrackerRunning {
             motionTracker.stop()
@@ -232,20 +192,7 @@ final class CameraViewModel: ObservableObject {
         cameraReady = false
     }
 
-    private func stopSimulationDriver() {
-        simulationTimer?.invalidate()
-        simulationTimer = nil
-    }
-
-    private func stopRealInputs() {
-        if camera.isConfigured || camera.isRunning {
-            camera.stop()
-        }
-        cameraReady = false
-    }
-
-    private func applyRealSensors() {
-        guard !isSimulationActive else { return }
+    private func applySensors() {
         let settings = currentSettings
         locationTracker.update(location: settings.recordLocation, heading: settings.recordOrientation)
         let wantsMotion = settings.recordSensors || settings.recordOrientation
@@ -263,7 +210,6 @@ final class CameraViewModel: ObservableObject {
     private func syncCameraState() {
         cameraAuthStatus = camera.authorizationStatus
         cameraReady = camera.isConfigured && camera.isRunning
-        if isSimulationActive { return }
         cameraUnavailable = camera.isUnavailable
         cameraPosition = camera.position
         cameraLens = camera.lens
@@ -271,36 +217,6 @@ final class CameraViewModel: ObservableObject {
         let display = displayMultiplier(lens: camera.lens, deviceZoom: Double(camera.zoomFactor))
         zoomReadout = display
         selectedLensChip = matchingChip(for: display)
-    }
-
-    // MARK: Simulation driver
-
-    private func startSimulationDriver(config: SimulationConfig) {
-        stopSimulationDriver()
-        simulationConfig = config
-        simulationSimulator = SensorSimulator(config: config)
-        simulationStartDate = Date()
-        sampleStore.clear()
-        live = SensorSnapshot()
-        let rate = simulationSimulator.config.sampleRateHz
-        let timer = Timer(timeInterval: 1.0 / rate, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.tickSimulation() }
-        }
-        timer.tolerance = 0.004
-        RunLoop.main.add(timer, forMode: .common)
-        simulationTimer = timer
-        tickSimulation()
-    }
-
-    private func tickSimulation() {
-        let elapsed = max(0, Date().timeIntervalSince(simulationStartDate))
-        let reading = simulationSimulator.reading(atElapsed: elapsed, startDate: simulationStartDate)
-        sampleStore.ingest(reading.snapshot)
-        live = reading.snapshot
-    }
-
-    private func simulatedElapsed() -> TimeInterval {
-        max(0, Date().timeIntervalSince(simulationStartDate))
     }
 
     // MARK: Live sensor snapshots (real hardware)
@@ -355,9 +271,7 @@ final class CameraViewModel: ObservableObject {
         let next = flashMode.next
         flashMode = next
         app?.settingsStore.settings.flashSetting = next
-        if !isSimulationActive {
-            camera.setTorch(enabled: videoEnabled && next == .on)
-        }
+        camera.setTorch(enabled: videoEnabled && next == .on)
         haptic(.light)
     }
 
@@ -380,9 +294,7 @@ final class CameraViewModel: ObservableObject {
     func setExposureBias(_ value: Double) {
         let clamped = max(-2.0, min(2.0, value))
         exposureBias = clamped
-        if !isSimulationActive {
-            camera.setExposureBias(Float(clamped))
-        }
+        camera.setExposureBias(Float(clamped))
     }
 
     func setVideoEnabled(_ enabled: Bool) {
@@ -390,29 +302,15 @@ final class CameraViewModel: ObservableObject {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
         videoEnabled = enabled
         haptic(.medium)
-        if !isSimulationActive {
-            camera.setVideoMode(enabled)
-            camera.setTorch(enabled: enabled && flashMode == .on)
-        }
+        camera.setVideoMode(enabled)
+        camera.setTorch(enabled: enabled && flashMode == .on)
     }
 
     func chipsForCurrentCamera() -> [Double] {
-        if isSimulationActive {
-            return cameraPosition == .back ? [0.5, 1.0, 2.0, 3.0] : [1.0, 2.0, 3.0]
-        }
         if camera.availableLenses.contains(.ultraWide) {
             return [0.5, 1.0, 2.0, 3.0]
         }
         return [1.0, 2.0, 3.0]
-    }
-
-    private func applySimulatedLensDefaultsIfNeeded() {
-        zoomChips = chipsForCurrentCamera()
-        if cameraPosition == .front {
-            cameraLens = .wide
-            if zoomReadout < 1.0 { zoomReadout = 1.0 }
-        }
-        selectedLensChip = matchingChip(for: zoomReadout)
     }
 
     private func displayMultiplier(lens: CameraLens, deviceZoom: Double) -> Double {
@@ -426,18 +324,6 @@ final class CameraViewModel: ObservableObject {
     func selectZoomChip(_ chip: Double) {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
         haptic(.light)
-        if isSimulationActive {
-            if chip < 0.99 && cameraPosition == .back {
-                cameraLens = .ultraWide
-                zoomReadout = 0.5
-                selectedLensChip = 0.5
-            } else {
-                cameraLens = .wide
-                zoomReadout = chip
-                selectedLensChip = matchingChip(for: chip)
-            }
-            return
-        }
         if chip < 0.99 {
             guard camera.availableLenses.contains(.ultraWide) else { return }
             zoomReadout = 0.5
@@ -457,18 +343,6 @@ final class CameraViewModel: ObservableObject {
     func applyPinch(scale: Double, baseDisplayZoom: Double) {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
         let rawTarget = baseDisplayZoom * scale
-        if isSimulationActive {
-            let minimum = cameraPosition == .back ? 0.5 : 1.0
-            let target = max(minimum, min(rawTarget, 5.0))
-            if cameraPosition == .back {
-                cameraLens = target < 0.99 ? .ultraWide : .wide
-            } else {
-                cameraLens = .wide
-            }
-            zoomReadout = target
-            selectedLensChip = matchingChip(for: target)
-            return
-        }
         if cameraLens == .ultraWide {
             let target = max(0.5, min(rawTarget, 1.0))
             let deviceZoom = target / 0.5
@@ -488,29 +362,19 @@ final class CameraViewModel: ObservableObject {
         cancelCountdown()
         haptic(.light)
         exposureBias = 0
-        if isSimulationActive {
-            cameraPosition = cameraPosition == .back ? .front : .back
-            cameraLens = .wide
-            zoomReadout = 1.0
-            zoomChips = chipsForCurrentCamera()
-            selectedLensChip = 1.0
-        } else {
-            zoomReadout = 1.0
-            selectedLensChip = 1.0
-            camera.switchCamera { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self = self else { return }
-                    self.camera.setExposureBias(0)
-                }
+        zoomReadout = 1.0
+        selectedLensChip = 1.0
+        camera.switchCamera { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.camera.setExposureBias(0)
             }
         }
     }
 
     func handlePreviewTap(layerPoint: CGPoint, devicePoint: CGPoint) {
         guard !isRecording, !isStartingRecording, !isFinalizing, countdown == nil else { return }
-        if !isSimulationActive {
-            camera.focusAndExpose(at: devicePoint)
-        }
+        camera.focusAndExpose(at: devicePoint)
         let indicator = FocusIndicator(id: UUID(), point: layerPoint, locked: false)
         focusIndicator = indicator
         focusTask?.cancel()
@@ -540,17 +404,15 @@ final class CameraViewModel: ObservableObject {
         }
         guard !isCapturing else { return }
 
-        if !isSimulationActive {
-            guard cameraAuthStatus == .authorized else {
-                if cameraAuthStatus == .denied || cameraAuthStatus == .restricted {
-                    alertMessage = "Camera access is disabled for FieldCam. Enable it in Settings, or turn on Simulator Mode."
-                }
-                return
+        guard cameraAuthStatus == .authorized else {
+            if cameraAuthStatus == .denied || cameraAuthStatus == .restricted {
+                alertMessage = "Camera access is disabled for FieldCam. Enable it in Settings."
             }
-            guard cameraReady else {
-                alertMessage = "The camera is still starting. Try again in a moment, or turn on Simulator Mode in Settings."
-                return
-            }
+            return
+        }
+        guard cameraReady else {
+            alertMessage = "The camera is still starting. Try again in a moment."
+            return
         }
 
         let seconds = timerSeconds
@@ -600,72 +462,17 @@ final class CameraViewModel: ObservableObject {
         let shutterDate = Date()
         isCapturing = true
         haptic(.medium)
-        if isSimulationActive {
+        let info = currentCameraInfo(flash: flashMode)
+        pendingPhotoShutterDate = shutterDate
+        pendingPhotoCameraInfo = info
+        camera.capturePhoto(flash: flashMode) { [weak self] result in
             Task { @MainActor [weak self] in
-                await self?.captureSimulatedPhoto(shutterDate: shutterDate)
-            }
-        } else {
-            let info = currentRealCameraInfo(flash: flashMode)
-            pendingPhotoShutterDate = shutterDate
-            pendingPhotoCameraInfo = info
-            camera.capturePhoto(flash: flashMode) { [weak self] result in
-                Task { @MainActor [weak self] in
-                    await self?.finishRealPhoto(result)
-                }
+                await self?.finishPhoto(result)
             }
         }
     }
 
-    private func captureSimulatedPhoto(shutterDate: Date) async {
-        let settings = currentSettings
-        let options = settings.captureOptions(videoEnabled: false)
-        let config = simulationSimulator.config
-        let elapsed = simulatedElapsed()
-        let position = cameraPosition
-        let zoom = zoomReadout
-        let bias = exposureBias
-        let photoData = SimulatedSceneRenderer.photoJPEG(
-            elapsed: elapsed, zoom: zoom, position: position, timestamp: shutterDate, exposureBias: bias,
-            latitude: config.baseLatitude, longitude: config.baseLongitude
-        ) ?? Data()
-        let thumbData = SimulatedSceneRenderer.thumbnailJPEG(
-            elapsed: elapsed, zoom: zoom, position: position, timestamp: shutterDate,
-            latitude: config.baseLatitude, longitude: config.baseLongitude
-        )
-        let windowStart = shutterDate.addingTimeInterval(-options.preRollSeconds)
-        let windowEnd = shutterDate.addingTimeInterval(options.postRollSeconds)
-        let wait = windowEnd.timeIntervalSinceNow + 0.12
-        if wait > 0 {
-            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
-        }
-        let clip = sampleStore.clip(from: windowStart, to: windowEnd)
-        let cameraInfo = CameraInfo(
-            position: position.rawValue, lens: cameraLens.rawValue, zoomFactor: zoom, flashMode: flashMode.rawValue,
-            hasAudio: false, resolution: "1200x1600"
-        )
-        let draft = CaptureDraft(
-            title: nil,
-            createdAt: shutterDate,
-            kind: .photo,
-            source: .simulated,
-            options: options,
-            window: CaptureWindow(start: windowStart, shutter: shutterDate, end: windowEnd),
-            mediaFileName: "photo.jpg",
-            mediaContentType: "image/jpeg",
-            mediaData: photoData,
-            mediaPixelWidth: 1200,
-            mediaPixelHeight: 1600,
-            thumbnailJPEG: thumbData,
-            camera: cameraInfo,
-            device: .simulatedLab,
-            simulation: simulationSimulator.simulationInfo,
-            notes: nil,
-            samples: clip
-        )
-        await persistDraft(draft, locationExpected: options.recordLocation, isVideo: false)
-    }
-
-    private func finishRealPhoto(_ result: Result<PhotoCaptureOutput, Error>) async {
+    private func finishPhoto(_ result: Result<PhotoCaptureOutput, Error>) async {
         let shutter = pendingPhotoShutterDate ?? Date()
         let cameraInfo = pendingPhotoCameraInfo
         pendingPhotoShutterDate = nil
@@ -687,7 +494,7 @@ final class CameraViewModel: ObservableObject {
             let clip = sampleStore.clip(from: windowStart, to: windowEnd)
             let image = UIImage(data: output.data)
             let thumbnail = image.flatMap { Self.thumbnailJPEG(from: $0, maxDimension: 480) }
-            var info = cameraInfo ?? currentRealCameraInfo(flash: flashMode)
+            var info = cameraInfo ?? currentCameraInfo(flash: flashMode)
             if let image = image {
                 let pixelWidth = Int(image.size.width * image.scale)
                 let pixelHeight = Int(image.size.height * image.scale)
@@ -697,7 +504,7 @@ final class CameraViewModel: ObservableObject {
                 title: nil,
                 createdAt: shutter,
                 kind: .photo,
-                source: .device,
+                source: CaptureOrigin.source,
                 options: options,
                 window: CaptureWindow(start: windowStart, shutter: shutter, end: windowEnd),
                 mediaFileName: "photo.jpg",
@@ -708,7 +515,7 @@ final class CameraViewModel: ObservableObject {
                 thumbnailJPEG: thumbnail,
                 camera: info,
                 device: DeviceInfoProvider.current(),
-                simulation: nil,
+                simulation: CaptureOrigin.simulationInfo,
                 notes: nil,
                 samples: clip
             )
@@ -723,30 +530,18 @@ final class CameraViewModel: ObservableObject {
         let settings = currentSettings
         let options = settings.captureOptions(videoEnabled: true)
         activeRecordingOptions = options
-        maxRecordingDuration = isSimulationActive ? min(Self.simulationMaximumDuration, Self.realMaximumDuration) : Self.realMaximumDuration
+        maxRecordingDuration = CameraController.maximumVideoDuration
         haptic(.medium)
-        if isSimulationActive {
-            activeRecordingCameraInfo = CameraInfo(
-                position: cameraPosition.rawValue, lens: cameraLens.rawValue, zoomFactor: zoomReadout,
-                flashMode: flashMode.rawValue, hasAudio: false, resolution: "540x960"
-            )
-            beginRecordingClock()
-        } else {
-            activeRecordingCameraInfo = currentRealCameraInfo(
-                flash: flashMode,
-                hasAudio: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-                resolution: "1920x1080"
-            )
-            isStartingRecording = true
-            camera.startVideoRecording { [weak self] error in
-                Task { @MainActor [weak self] in
-                    guard let self = self else { return }
-                    if let error = error {
-                        self.isStartingRecording = false
-                        self.activeRecordingOptions = nil
-                        self.activeRecordingCameraInfo = nil
-                        self.alertMessage = error.localizedDescription
-                    }
+        activeRecordingCameraInfo = currentCameraInfo(flash: flashMode)
+        isStartingRecording = true
+        camera.startVideoRecording { [weak self] error in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                if let error = error {
+                    self.isStartingRecording = false
+                    self.activeRecordingOptions = nil
+                    self.activeRecordingCameraInfo = nil
+                    self.alertMessage = error.localizedDescription
                 }
             }
         }
@@ -760,7 +555,7 @@ final class CameraViewModel: ObservableObject {
         startRecordingTimer()
     }
 
-    private func realVideoDidStart() {
+    private func videoDidStart() {
         isStartingRecording = false
         guard !isRecording else { return }
         beginRecordingClock()
@@ -780,9 +575,6 @@ final class CameraViewModel: ObservableObject {
     private func recordingTick() {
         guard isRecording, let start = activeRecordingStart else { return }
         recordingElapsed = max(0, Date().timeIntervalSince(start))
-        if isSimulationActive, recordingElapsed >= maxRecordingDuration {
-            stopRecording()
-        }
     }
 
     private func stopRecording() {
@@ -792,87 +584,10 @@ final class CameraViewModel: ObservableObject {
         isRecording = false
         isFinalizing = true
         haptic(.light)
-        if isSimulationActive {
-            Task { @MainActor [weak self] in
-                await self?.finalizeSimulatedVideo()
-            }
-        } else {
-            camera.stopVideoRecording()
-        }
+        camera.stopVideoRecording()
     }
 
-    private func finalizeSimulatedVideo() async {
-        guard let start = activeRecordingStart else {
-            isFinalizing = false
-            return
-        }
-        let options = activeRecordingOptions ?? currentSettings.captureOptions(videoEnabled: true)
-        let rawDuration = max(0.2, Date().timeIntervalSince(start))
-        let limit = min(Self.simulationMaximumDuration, Self.realMaximumDuration)
-        let duration = min(rawDuration, limit)
-        let windowStart = start.addingTimeInterval(-options.preRollSeconds)
-        let windowEnd = start.addingTimeInterval(duration).addingTimeInterval(options.postRollSeconds)
-        let wait = windowEnd.timeIntervalSinceNow + 0.1
-        if wait > 0 {
-            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
-        }
-        let clip = sampleStore.clip(from: windowStart, to: windowEnd)
-        let config = simulationSimulator.config
-        let startElapsed = max(0, start.timeIntervalSince(simulationStartDate))
-        let position = cameraPosition
-        let zoom = zoomReadout
-        let bias = exposureBias
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("FieldCam-SimVideo-\(UUID().uuidString).mp4")
-        do {
-            let data = try await SimulatedSceneRenderer.renderVideo(
-                to: tempURL,
-                duration: duration,
-                startDate: start,
-                startElapsed: startElapsed,
-                zoom: zoom,
-                position: position,
-                exposureBias: bias,
-                latitude: config.baseLatitude,
-                longitude: config.baseLongitude
-            )
-            let thumb = SimulatedSceneRenderer.thumbnailJPEG(
-                elapsed: startElapsed + 0.2, zoom: zoom, position: position, timestamp: start.addingTimeInterval(0.2),
-                latitude: config.baseLatitude, longitude: config.baseLongitude
-            )
-            try? FileManager.default.removeItem(at: tempURL)
-            var info = activeRecordingCameraInfo ?? CameraInfo(position: position.rawValue, lens: cameraLens.rawValue, zoomFactor: zoom, flashMode: flashMode.rawValue)
-            info.resolution = "540x960"
-            let draft = CaptureDraft(
-                title: nil,
-                createdAt: start,
-                kind: .video,
-                source: .simulated,
-                options: options,
-                window: CaptureWindow(start: windowStart, shutter: start, end: windowEnd),
-                mediaFileName: "video.mp4",
-                mediaContentType: "video/mp4",
-                mediaData: data,
-                mediaDurationSeconds: duration,
-                mediaPixelWidth: 540,
-                mediaPixelHeight: 960,
-                thumbnailJPEG: thumb,
-                camera: info,
-                device: .simulatedLab,
-                simulation: simulationSimulator.simulationInfo,
-                notes: nil,
-                samples: clip
-            )
-            await persistDraft(draft, locationExpected: options.recordLocation, isVideo: true)
-        } catch {
-            try? FileManager.default.removeItem(at: tempURL)
-            isFinalizing = false
-            alertMessage = error.localizedDescription
-            finishRecordingCleanup()
-            handleDeferredPauseIfNeeded()
-        }
-    }
-
-    private func finishRealVideo(_ result: Result<VideoCaptureOutput, Error>) async {
+    private func finishVideo(_ result: Result<VideoCaptureOutput, Error>) async {
         guard isFinalizing || isRecording else {
             // A recording that finished unexpectedly (e.g. max duration reached) still needs finalizing.
             return
@@ -902,25 +617,30 @@ final class CameraViewModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
             let clip = sampleStore.clip(from: windowStart, to: windowEnd)
-            var info = activeRecordingCameraInfo ?? currentRealCameraInfo(flash: flashMode, hasAudio: output.hasAudio, resolution: "1920x1080")
+            var info = activeRecordingCameraInfo ?? currentCameraInfo(
+                flash: flashMode,
+                hasAudio: output.hasAudio,
+                resolution: "\(output.pixelWidth)x\(output.pixelHeight)"
+            )
             info.hasAudio = output.hasAudio
+            info.resolution = "\(output.pixelWidth)x\(output.pixelHeight)"
             let draft = CaptureDraft(
                 title: nil,
                 createdAt: start,
                 kind: .video,
-                source: .device,
+                source: CaptureOrigin.source,
                 options: options,
                 window: CaptureWindow(start: windowStart, shutter: start, end: windowEnd),
-                mediaFileName: "video.mov",
-                mediaContentType: "video/quicktime",
+                mediaFileName: output.fileName,
+                mediaContentType: output.contentType,
                 mediaData: output.data,
                 mediaDurationSeconds: output.duration,
-                mediaPixelWidth: 1080,
-                mediaPixelHeight: 1920,
+                mediaPixelWidth: output.pixelWidth,
+                mediaPixelHeight: output.pixelHeight,
                 thumbnailJPEG: output.thumbnailJPEG,
                 camera: info,
                 device: DeviceInfoProvider.current(),
-                simulation: nil,
+                simulation: CaptureOrigin.simulationInfo,
                 notes: nil,
                 samples: clip
             )
@@ -976,7 +696,7 @@ final class CameraViewModel: ObservableObject {
         }
     }
 
-    private func currentRealCameraInfo(flash: FlashSetting, hasAudio: Bool? = nil, resolution: String? = nil) -> CameraInfo {
+    private func currentCameraInfo(flash: FlashSetting, hasAudio: Bool? = nil, resolution: String? = nil) -> CameraInfo {
         CameraInfo(
             position: camera.position.rawValue,
             lens: camera.lens.rawValue,

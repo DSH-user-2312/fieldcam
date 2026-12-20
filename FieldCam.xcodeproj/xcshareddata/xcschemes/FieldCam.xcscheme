@@ -25,6 +25,20 @@
             buildForRunning = "NO"
             buildForProfiling = "NO"
             buildForArchiving = "NO"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "627F68F23DB6CDF45DB6DB8C"
+               BuildableName = "FieldCamVirtualDevice.app"
+               BlueprintName = "FieldCamVirtualDevice"
+               ReferencedContainer = "container:FieldCam.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
@@ -54,6 +68,15 @@
             </BuildableReference>
          </TestableReference>
       </Testables>
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "627F68F23DB6CDF45DB6DB8C"
+            BuildableName = "FieldCamVirtualDevice.app"
+            BlueprintName = "FieldCamVirtualDevice"
+            ReferencedContainer = "container:FieldCam.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

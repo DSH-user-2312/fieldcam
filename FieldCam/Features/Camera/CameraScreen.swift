@@ -21,12 +21,11 @@ struct CameraScreen: View {
 
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
-                    previewContent(size: geo.size)
+                    previewContent
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
                         .contentShape(Rectangle())
                         .gesture(pinchGesture)
-                        .simultaneousGesture(simulationTapGesture(size: geo.size))
 
                     if settings.gridEnabled {
                         GridOverlay()
@@ -85,11 +84,9 @@ struct CameraScreen: View {
     // MARK: Preview
 
     @ViewBuilder
-    private func previewContent(size: CGSize) -> some View {
-        if model.isSimulationActive {
-            SimulatedCameraPreview(model: model)
-        } else if model.cameraAuthStatus == .authorized && !model.cameraUnavailable {
-            CameraPreviewView(session: model.camera.session) { layerPoint, devicePoint in
+    private var previewContent: some View {
+        if model.cameraAuthStatus == .authorized && !model.cameraUnavailable {
+            model.camera.makePreviewView { layerPoint, devicePoint in
                 model.handlePreviewTap(layerPoint: layerPoint, devicePoint: devicePoint)
             }
         } else {
@@ -109,17 +106,6 @@ struct CameraScreen: View {
             }
             .onEnded { _ in
                 pinchBase = nil
-            }
-    }
-
-    private func simulationTapGesture(size: CGSize) -> some Gesture {
-        SpatialTapGesture()
-            .onEnded { value in
-                guard model.isSimulationActive else { return }
-                let width = max(size.width, 1)
-                let height = max(size.height, 1)
-                let devicePoint = CGPoint(x: value.location.x / width, y: value.location.y / height)
-                model.handlePreviewTap(layerPoint: value.location, devicePoint: devicePoint)
             }
     }
 
@@ -163,7 +149,7 @@ struct CameraScreen: View {
                 Text(modeLine)
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(0.6)
-                    .foregroundStyle(model.isSimulationActive ? Theme.accent : Theme.teal)
+                    .foregroundStyle(model.isSimulatedSource ? Theme.accent : Theme.teal)
                     .lineLimit(1)
                     .accessibilityIdentifier("camera.modeLine")
             }
@@ -172,7 +158,7 @@ struct CameraScreen: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(model.isSimulationActive ? Theme.accent.opacity(0.5) : Color.white.opacity(0.12), lineWidth: 1)
+                    .stroke(model.isSimulatedSource ? Theme.accent.opacity(0.5) : Color.white.opacity(0.12), lineWidth: 1)
             )
 
             Spacer(minLength: 4)
@@ -197,7 +183,7 @@ struct CameraScreen: View {
 
     private var modeLine: String {
         let mode = model.videoEnabled ? "VIDEO" : "PHOTO"
-        if model.isSimulationActive { return "\(mode) · SIMULATED" }
+        if model.isSimulatedSource { return "\(mode) · SIMULATED" }
         let side = model.cameraPosition == .back ? "REAR" : "FRONT"
         return "\(mode) · \(side)"
     }
@@ -263,24 +249,24 @@ struct CameraScreen: View {
             .padding(.vertical, 16)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.accent.opacity(0.35), lineWidth: 1))
-        } else if !model.isSimulationActive {
+        } else {
             if model.cameraAuthStatus == .denied || model.cameraAuthStatus == .restricted {
                 CameraNoticeCard(
                     icon: "camera.fill",
                     title: "Camera access is off",
-                    message: "Allow FieldCam to use the camera in iOS Settings, or switch on Simulator Mode to test with the synthetic camera and sensor feed.",
+                    message: "Allow FieldCam to use the camera in iOS Settings.",
                     primaryTitle: "Open Settings",
                     primaryAction: openSystemSettings,
-                    secondaryTitle: "Enable Simulator Mode",
-                    secondaryAction: { settingsStore.settings.simulationEnabled = true }
+                    secondaryTitle: nil,
+                    secondaryAction: nil
                 )
             } else if model.cameraUnavailable {
                 CameraNoticeCard(
                     icon: "camera.fill",
                     title: "No camera available",
-                    message: "This device or simulator does not expose a camera. Simulator Mode renders a synthetic camera scene and feeds deterministic GPS, heading and motion data through the real capture pipeline.",
-                    primaryTitle: "Enable Simulator Mode",
-                    primaryAction: { settingsStore.settings.simulationEnabled = true },
+                    message: "This device does not expose a camera. FieldCam needs camera hardware to capture.",
+                    primaryTitle: "Open Settings",
+                    primaryAction: openSystemSettings,
                     secondaryTitle: nil,
                     secondaryAction: nil
                 )
@@ -459,33 +445,6 @@ struct CameraScreen: View {
     }
 }
 
-// MARK: - Simulated preview
-
-struct SimulatedCameraPreview: View {
-    @ObservedObject var model: CameraViewModel
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.125)) { timeline in
-            let config = model.activeSimulationConfig
-            let image = SimulatedSceneRenderer.image(
-                size: CGSize(width: 540, height: 960),
-                elapsed: model.simulatedSceneElapsed(at: timeline.date),
-                zoom: model.zoomReadout,
-                position: model.cameraPosition,
-                timestamp: timeline.date,
-                exposureBias: model.exposureBias,
-                latitude: config.baseLatitude,
-                longitude: config.baseLongitude
-            )
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-        }
-    }
-}
-
 // MARK: - Camera controls
 
 struct CameraTopButton: View {
@@ -634,9 +593,9 @@ struct LiveDataHUD: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(model.isSimulationActive ? Theme.accent : Theme.success)
+                        .fill(model.isSimulatedSource ? Theme.accent : Theme.success)
                         .frame(width: 5, height: 5)
-                    Text(model.isSimulationActive ? "LIVE SIM FEED" : "LIVE DATA")
+                    Text(model.isSimulatedSource ? "LIVE SIM FEED" : "LIVE DATA")
                         .font(.system(size: 9, weight: .heavy, design: .rounded))
                         .tracking(1.2)
                         .foregroundStyle(.white.opacity(0.72))

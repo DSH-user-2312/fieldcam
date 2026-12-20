@@ -29,6 +29,11 @@ jobs:
           xcodebuild -version
           python3 --version
 
+      - name: Install Python project-check dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check pbxproj==4.3.3
+
       - name: Run FieldCamCore unit tests
         run: swift test --package-path FieldCamCore
 
@@ -41,20 +46,21 @@ jobs:
             --thumbnail DemoMedia/simulated-landscape-thumbnail.jpg
           python3 Tools/validate_artifacts.py --artifacts artifacts/simtest
 
-      - name: Syntax-check app and core Swift sources
+      - name: Syntax-check app, virtual-device, core and UI-test Swift sources
         run: |
           find FieldCam FieldCamCore/Sources/FieldCamCore FieldCamUITests -name '*.swift' -print0 \
             | xargs -0 xcrun swiftc -parse
 
-      - name: Verify generated Xcode project is current
+      - name: Verify generated Xcode project and device-target separation
         run: |
           python3 Tools/generate_xcodeproj.py
           git diff --exit-code -- FieldCam.xcodeproj
+          .venv/bin/python Tools/check_xcode_project.py
 
-      - name: Build signed simulator app and run simulated-sensor UI tests
+      - name: Build signed production and virtual apps; run virtual-device UI tests
         run: bash Tools/run_simulator_tests.sh
 
-      - name: Upload signed build and simulator runtime evidence
+      - name: Upload signed builds and virtual-device runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:

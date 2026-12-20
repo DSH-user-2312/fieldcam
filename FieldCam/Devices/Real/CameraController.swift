@@ -2,57 +2,7 @@ import Foundation
 import AVFoundation
 import UIKit
 import Combine
-
-enum CameraPosition: String {
-    case back
-    case front
-
-    var avPosition: AVCaptureDevice.Position {
-        self == .back ? .back : .front
-    }
-
-    var label: String {
-        self == .back ? "Back camera" : "Front camera"
-    }
-}
-
-enum CameraLens: String {
-    case wide
-    case ultraWide
-
-    var label: String {
-        self == .wide ? "Wide" : "Ultra Wide"
-    }
-}
-
-struct PhotoCaptureOutput {
-    let data: Data
-    let capturedAt: Date
-}
-
-struct VideoCaptureOutput {
-    let data: Data
-    let duration: TimeInterval
-    let hasAudio: Bool
-    let capturedAt: Date
-    let thumbnailJPEG: Data?
-}
-
-enum CameraControllerError: Error, LocalizedError {
-    case configuration(String)
-    case notReady
-    case captureFailed(String)
-    case recordingFailed(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .configuration(let message): return message
-        case .notReady: return "The camera is not ready yet."
-        case .captureFailed(let message): return message
-        case .recordingFailed(let message): return message
-        }
-    }
-}
+import SwiftUI
 
 /// AVFoundation camera pipeline: photo capture, 1080p movie recording with optional audio,
 /// lens switching, zoom, focus/exposure, flash and torch.
@@ -60,6 +10,11 @@ final class CameraController: NSObject, ObservableObject {
     static let maximumVideoDuration: TimeInterval = 60
 
     let session = AVCaptureSession()
+
+    /// Production preview surface backed by AVCaptureVideoPreviewLayer.
+    func makePreviewView(onTap: @escaping (CGPoint, CGPoint) -> Void) -> AnyView {
+        AnyView(CameraPreviewView(session: session, onTap: onTap))
+    }
 
     private let sessionQueue = DispatchQueue(label: "com.fieldcam.camera.session")
     private let photoOutput = AVCapturePhotoOutput()
@@ -203,7 +158,7 @@ final class CameraController: NSObject, ObservableObject {
                 self.isUnavailable = true
                 self.isConfigured = false
                 self.isRunning = false
-                self.onError?("No camera is available on this device. Turn on Simulator Mode in Settings to test without camera hardware.")
+                self.onError?("No camera is available on this device.")
                 self.onStateChanged?()
             }
             return
