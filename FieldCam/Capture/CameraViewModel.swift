@@ -944,7 +944,9 @@ final class CameraViewModel: ObservableObject {
                 return
             }
             let record = try await library.save(draft: draft)
-            haptic(.success)
+            if currentSettings.hapticsEnabled {
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
             var message = isVideo ? "Video saved as ZIP" : "Photo saved as ZIP"
             message += " · \(AppFormat.bytes(record.zipByteSize))"
             if locationExpected && !record.hasLocation {
