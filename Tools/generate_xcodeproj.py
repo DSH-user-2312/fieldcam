@@ -650,6 +650,19 @@ def main() -> int:
     with (scheme_dir / f"{PROJECT_NAME}.xcscheme").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(scheme)
 
+    # A second shared scheme launches the virtual app directly. It is the main scheme with the
+    # primary app reference repointed at FieldCamVirtualDevice and the redundant virtual build
+    # entry removed; the UI-test target and test macro stay unchanged.
+    virtual_scheme = (
+        scheme
+        .replace(f'BlueprintIdentifier = "{target_id}"', f'BlueprintIdentifier = "{virtual_target_id}"')
+        .replace(f'BuildableName = "{PROJECT_NAME}.app"', f'BuildableName = "{VIRTUAL_APP_NAME}.app"')
+        .replace(f'BlueprintName = "{PROJECT_NAME}"', f'BlueprintName = "{VIRTUAL_APP_NAME}"')
+        .replace(virtual_app_build_entry + "\n", "")
+    )
+    with (scheme_dir / f"{VIRTUAL_APP_NAME}.xcscheme").open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(virtual_scheme)
+
     # Validate both Info.plists.
     for plist in (plist_rel, plist_virtual_rel):
         with (ROOT / plist).open("rb") as fh:

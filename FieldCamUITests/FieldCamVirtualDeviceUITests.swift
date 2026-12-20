@@ -109,10 +109,11 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         attachScreenshot("05-settings")
 
         let deviceModel = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "FieldCam Virtual Device")).firstMatch
-        for _ in 0..<8 where !deviceModel.exists {
+        for _ in 0..<8 where !deviceModel.isHittable {
             app.swipeUp()
         }
         XCTAssertTrue(deviceModel.waitForExistence(timeout: 20), "Settings should identify the virtual device")
+        XCTAssertTrue(deviceModel.isHittable, "The virtual-device About row should be visible after scrolling")
         attachScreenshot("06-virtual-device-about")
     }
 

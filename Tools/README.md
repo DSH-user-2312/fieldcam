@@ -7,11 +7,11 @@ of truth for capture generation.
 |---|---|---|
 | `generate_demo_media.py` | Pillow, numpy, FFmpeg | Renders `DemoMedia/simulated-landscape-photo.jpg`, thumbnail, camera-preview background and the 4 s H.264 demo video. |
 | `generate_app_icon.py` | Pillow | Renders the 1024×1024 app icon. |
-| `generate_xcodeproj.py` | Python stdlib | Writes `FieldCam.xcodeproj` (app + `FieldCamUITests` targets) and its shared scheme from the files on disk. |
-| `check_xcode_project.py` | `pbxproj` | Structural checks on the generated project, UI test target/scheme, Info.plist and privacy manifest. |
+| `generate_xcodeproj.py` | Python stdlib | Writes `FieldCam.xcodeproj` (production `FieldCam`, virtual `FieldCamVirtualDevice`, and `FieldCamUITests` targets) and its shared scheme from the files on disk. Production and virtual targets share the same app source but select different `Devices/Real` / `Devices/Virtual` backends at compile time. |
+| `check_xcode_project.py` | `pbxproj` | Checks the generated project with `pbxproj`: three targets, source membership and production/virtual separation, both Info.plists, UI-test target/dependency, scheme and privacy manifest. |
 | `validate_artifacts.py` | Python stdlib | Independent CRC/hash/schema/catalog checks of the harness output. |
-| `validate_simulator_capture.py` | Python stdlib | Independent checks of a capture ZIP written by the signed app inside the iOS Simulator. |
-| `run_simulator_tests.sh` | macOS, Xcode, iOS Simulator runtime | Builds an ad-hoc signed Simulator app, verifies its signature, launches it with the deterministic simulated sensor channel, runs `FieldCamUITests`, and validates the resulting capture. |
+| `validate_simulator_capture.py` | Python stdlib | Independent checks of a capture ZIP written by the signed virtual app inside the iOS Simulator. |
+| `run_simulator_tests.sh` | macOS, Xcode, iOS Simulator runtime | Builds and ad-hoc-signs both the production and virtual apps, verifies both signatures, launches the virtual app with the deterministic `FIELDCAM_VDEV_*` channel, runs `FieldCamUITests` against `FieldCamVirtualDevice`, and validates the resulting capture. |
 | `export_sample_captures.py` | Python stdlib | Copies the latest harness library (minus empty `tmp/`) to `artifacts/sample-captures/` and writes its README. |
 | `generate_preview.py` | Pillow | Builds the self-contained `preview/index.html` from the harness library, demo media and preview sources. |
 | `preview_template.html`, `preview_style.css`, `preview_core.js`, `preview_detail.js` | — | Browser design-preview sources (not iOS app code). |
@@ -58,9 +58,10 @@ On macOS with Xcode and an iOS Simulator runtime installed:
 bash Tools/run_simulator_tests.sh
 ```
 
-The script writes generated logs, screenshots, the signed app zip, the xcresult bundle and the app's
+The script writes generated logs, screenshots, the signed app zips, the xcresult bundle and the app's
 captured library to `artifacts/simulator/` (ignored by Git). `FieldCamUITests` is the XCUITest
-target; it launches with `FIELDCAM_SIMULATION=1` and optional `FIELDCAM_SIM_*` deterministic
-sensor-channel overrides in DEBUG builds. Selected evidence from CI is archived under
+target, and the test launches the `FieldCamVirtualDevice` app target with deterministic
+`FIELDCAM_VDEV_*` overrides. Those environment variables are read only by the virtual target;
+the production app has no simulation switch. Selected evidence from CI is archived under
 [`artifacts/verification/`](../artifacts/verification/README.md). See
 [`docs/TESTING.md` §11](../docs/TESTING.md#11-signed-simulator-runtime-test-ci).

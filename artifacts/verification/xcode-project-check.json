@@ -351,6 +351,31 @@
       ]
     },
     {
+      "name": "virtual shared scheme exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "virtual scheme builds the virtual app and UI tests",
+      "passed": true,
+      "detail": [
+        "FieldCamVirtualDevice",
+        "FieldCamUITests"
+      ]
+    },
+    {
+      "name": "virtual scheme launches the virtual app",
+      "passed": true,
+      "detail": [
+        "FieldCamVirtualDevice"
+      ]
+    },
+    {
+      "name": "virtual scheme tests only through the UI-test macro expansion",
+      "passed": true,
+      "detail": "['FieldCamUITests'] ['FieldCamVirtualDevice']"
+    },
+    {
       "name": "production Info.plist parseable and usage strings present",
       "passed": true,
       "detail": [

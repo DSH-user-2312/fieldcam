@@ -206,6 +206,28 @@ if scheme_root is not None:
         macro.append(ref.get('BlueprintName'))
 check('scheme test macro expands the virtual app', macro == ['FieldCamVirtualDevice'], macro)
 
+# ---- Virtual-app shared scheme ---------------------------------------------------
+virtual_scheme = Path('FieldCam.xcodeproj/xcshareddata/xcschemes/FieldCamVirtualDevice.xcscheme')
+virtual_scheme_text = virtual_scheme.read_text(encoding='utf-8') if virtual_scheme.exists() else ''
+check('virtual shared scheme exists', virtual_scheme.exists())
+virtual_scheme_root = ET.fromstring(virtual_scheme_text) if virtual_scheme_text else None
+virtual_build_names = []
+virtual_testable_names = []
+virtual_macro = []
+virtual_launch = []
+if virtual_scheme_root is not None:
+    for ref in virtual_scheme_root.findall('.//BuildAction/BuildActionEntries/BuildActionEntry/BuildableReference'):
+        virtual_build_names.append(ref.get('BlueprintName'))
+    for ref in virtual_scheme_root.findall('.//TestAction/Testables/TestableReference/BuildableReference'):
+        virtual_testable_names.append(ref.get('BlueprintName'))
+    for ref in virtual_scheme_root.findall('.//TestAction/MacroExpansion/BuildableReference'):
+        virtual_macro.append(ref.get('BlueprintName'))
+    for ref in virtual_scheme_root.findall('.//LaunchAction/BuildableProductRunnable/BuildableReference'):
+        virtual_launch.append(ref.get('BlueprintName'))
+check('virtual scheme builds the virtual app and UI tests', sorted(virtual_build_names) == ['FieldCamUITests', 'FieldCamVirtualDevice'], virtual_build_names)
+check('virtual scheme launches the virtual app', virtual_launch == ['FieldCamVirtualDevice'], virtual_launch)
+check('virtual scheme tests only through the UI-test macro expansion', virtual_testable_names == ['FieldCamUITests'] and virtual_macro == ['FieldCamVirtualDevice'], f'{virtual_testable_names} {virtual_macro}')
+
 # ---- App metadata -----------------------------------------------------------------
 required_strings = ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
 for label, plist_path in [('production', 'FieldCam/Resources/Info.plist'), ('virtual', 'FieldCam/Resources/Info-Virtual.plist')]:

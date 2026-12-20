@@ -249,6 +249,7 @@ final class CameraController: NSObject, ObservableObject {
         )
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("FieldCam-VirtualVideo-\(UUID().uuidString).mp4")
         Task { [weak self] in
+            guard let self else { return }
             do {
                 let data = try await SimulatedSceneRenderer.renderVideo(
                     to: tempURL,
