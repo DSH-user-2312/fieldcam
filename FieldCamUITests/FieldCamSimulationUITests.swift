@@ -117,8 +117,10 @@ final class FieldCamSimulationUITests: XCTestCase {
         openLab.tap()
         XCTAssertTrue(app.navigationBars["Simulation Lab"].waitForExistence(timeout: 20), "Simulation Lab should open")
         XCTAssertTrue(app.staticTexts["LIVE SIMULATED SENSOR FEED"].waitForExistence(timeout: 20), "Simulation Lab feed should render")
-        let seedLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "seed 24680")).firstMatch
-        XCTAssertTrue(seedLine.waitForExistence(timeout: 20), "Launch channel should configure the generator seed")
+        let seedLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Walking loop", "seed")).firstMatch
+        XCTAssertTrue(seedLine.waitForExistence(timeout: 20), "Simulation Lab should show the running simulation")
+        let seedDigits = seedLine.label.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+        XCTAssertTrue(seedDigits.contains("24680"), "Launch channel should configure seed 24680, got: \(seedLine.label)")
         attachScreenshot("06-simulation-lab")
     }
 
