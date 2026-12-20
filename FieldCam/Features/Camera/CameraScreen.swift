@@ -165,6 +165,7 @@ struct CameraScreen: View {
                     .tracking(0.6)
                     .foregroundStyle(model.isSimulationActive ? Theme.accent : Theme.teal)
                     .lineLimit(1)
+                    .accessibilityIdentifier("camera.modeLine")
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
@@ -335,6 +336,7 @@ struct CameraScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open capture library")
+                .accessibilityIdentifier("camera.openLibrary")
 
                 Spacer()
 
@@ -347,6 +349,7 @@ struct CameraScreen: View {
                 ) {
                     model.shutterTapped()
                 }
+                .accessibilityIdentifier("camera.shutter")
 
                 Spacer()
 
@@ -637,6 +640,7 @@ struct LiveDataHUD: View {
                         .font(.system(size: 9, weight: .heavy, design: .rounded))
                         .tracking(1.2)
                         .foregroundStyle(.white.opacity(0.72))
+                        .accessibilityIdentifier("hud.streamBadge")
                 }
                 if settings.recordLocation { locationRow }
                 if settings.recordOrientation { orientationRow }
@@ -665,6 +669,7 @@ struct LiveDataHUD: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("hud.location")
                 Spacer(minLength: 0)
                 Text(String(format: "±%.0fm", max(0, loc.horizontalAccuracy)))
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
@@ -690,6 +695,7 @@ struct LiveDataHUD: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
+                    .accessibilityIdentifier("hud.heading")
             } else if let heading = model.live.heading {
                 Text("HDG \(Int((heading.trueHeading ?? heading.magneticHeading).rounded()))°  Attitude waiting")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -718,6 +724,7 @@ struct LiveDataHUD: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.66)
+                    .accessibilityIdentifier("hud.motion")
             } else {
                 Text("Waiting for motion sensors")
                     .font(.system(size: 11, weight: .medium, design: .rounded))

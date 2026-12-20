@@ -3,43 +3,64 @@
   "sourceBuildFiles": 40,
   "appSwiftFiles": 28,
   "coreSwiftFiles": 12,
+  "uiTestSwiftFiles": 1,
   "resourceBuildFiles": [
     "Assets.xcassets",
     "PrivacyInfo.xcprivacy"
   ],
+  "nativeTargets": [
+    "FieldCam",
+    "FieldCamUITests"
+  ],
   "checks": [
     {
-      "name": "one native target",
+      "name": "two native targets (app + UI tests)",
       "passed": true,
-      "detail": "1 target(s)"
+      "detail": "2 target(s): ['FieldCam', 'FieldCamUITests']"
     },
     {
-      "name": "target is an app",
+      "name": "FieldCam target is an app",
       "passed": true,
       "detail": "com.apple.product-type.application"
     },
     {
-      "name": "target name FieldCam",
+      "name": "FieldCamUITests target is a UI test bundle",
       "passed": true,
-      "detail": "FieldCam"
+      "detail": "com.apple.product-type.bundle.ui-testing"
     },
     {
-      "name": "40 source build files",
+      "name": "UI test target depends on FieldCam",
+      "passed": true,
+      "detail": [
+        "FF179624B69128D5DE2506F7"
+      ]
+    },
+    {
+      "name": "app target has source/framework/resource phases",
+      "passed": true,
+      "detail": [
+        "PBXFrameworksBuildPhase",
+        "PBXResourcesBuildPhase",
+        "PBXSourcesBuildPhase"
+      ]
+    },
+    {
+      "name": "40 app/core source build files",
       "passed": true,
       "detail": 40
     },
     {
-      "name": "source build files are unique",
+      "name": "app source build files are unique",
       "passed": true,
       "detail": 40
     },
     {
-      "name": "source names match files on disk",
+      "name": "app source names match files on disk",
       "passed": true,
       "detail": "app=28 core=12"
     },
     {
-      "name": "all 40 source refs resolve through the group tree to real files",
+      "name": "all 40 app/core source refs resolve through the group tree to real files",
       "passed": true,
       "detail": 40
     },
@@ -85,24 +106,48 @@
       ]
     },
     {
-      "name": "build phases count is 3",
+      "name": "app target build phases count is 3",
       "passed": true,
       "detail": 3
     },
     {
+      "name": "UI test target build phases count is 3",
+      "passed": true,
+      "detail": 3
+    },
+    {
+      "name": "UI test source build files",
+      "passed": true,
+      "detail": [
+        "FieldCamSimulationUITests.swift"
+      ]
+    },
+    {
+      "name": "UI test sources resolve through the group tree to real files",
+      "passed": true,
+      "detail": [
+        "FieldCamUITests/FieldCamSimulationUITests.swift"
+      ]
+    },
+    {
+      "name": "UI test target has no app resources",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "name": "pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0;",
       "passed": true,
-      "detail": 4
+      "detail": 6
     },
     {
       "name": "pbxproj contains SWIFT_VERSION = 5.0;",
       "passed": true,
-      "detail": 4
+      "detail": 6
     },
     {
       "name": "pbxproj contains TARGETED_DEVICE_FAMILY = 1;",
       "passed": true,
-      "detail": 4
+      "detail": 6
     },
     {
       "name": "pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app;",
@@ -122,12 +167,35 @@
     {
       "name": "pbxproj contains CODE_SIGN_STYLE = Automatic;",
       "passed": true,
-      "detail": 2
+      "detail": 4
     },
     {
       "name": "pbxproj contains DEVELOPMENT_TEAM = \"\";",
       "passed": true,
+      "detail": 4
+    },
+    {
+      "name": "pbxproj contains TEST_TARGET_NAME = FieldCam;",
+      "passed": true,
       "detail": 2
+    },
+    {
+      "name": "pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains GENERATE_INFOPLIST_FILE = YES;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "project lists both targets",
+      "passed": true,
+      "detail": [
+        "CD3EC75B011E06BDDD63968E",
+        "FF179624B69128D5DE2506F7"
+      ]
     },
     {
       "name": "shared scheme exists",
@@ -135,9 +203,17 @@
       "detail": ""
     },
     {
-      "name": "scheme builds/launches FieldCam",
+      "name": "scheme builds app and UI tests",
       "passed": true,
-      "detail": ""
+      "detail": [
+        "FieldCam",
+        "FieldCamUITests"
+      ]
+    },
+    {
+      "name": "scheme test action includes the UI test bundle",
+      "passed": true,
+      "detail": "['FieldCamUITests'] ['CD3EC75B011E06BDDD63968E']"
     },
     {
       "name": "Info.plist parseable and usage strings present",

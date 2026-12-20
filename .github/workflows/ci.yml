@@ -17,7 +17,7 @@ jobs:
   build-and-verify:
     name: Build and verify on macOS
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Check out repository
@@ -43,7 +43,7 @@ jobs:
 
       - name: Syntax-check app and core Swift sources
         run: |
-          find FieldCam FieldCamCore/Sources/FieldCamCore -name '*.swift' -print0 \
+          find FieldCam FieldCamCore/Sources/FieldCamCore FieldCamUITests -name '*.swift' -print0 \
             | xargs -0 xcrun swiftc -parse
 
       - name: Verify generated Xcode project is current
@@ -51,24 +51,15 @@ jobs:
           python3 Tools/generate_xcodeproj.py
           git diff --exit-code -- FieldCam.xcodeproj
 
-      - name: Build FieldCam for iOS Simulator
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project FieldCam.xcodeproj \
-            -scheme FieldCam \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee xcodebuild.log
+      - name: Build signed simulator app and run simulated-sensor UI tests
+        run: bash Tools/run_simulator_tests.sh
 
-      - name: Upload Xcode build log
+      - name: Upload signed build and simulator runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-log
-          path: xcodebuild.log
+          name: simulator-runtime-evidence
+          path: artifacts/simulator/**
           if-no-files-found: ignore
 
       - name: Upload verification reports

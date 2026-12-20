@@ -118,6 +118,40 @@ final class SettingsStore: ObservableObject {
             loaded.simulationEnabled = true
             changed = true
         }
+        #if DEBUG
+        // Test-only launch channel: lets the simulator UI tests (and developers) choose the
+        // deterministic sensor stream without editing persisted settings by hand.
+        var simulated = loaded.simulationConfig
+        var simulationOverridden = false
+        if let raw = environment["FIELDCAM_SIM_SCENARIO"], let scenario = SimulationScenario(rawValue: raw) {
+            simulated.scenario = scenario
+            simulationOverridden = true
+        }
+        if let raw = environment["FIELDCAM_SIM_SEED"], let seed = UInt64(raw) {
+            simulated.seed = seed
+            simulationOverridden = true
+        }
+        if let raw = environment["FIELDCAM_SIM_RATE"], let rate = Double(raw), (1...100).contains(rate) {
+            simulated.sampleRateHz = rate
+            simulationOverridden = true
+        }
+        if let raw = environment["FIELDCAM_SIM_LAT"], let latitude = Double(raw), (-90...90).contains(latitude) {
+            simulated.baseLatitude = latitude
+            simulationOverridden = true
+        }
+        if let raw = environment["FIELDCAM_SIM_LON"], let longitude = Double(raw), (-180...180).contains(longitude) {
+            simulated.baseLongitude = longitude
+            simulationOverridden = true
+        }
+        if let raw = environment["FIELDCAM_SIM_NOISE"], let noise = Double(raw), (0...10).contains(noise) {
+            simulated.noiseScale = noise
+            simulationOverridden = true
+        }
+        if simulationOverridden {
+            loaded.simulationConfig = simulated
+            changed = true
+        }
+        #endif
         #if targetEnvironment(simulator)
         if environment["FIELDCAM_SIMULATION"] != "0" && !defaults.bool(forKey: "FieldCam.didAutoEnableSimulator") {
             loaded.simulationEnabled = true

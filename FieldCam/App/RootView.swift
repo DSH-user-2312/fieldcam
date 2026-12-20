@@ -8,13 +8,18 @@ struct RootView: View {
             TabView(selection: $app.selectedTab) {
                 CameraScreen()
                     .tag(RootTab.camera)
+                    .tabItem { Label("Camera", systemImage: "camera.fill") }
                     .toolbar(.hidden, for: .tabBar)
 
                 LibraryScreen()
                     .tag(RootTab.library)
+                    .tabItem { Label("Library", systemImage: "photo.on.rectangle.angled") }
+                    .toolbar(.visible, for: .tabBar)
 
                 SettingsScreen()
                     .tag(RootTab.settings)
+                    .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                    .toolbar(.visible, for: .tabBar)
             }
             .tint(Theme.accent)
 

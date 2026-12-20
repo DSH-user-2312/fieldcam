@@ -353,6 +353,7 @@ struct SettingsScreen: View {
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.accent.opacity(0.25), lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.openSimulationLab")
             Text("Simulator Mode is also enabled automatically on the iOS Simulator (or launch with “-FieldCamSimulation YES”). No camera, location or motion permissions are needed while it is on.")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)

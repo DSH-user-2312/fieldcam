@@ -211,6 +211,7 @@ struct LibraryScreen: View {
                 )
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("library.captureCard")
             .contextMenu {
                 Button {
                     renameTargetID = record.id

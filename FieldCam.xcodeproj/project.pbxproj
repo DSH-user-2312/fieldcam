@@ -131,6 +131,10 @@
 			isa = PBXBuildFile;
 			fileRef = A4FD3ECA902E88A51487D791;
 		};
+		CDC38988CBDE6AF475EBA684 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 31D1523015F4DBF4A3D52FA2;
+		};
 		D3641A76AC00E4C7159A93AD /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 434F6BF778C9593E8DF2389E;
@@ -176,6 +180,16 @@
 			fileRef = 5E8AB4D33C7A8D6F86714D86;
 		};
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3F0A175AEAC23C7E948CF31E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A9BE68B9792083D88C7DC836;
+			proxyType = 1;
+			remoteGlobalIDString = FF179624B69128D5DE2506F7;
+			remoteInfo = FieldCam;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		049415D37176FE911F9A80FB /* PBXFileReference */ = {
@@ -238,6 +252,12 @@
 			path = CaptureDetailModel.swift;
 			sourceTree = "<group>";
 		};
+		31D1523015F4DBF4A3D52FA2 /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FieldCamSimulationUITests.swift;
+			sourceTree = "<group>";
+		};
 		3912A9F1A1DDCD54852708B0 /* PBXFileReference */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -297,6 +317,13 @@
 			lastKnownFileType = text.xml;
 			path = PrivacyInfo.xcprivacy;
 			sourceTree = "<group>";
+		};
+		5F69234B8DA376D31E04DCE1 /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = FieldCamUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		66D690C4EA1133C8EE36BDC4 /* PBXFileReference */ = {
 			isa = PBXFileReference;
@@ -446,6 +473,12 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B03B143DF3498F66F900678F /* PBXFrameworksBuildPhase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EA8594C83D82D703505DFABE /* PBXFrameworksBuildPhase */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -500,6 +533,7 @@
 			children = (
 				4AE9599AE1D3938788C253F9,
 				6EE619C30FAF9BCC19555A7C,
+				CE2EA080ACD933F9068B604E,
 				E8B77B4240F92D061BFD9B36,
 			);
 			sourceTree = "<group>";
@@ -592,6 +626,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		CE2EA080ACD933F9068B604E /* PBXGroup */ = {
+			isa = PBXGroup;
+			children = (
+				31D1523015F4DBF4A3D52FA2,
+			);
+			path = FieldCamUITests;
+			sourceTree = "<group>";
+		};
 		E65486D442C1234F56F8230D /* PBXGroup */ = {
 			isa = PBXGroup;
 			children = (
@@ -605,6 +647,7 @@
 			isa = PBXGroup;
 			children = (
 				66D690C4EA1133C8EE36BDC4,
+				5F69234B8DA376D31E04DCE1,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -622,6 +665,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		CD3EC75B011E06BDDD63968E /* PBXNativeTarget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4907CAC000E9BC0D1FED07EA;
+			buildPhases = (
+				2CC4324285A4980E347E09EE,
+				B03B143DF3498F66F900678F,
+				B7D79A5A30DDDC5A0E18EE1D,
+			);
+			buildRules = ();
+			dependencies = (
+				D09FD8BEFE4E18D4D48EAE67,
+			);
+			name = FieldCamUITests;
+			productName = FieldCamUITests;
+			productReference = 5F69234B8DA376D31E04DCE1;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		FF179624B69128D5DE2506F7 /* PBXNativeTarget */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = ADA8AAA82D482A5327115063;
@@ -650,6 +710,10 @@
 					FF179624B69128D5DE2506F7 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					CD3EC75B011E06BDDD63968E = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = FF179624B69128D5DE2506F7;
+					};
 				};
 			};
 			buildConfigurationList = BEE1607168D4EBCB69E53BCE;
@@ -666,6 +730,7 @@
 			projectRoot = "";
 			targets = (
 				FF179624B69128D5DE2506F7,
+				CD3EC75B011E06BDDD63968E,
 			);
 		};
 /* End PBXProject section */
@@ -680,9 +745,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7D79A5A30DDDC5A0E18EE1D /* PBXResourcesBuildPhase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2CC4324285A4980E347E09EE /* PBXSourcesBuildPhase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDC38988CBDE6AF475EBA684,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		80DAA310FC779194862C0D32 /* PBXSourcesBuildPhase */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -732,7 +811,59 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		D09FD8BEFE4E18D4D48EAE67 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FF179624B69128D5DE2506F7;
+			targetProxy = 3F0A175AEAC23C7E948CF31E;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		1D2F2C24F480B7F0F658DFDA /* XCBuildConfiguration */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = FieldCam;
+			};
+			name = Release;
+		};
+		388164519B885905E30E1890 /* XCBuildConfiguration */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = FieldCam;
+			};
+			name = Debug;
+		};
 		79202D6F05A2EB0B50AEA796 /* XCBuildConfiguration */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -834,6 +965,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4907CAC000E9BC0D1FED07EA /* XCConfigurationList */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				388164519B885905E30E1890,
+				1D2F2C24F480B7F0F658DFDA,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		ADA8AAA82D482A5327115063 /* XCConfigurationList */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

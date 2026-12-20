@@ -20,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROJECT_NAME = "FieldCam"
 BUNDLE_ID = "com.fieldcam.app"
+UI_TEST_NAME = "FieldCamUITests"
+UI_TEST_BUNDLE_ID = f"{BUNDLE_ID}.uitests"
 DEPLOYMENT_TARGET = "17.0"
 SWIFT_VERSION = "5.0"
 
@@ -65,12 +67,17 @@ def collect_sources():
         p.relative_to(ROOT).as_posix()
         for p in core_root.rglob("*.swift")
     )
-    return app_files, core_files
+    ui_test_root = ROOT / UI_TEST_NAME
+    ui_test_files = sorted(
+        p.relative_to(ROOT).as_posix()
+        for p in ui_test_root.rglob("*.swift")
+    )
+    return app_files, core_files, ui_test_files
 
 
 def main() -> int:
-    app_files, core_files = collect_sources()
-    if not app_files or not core_files:
+    app_files, core_files, ui_test_files = collect_sources()
+    if not app_files or not core_files or not ui_test_files:
         print("No Swift sources found. Run from the repository root.", file=sys.stderr)
         return 1
 
@@ -169,6 +176,18 @@ def main() -> int:
         }
         group_children["FieldCamCore"].append(file_id)
 
+    # UI test group (flat: FieldCamUITests at the repository root).
+    ensure_group(UI_TEST_NAME, UI_TEST_NAME, UI_TEST_NAME, main_key)
+    for rel in ui_test_files:
+        file_id = oid("fileref", rel)
+        objects[file_id] = {
+            "isa": "PBXFileReference",
+            "lastKnownFileType": "sourcecode.swift",
+            "path": Path(rel).name,
+            "sourceTree": "<group>",
+        }
+        group_children[UI_TEST_NAME].append(file_id)
+
     # Products group.
     product_id = oid("product", PROJECT_NAME)
     objects[product_id] = {
@@ -178,10 +197,18 @@ def main() -> int:
         "path": f"{PROJECT_NAME}.app",
         "sourceTree": "BUILT_PRODUCTS_DIR",
     }
+    ui_test_product_id = oid("product", UI_TEST_NAME)
+    objects[ui_test_product_id] = {
+        "isa": "PBXFileReference",
+        "explicitFileType": "wrapper.cfbundle",
+        "includeInIndex": 0,
+        "path": f"{UI_TEST_NAME}.xctest",
+        "sourceTree": "BUILT_PRODUCTS_DIR",
+    }
     products_group_id = oid("group", "__products__")
     objects[products_group_id] = {
         "isa": "PBXGroup",
-        "children": [product_id],
+        "children": [product_id, ui_test_product_id],
         "name": "Products",
         "sourceTree": "<group>",
     }
@@ -244,6 +271,34 @@ def main() -> int:
         "runOnlyForDeploymentPostprocessing": 0,
     }
 
+    # UI test target build files and phases.
+    ui_test_source_build_ids: list[str] = []
+    for rel in ui_test_files:
+        bf_id = oid("buildfile", rel)
+        objects[bf_id] = {"isa": "PBXBuildFile", "fileRef": oid("fileref", rel)}
+        ui_test_source_build_ids.append(bf_id)
+    ui_sources_phase_id = oid("phase", "uitests-sources")
+    ui_frameworks_phase_id = oid("phase", "uitests-frameworks")
+    ui_resources_phase_id = oid("phase", "uitests-resources")
+    objects[ui_sources_phase_id] = {
+        "isa": "PBXSourcesBuildPhase",
+        "buildActionMask": 2147483647,
+        "files": ui_test_source_build_ids,
+        "runOnlyForDeploymentPostprocessing": 0,
+    }
+    objects[ui_frameworks_phase_id] = {
+        "isa": "PBXFrameworksBuildPhase",
+        "buildActionMask": 2147483647,
+        "files": [],
+        "runOnlyForDeploymentPostprocessing": 0,
+    }
+    objects[ui_resources_phase_id] = {
+        "isa": "PBXResourcesBuildPhase",
+        "buildActionMask": 2147483647,
+        "files": [],
+        "runOnlyForDeploymentPostprocessing": 0,
+    }
+
     # ---- Target ---------------------------------------------------------------
     target_id = oid("target", PROJECT_NAME)
     objects[target_id] = {
@@ -256,6 +311,20 @@ def main() -> int:
         "productName": PROJECT_NAME,
         "productReference": product_id,
         "productType": "com.apple.product-type.application",
+    }
+    ui_test_target_id = oid("target", UI_TEST_NAME)
+    ui_proxy_id = oid("proxy", UI_TEST_NAME)
+    ui_dependency_id = oid("dependency", UI_TEST_NAME)
+    objects[ui_test_target_id] = {
+        "isa": "PBXNativeTarget",
+        "buildConfigurationList": oid("configlist", "uitests"),
+        "buildPhases": [ui_sources_phase_id, ui_frameworks_phase_id, ui_resources_phase_id],
+        "buildRules": [],
+        "dependencies": [ui_dependency_id],
+        "name": UI_TEST_NAME,
+        "productName": UI_TEST_NAME,
+        "productReference": ui_test_product_id,
+        "productType": "com.apple.product-type.bundle.ui-testing",
     }
 
     # ---- Build configurations -------------------------------------------------
@@ -335,6 +404,31 @@ def main() -> int:
         "defaultConfigurationName": "Release",
     }
 
+    ui_test_debug_id = oid("config", "uitests", "Debug")
+    ui_test_release_id = oid("config", "uitests", "Release")
+    common_ui_test_target = {
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "",
+        "GENERATE_INFOPLIST_FILE": True,
+        "IPHONEOS_DEPLOYMENT_TARGET": DEPLOYMENT_TARGET,
+        "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"],
+        "MARKETING_VERSION": "1.0.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": UI_TEST_BUNDLE_ID,
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SWIFT_VERSION": SWIFT_VERSION,
+        "TARGETED_DEVICE_FAMILY": "1",
+        "TEST_TARGET_NAME": PROJECT_NAME,
+    }
+    objects[ui_test_debug_id] = {"isa": "XCBuildConfiguration", "buildSettings": common_ui_test_target, "name": "Debug"}
+    objects[ui_test_release_id] = {"isa": "XCBuildConfiguration", "buildSettings": common_ui_test_target, "name": "Release"}
+    objects[oid("configlist", "uitests")] = {
+        "isa": "XCConfigurationList",
+        "buildConfigurations": [ui_test_debug_id, ui_test_release_id],
+        "defaultConfigurationIsVisible": 0,
+        "defaultConfigurationName": "Release",
+    }
+
     # ---- Project --------------------------------------------------------------
     project_id = oid("project", PROJECT_NAME)
     objects[project_id] = {
@@ -346,7 +440,11 @@ def main() -> int:
             "TargetAttributes": {
                 target_id: {
                     "CreatedOnToolsVersion": "16.0",
-                }
+                },
+                ui_test_target_id: {
+                    "CreatedOnToolsVersion": "16.0",
+                    "TestTargetID": target_id,
+                },
             },
         },
         "buildConfigurationList": oid("configlist", "project"),
@@ -358,12 +456,25 @@ def main() -> int:
         "productRefGroup": products_group_id,
         "projectDirPath": "",
         "projectRoot": "",
-        "targets": [target_id],
+        "targets": [target_id, ui_test_target_id],
+    }
+    objects[ui_proxy_id] = {
+        "isa": "PBXContainerItemProxy",
+        "containerPortal": project_id,
+        "proxyType": 1,
+        "remoteGlobalIDString": target_id,
+        "remoteInfo": PROJECT_NAME,
+    }
+    objects[ui_dependency_id] = {
+        "isa": "PBXTargetDependency",
+        "target": target_id,
+        "targetProxy": ui_proxy_id,
     }
 
     # ---- Serialize pbxproj ------------------------------------------------------
     section_order = [
         ("PBXBuildFile", "PBXBuildFile"),
+        ("PBXContainerItemProxy", "PBXContainerItemProxy"),
         ("PBXFileReference", "PBXFileReference"),
         ("PBXFrameworksBuildPhase", "PBXFrameworksBuildPhase"),
         ("PBXGroup", "PBXGroup"),
@@ -371,6 +482,7 @@ def main() -> int:
         ("PBXProject", "PBXProject"),
         ("PBXResourcesBuildPhase", "PBXResourcesBuildPhase"),
         ("PBXSourcesBuildPhase", "PBXSourcesBuildPhase"),
+        ("PBXTargetDependency", "PBXTargetDependency"),
         ("XCBuildConfiguration", "XCBuildConfiguration"),
         ("XCConfigurationList", "XCConfigurationList"),
     ]
@@ -404,6 +516,8 @@ def main() -> int:
         fh.write(pbxproj)
 
     # ---- Shared scheme ----------------------------------------------------------
+    ui_test_build_entry = f'''         <BuildActionEntry\n            buildForTesting = "YES"\n            buildForRunning = "NO"\n            buildForProfiling = "NO"\n            buildForArchiving = "NO"\n            buildForAnalyzing = "NO">\n            <BuildableReference\n               BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{ui_test_target_id}"\n               BuildableName = "{UI_TEST_NAME}.xctest"\n               BlueprintName = "{UI_TEST_NAME}"\n               ReferencedContainer = "container:{PROJECT_NAME}.xcodeproj">\n            </BuildableReference>\n         </BuildActionEntry>'''
+    ui_test_testable = f'''         <TestableReference\n            skipped = "NO"\n            parallelizable = "YES">\n            <BuildableReference\n               BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{ui_test_target_id}"\n               BuildableName = "{UI_TEST_NAME}.xctest"\n               BlueprintName = "{UI_TEST_NAME}"\n               ReferencedContainer = "container:{PROJECT_NAME}.xcodeproj">\n            </BuildableReference>\n         </TestableReference>'''
     scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "1600"
@@ -426,6 +540,7 @@ def main() -> int:
                ReferencedContainer = "container:{PROJECT_NAME}.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+{ui_test_build_entry}
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -434,6 +549,7 @@ def main() -> int:
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
+{ui_test_testable}
       </Testables>
    </TestAction>
    <LaunchAction
