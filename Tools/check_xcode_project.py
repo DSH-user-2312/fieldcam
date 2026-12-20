@@ -76,7 +76,7 @@ checks = []
 
 def check(name, cond, detail=''):
     checks.append({'name': name, 'passed': bool(cond), 'detail': detail})
-    print(('PASS' if cond else 'FAIL'), name, ('- ' + str(detail)) if detail else '')
+    print(f"{'PASS' if cond else 'FAIL'} {name}" + (f' - {detail}' if detail else ''))
 
 
 native_targets = o.get_objects_in_section('PBXNativeTarget')

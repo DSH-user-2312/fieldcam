@@ -1,0 +1,19 @@
+PASS app library directory exists - artifacts/simulator/app-container-library
+PASS library.json parseable - artifacts/simulator/app-container-library/library.json
+PASS UI-test simulated capture present - 1 record(s), 1 matching walk/24680
+PASS library record flags all enabled recorders - {'hasLocation': True, 'hasOrientation': True, 'hasSensors': True}
+PASS capture ZIP exists in app library - artifacts/simulator/app-container-library/Captures/DC5A512F-9771-4693-A61E-A1876B724D94.zip
+PASS ZIP CRC test passes 
+PASS ZIP contains README, manifest and photo media 
+PASS ZIP contains all simulated GPS/heading/motion files 
+PASS manifest is a simulated photo - simulated / photo
+PASS manifest records the UI-test simulated sensor channel - {'scenario': 'walk', 'seed': 24680, 'sampleRateHz': 20}
+PASS manifest shows GPS, orientation and motion recorders enabled - {'postRollSeconds': 0.35, 'preRollSeconds': 1.5, 'recordLocation': True, 'recordOrientation': True, 'recordSensors': True, 'sensorSampleRateHz': 20, 'videoEnabled': False}
+PASS simulated sensor channel produced all four tables - {'location_rows': 36, 'heading_rows': 36, 'orientation_rows': 36, 'sensor_rows': 36}
+PASS GPS rows are finite and stay near the configured simulator base - base 10.7769, 106.7009
+PASS heading rows are finite degrees in [0, 360] - 348.02
+PASS CSV row counts match manifest summaries - {'location': [36, 36], 'heading': [36, 36], 'orientation': [36, 36], 'sensors': [36, 36]}
+PASS library record sample counts match CSV rows - {'headings': 36, 'locations': 36, 'orientations': 36, 'sensors': 36}
+PASS photo bytes and SHA-256 match manifest and library record - 176245 bytes, 8c829b4f71a30b88…
+PASS manifest file list covers all media and simulated data tables - ['data/heading.csv', 'data/location.csv', 'data/location.geojson', 'data/location.json', 'data/orientation.csv', 'data/orientation.json', 'data/sensors.csv', 'data/sensors.json', 'data/sensors_summary.json', 'media/photo.jpg', 'thumbnail.jpg']
+18/18 simulator capture checks passed. Report: artifacts/simulator/simulator-capture-validation.json

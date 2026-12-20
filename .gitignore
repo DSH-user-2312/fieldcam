@@ -8,6 +8,7 @@ xcuserdata/
 *.xcuserstate
 *.xcresult
 xcodebuild.log
+artifacts/simulator/
 
 # Local working notes, logs, downloaded tooling and browser profiles
 .tools/

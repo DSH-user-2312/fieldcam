@@ -1,30 +1,41 @@
-PASS one native target - 1 target(s)
-PASS target is an app - com.apple.product-type.application
-PASS target name FieldCam - FieldCam
-PASS 40 source build files - 40
-PASS source build files are unique - 40
-PASS source names match files on disk - app=28 core=12
-PASS all 40 source refs resolve through the group tree to real files - 40
+PASS two native targets (app + UI tests) - 2 target(s): ['FieldCam', 'FieldCamUITests']
+PASS FieldCam target is an app - com.apple.product-type.application
+PASS FieldCamUITests target is a UI test bundle - com.apple.product-type.bundle.ui-testing
+PASS UI test target depends on FieldCam - ['FF179624B69128D5DE2506F7']
+PASS app target has source/framework/resource phases - ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase']
+PASS 40 app/core source build files - 40
+PASS app source build files are unique - 40
+PASS app source names match files on disk - app=28 core=12
+PASS all 40 app/core source refs resolve through the group tree to real files - 40
 PASS 28 app Swift files - 28
 PASS 12 core Swift files - 12
 PASS resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
 PASS Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
 PASS resource refs resolve through the group tree to real files - ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy']
 PASS Info.plist ref resolves to FieldCam/Resources/Info.plist - ['FieldCam/Resources/Info.plist']
-PASS build phases count is 3 - 3
-PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 4
-PASS pbxproj contains SWIFT_VERSION = 5.0; - 4
-PASS pbxproj contains TARGETED_DEVICE_FAMILY = 1; - 4
+PASS app target build phases count is 3 - 3
+PASS UI test target build phases count is 3 - 3
+PASS UI test source build files - ['FieldCamSimulationUITests.swift']
+PASS UI test sources resolve through the group tree to real files - ['FieldCamUITests/FieldCamSimulationUITests.swift']
+PASS UI test target has no app resources
+PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 6
+PASS pbxproj contains SWIFT_VERSION = 5.0; - 6
+PASS pbxproj contains TARGETED_DEVICE_FAMILY = 1; - 6
 PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app; - 2
 PASS pbxproj contains INFOPLIST_FILE = FieldCam/Resources/Info.plist; - 2
 PASS pbxproj contains GENERATE_INFOPLIST_FILE = NO; - 2
-PASS pbxproj contains CODE_SIGN_STYLE = Automatic; - 2
-PASS pbxproj contains DEVELOPMENT_TEAM = ""; - 2
-PASS shared scheme exists 
-PASS scheme builds/launches FieldCam 
+PASS pbxproj contains CODE_SIGN_STYLE = Automatic; - 4
+PASS pbxproj contains DEVELOPMENT_TEAM = ""; - 4
+PASS pbxproj contains TEST_TARGET_NAME = FieldCam; - 2
+PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests; - 2
+PASS pbxproj contains GENERATE_INFOPLIST_FILE = YES; - 2
+PASS project lists both targets - ['CD3EC75B011E06BDDD63968E', 'FF179624B69128D5DE2506F7']
+PASS shared scheme exists
+PASS scheme builds app and UI tests - ['FieldCam', 'FieldCamUITests']
+PASS scheme test action includes the UI test bundle - ['FieldCamUITests'] ['CD3EC75B011E06BDDD63968E']
 PASS Info.plist parseable and usage strings present - ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
-PASS Info.plist enables Files visibility 
+PASS Info.plist enables Files visibility
 PASS Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
-PASS privacy manifest not tracking 
+PASS privacy manifest not tracking
 PASS privacy reasons present - {'NSPrivacyAccessedAPICategoryUserDefaults': ['CA92.1'], 'NSPrivacyAccessedAPICategoryFileTimestamp': ['C617.1'], 'NSPrivacyAccessedAPICategoryDiskSpace': ['85F4.1']}
-29/29 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json
+40/40 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json

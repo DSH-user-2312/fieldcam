@@ -1,0 +1,480 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project FieldCam.xcodeproj -scheme FieldCam -configuration Debug -destination "platform=iOS Simulator,id=30C6870E-AA68-44A7-B12E-03E531DF4DD1" -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES build
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGNING_ALLOWED = YES
+    CODE_SIGNING_REQUIRED = YES
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+note: Using codesigning identity override: -
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'FieldCam' in project 'FieldCam' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 910d630d2f95f35ed967586b61ab8a93
+Build description path: /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/XCBuildData/910d630d2f95f35ed967586b61ab8a93.xcbuilddata
+CreateBuildDirectory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    builtin-create-build-directory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products
+
+CreateBuildDirectory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    builtin-create-build-directory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk /Users/runner/work/fieldcam/fieldcam/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -o /Users/runner/work/fieldcam/fieldcam/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    builtin-create-build-directory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    builtin-create-build-directory /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam-837ef058f2a7cc4e4aba4f2a66663473-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/fieldcam/fieldcam/FieldCam.xcodeproj
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam-837ef058f2a7cc4e4aba4f2a66663473-VFS-iphonesimulator/all-product-headers.yaml
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftConstValuesFileList (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_const_extract_protocols.json (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.LinkFileList (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-OutputFileMap.json (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyStaticMetadataFileList (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyMetadataFileList (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-project-headers.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-own-target-headers.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-generated-files.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-target-headers.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-non-framework-target-headers.hmap (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibPath-normal-arm64.txt (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibInstallName-normal-arm64.txt (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/Entitlements-Simulated.plist (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    write-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/Entitlements-Simulated.plist
+
+MkDir /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /bin/mkdir -p /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app
+
+ProcessProductPackaging "" /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.com.fieldcam.app";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent.der (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /usr/bin/derq query -f xml -i /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent.der --raw
+
+Ld /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/__preview.dylib normal (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -install_name @rpath/FieldCam.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/__preview.dylib
+
+MkDir /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/unthinned (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /bin/mkdir -p /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /bin/mkdir -p /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets --compile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 17.0 --platform iphonesimulator --bundle-identifier com.fieldcam.app --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/PrivacyInfo.xcprivacy /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/PrivacyInfo.xcprivacy (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/PrivacyInfo.xcprivacy /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets --compile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone17,1 --filter-for-device-os-version 18.5 --development-region en --target-device iphone --minimum-deployment-target 17.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver FieldCam normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FieldCam -Onone -enforce-exclusivity\=checked @/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64 -c -j5 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-generated-files.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-own-target-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-project-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-Swift.h -working-directory /Users/runner/work/fieldcam/fieldcam -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ FieldCam (in target 'FieldCam' from project 'FieldCam')
+EmitSwiftModule normal arm64 (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 Compiling\ MediaViews.swift,\ PhotoLibraryExporter.swift,\ TelemetryCharts.swift,\ CaptureBuilder.swift,\ CaptureLibrary.swift,\ CaptureSampleStore.swift,\ DateCoding.swift,\ Deflate.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/MediaViews.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/PhotoLibraryExporter.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/TelemetryCharts.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureBuilder.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureLibrary.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureSampleStore.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/DateCoding.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Deflate.swift (in target 'FieldCam' from project 'FieldCam')
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/MediaViews.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/PhotoLibraryExporter.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/TelemetryCharts.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureBuilder.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureLibrary.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/CaptureSampleStore.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/DateCoding.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Deflate.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 Compiling\ MotionTracker.swift,\ PermissionsCenter.swift,\ CaptureBundleLoader.swift,\ CaptureDataTabs.swift,\ CaptureDetailModel.swift,\ CaptureDetailView.swift,\ CaptureMapView.swift,\ CompassDialView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/MotionTracker.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Services/PermissionsCenter.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureBundleLoader.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDataTabs.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDetailModel.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDetailView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureMapView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CompassDialView.swift (in target 'FieldCam' from project 'FieldCam')
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/MotionTracker.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Services/PermissionsCenter.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureBundleLoader.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDataTabs.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDetailModel.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureDetailView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CaptureMapView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Viewer/CompassDialView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 Compiling\ Theme.swift,\ UIComponents.swift,\ CameraScreen.swift,\ LibraryScreen.swift,\ SettingsScreen.swift,\ SimulationLabView.swift,\ DeviceInfoProvider.swift,\ LocationTracker.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Design/Theme.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Design/UIComponents.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Camera/CameraScreen.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Library/LibraryScreen.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Settings/SettingsScreen.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Settings/SimulationLabView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/DeviceInfoProvider.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/LocationTracker.swift (in target 'FieldCam' from project 'FieldCam')
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Design/Theme.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Design/UIComponents.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Camera/CameraScreen.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Library/LibraryScreen.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Settings/SettingsScreen.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Features/Settings/SimulationLabView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/DeviceInfoProvider.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Sensors/LocationTracker.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 Compiling\ AppEnvironment.swift,\ AppSettings.swift,\ FieldCamApp.swift,\ LibraryStore.swift,\ RootView.swift,\ CameraController.swift,\ CameraPreviewView.swift,\ CameraViewModel.swift,\ SimulatedSceneRenderer.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/App/AppEnvironment.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/App/AppSettings.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/App/FieldCamApp.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/App/LibraryStore.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/App/RootView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraController.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraPreviewView.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraViewModel.swift /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/SimulatedSceneRenderer.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/App/AppEnvironment.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/App/AppSettings.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/App/FieldCamApp.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/App/LibraryStore.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/App/RootView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraController.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraPreviewView.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/CameraViewModel.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCam/Capture/SimulatedSceneRenderer.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+LinkAssetCatalog /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Assets.xcassets (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-linkAssetCatalog --thinned /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app --plist-output /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/AppIcon60x60@2x.png (in target 'FieldCam' from project 'FieldCam')
+note: Emplaced /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Assets.car (in target 'FieldCam' from project 'FieldCam')
+note: Emplaced /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/AppIcon76x76@2x~ipad.png (in target 'FieldCam' from project 'FieldCam')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for FieldCam (in target 'FieldCam' from project 'FieldCam')
+
+SwiftCompile normal arm64 Compiling\ Hashing.swift,\ Inflate.swift,\ Models.swift,\ SensorSimulator.swift,\ Serialization.swift,\ ZipArchiveReader.swift,\ ZipWriter.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Hashing.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Inflate.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Models.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Serialization.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/ZipArchiveReader.swift /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/ZipWriter.swift /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Hashing.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Inflate.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Models.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/Serialization.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/ZipArchiveReader.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/FieldCamCore/Sources/FieldCamCore/ZipWriter.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftCompile normal arm64 /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+
+SwiftDriver\ Compilation\ Requirements FieldCam normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FieldCam -Onone -enforce-exclusivity\=checked @/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64 -c -j5 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-generated-files.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-own-target-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-project-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-Swift.h -working-directory /Users/runner/work/fieldcam/fieldcam -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Hashing.swift, Inflate.swift, Models.swift, SensorSimulator.swift, Serialization.swift, ZipArchiveReader.swift, ZipWriter.swift, GeneratedAssetSymbols.swift (in target 'FieldCam' from project 'FieldCam')
+
+ProcessInfoPlistFile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Info.plist /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Info.plist (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-infoPlistUtility /Users/runner/work/fieldcam/fieldcam/FieldCam/Resources/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/assetcatalog_generated_info.plist -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Info.plist
+
+SwiftMergeGeneratedHeaders /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/FieldCam-Swift.h /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-Swift.h (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-Swift.h -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/FieldCam-Swift.h
+
+Copy /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftdoc (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftdoc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.abi.json (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.abi.json /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftsourceinfo (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftsourceinfo /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppEnvironment.swift, AppSettings.swift, FieldCamApp.swift, LibraryStore.swift, RootView.swift, CameraController.swift, CameraPreviewView.swift, CameraViewModel.swift, SimulatedSceneRenderer.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MediaViews.swift, PhotoLibraryExporter.swift, TelemetryCharts.swift, CaptureBuilder.swift, CaptureLibrary.swift, CaptureSampleStore.swift, DateCoding.swift, Deflate.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MotionTracker.swift, PermissionsCenter.swift, CaptureBundleLoader.swift, CaptureDataTabs.swift, CaptureDetailModel.swift, CaptureDetailView.swift, CaptureMapView.swift, CompassDialView.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Theme.swift, UIComponents.swift, CameraScreen.swift, LibraryScreen.swift, SettingsScreen.swift, SimulationLabView.swift, DeviceInfoProvider.swift, LocationTracker.swift (in target 'FieldCam' from project 'FieldCam')
+
+SwiftDriver\ Compilation FieldCam normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FieldCam -Onone -enforce-exclusivity\=checked @/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64 -c -j5 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/fieldcam/fieldcam/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-generated-files.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-own-target-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-project-headers.hmap -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam-Swift.h -working-directory /Users/runner/work/fieldcam/fieldcam -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib normal (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.LinkFileList -install_name @rpath/FieldCam.debug.dylib -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-ExecutorLinkFileList-normal-arm64.txt (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    construct-stub-executor-link-file-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'FieldCam' from project 'FieldCam')
+
+Ld /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam normal (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -F/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.app-Simulated.xcent.der /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam
+
+CopySwiftLibs /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib --scan-folder /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Frameworks --scan-folder /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/PlugIns --scan-folder /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/SystemExtensions --scan-folder /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name FieldCam --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.fieldcam.app --output /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam --dependency-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam_dependency_info.dat --stringsdata-file /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftFileList --metadata-file-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/Objects-normal/arm64/FieldCam.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-20 12:01:05.335 appintentsmetadataprocessor[6880:26417] Starting appintentsmetadataprocessor export
+2026-12-20 12:01:05.338 appintentsmetadataprocessor[6880:26417] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+AppIntentsSSUTraining (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Info.plist --temp-dir-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/ssu --bundle-id com.fieldcam.app --product-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app --extracted-metadata-path /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/Metadata.appintents --metadata-file-list /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Intermediates.noindex/FieldCam.build/Debug-iphonesimulator/FieldCam.build/FieldCam.DependencyMetadataFileList --archive-ssu-assets
+2026-12-20 12:01:05.367 appintentsnltrainingprocessor[6881:26424] Parsing options for appintentsnltrainingprocessor
+2026-12-20 12:01:05.368 appintentsnltrainingprocessor[6881:26424] No AppShortcuts found - Skipping.
+
+CodeSign /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam.debug.dylib
+
+CodeSign /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/__preview.dylib (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/__preview.dylib
+
+CodeSign /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app
+
+RegisterExecutionPolicyException /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-RegisterExecutionPolicyException /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app
+
+Validate /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    builtin-validationUtility /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app (in target 'FieldCam' from project 'FieldCam')
+    cd /Users/runner/work/fieldcam/fieldcam
+    /usr/bin/touch -c /Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app
+
+** BUILD SUCCEEDED **
+

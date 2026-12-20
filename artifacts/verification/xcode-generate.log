@@ -1,5 +1,6 @@
 Generated FieldCam.xcodeproj
-  Swift sources: 40 (28 app + 12 core)
+  App/core Swift sources: 40 (28 app + 12 core)
+  UI test Swift sources: 1 (FieldCamSimulationUITests.swift)
   Resources: FieldCam/Resources/Assets.xcassets
   Privacy manifest: FieldCam/Resources/PrivacyInfo.xcprivacy
-  Target id: FF179624B69128D5DE2506F7
+  Targets: FieldCam (FF179624B69128D5DE2506F7), FieldCamUITests (CD3EC75B011E06BDDD63968E)

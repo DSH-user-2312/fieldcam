@@ -607,11 +607,12 @@ def main() -> int:
         plistlib.load(fh)
 
     print(f"Generated {proj_dir.relative_to(ROOT)}")
-    print(f"  Swift sources: {len(all_sources)} ({len(app_files)} app + {len(core_files)} core)")
+    print(f"  App/core Swift sources: {len(all_sources)} ({len(app_files)} app + {len(core_files)} core)")
+    print(f"  UI test Swift sources: {len(ui_test_files)} ({', '.join(Path(p).name for p in ui_test_files)})")
     print(f"  Resources: {asset_rel}")
     if privacy_id is not None:
         print(f"  Privacy manifest: {privacy_rel}")
-    print(f"  Target id: {target_id}")
+    print(f"  Targets: {PROJECT_NAME} ({target_id}), {UI_TEST_NAME} ({ui_test_target_id})")
     return 0
 
 

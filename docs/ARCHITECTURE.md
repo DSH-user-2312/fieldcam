@@ -29,7 +29,9 @@ can be compiled and tested on Windows, and why the Xcode target compiles those 1
 directly instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-Source counts in the native target: 28 app Swift files + 12 core Swift files = 40.
+Source counts: the app target has 28 app Swift files + 12 core Swift files = 40. A separate
+`FieldCamUITests` target contains one XCUITest source file; the shared scheme both builds the app
+and runs that UI test.
 
 ## 2. App shell and state
 
@@ -222,8 +224,8 @@ simulator is not intended to reproduce real sensor physics; it is a labelled tes
 - The app degrades rather than crashing for a lack of camera hardware (settings/Simulator Mode
   guidance), missing permissions, unavailable sensors and an unreadable library index.
 - The Swift 5 language mode with the checked-in settings does not enforce strict concurrency, so
-  Sendable/actor annotations are warning-level rather than proven; native runtime validation is
-  still required.
+  Sendable/actor annotations are warning-level rather than proven; a Simulator photo/navigation
+  flow has runtime coverage, but physical-device runtime behavior is still unverified.
 
 ## 11. Xcode project generation
 
@@ -231,13 +233,18 @@ simulator is not intended to reproduce real sensor physics; it is a labelled tes
 `project.pbxproj` and shared scheme from the files on disk. It compiles the 28 app files and 12 core
 files into one app target, adds `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources, points
 `INFOPLIST_FILE` at `FieldCam/Resources/Info.plist`, and sets iOS 17.0, Swift 5.0, iPhone family 1,
-bundle id `com.fieldcam.app`, automatic signing and an intentionally empty development team. Rerun
-it after adding/removing Swift or resource files; the checked-in project is its output.
+bundle id `com.fieldcam.app`, automatic signing and an intentionally empty development team. It also
+emits the `FieldCamUITests` UI-testing bundle target with a target dependency on FieldCam, generated
+Info.plist, `TEST_TARGET_NAME = FieldCam`, and a shared-scheme TestAction that includes the UI test
+with parallel testing disabled. Rerun it after adding/removing Swift, resource or UI-test files;
+the checked-in project is its output.
 
 ## 12. Verification boundaries
 
-The core/harness/validator has been exercised on Windows, and a GitHub Actions macOS job compiles
-and links the app for an unsigned iOS Simulator Debug build while repeating those checks. The app
-has still not been launched, signed for a device or exercised on hardware. See
-[TESTING.md](TESTING.md) for exact evidence, the CI history of compile/project fixes, what remains
-unverified and the device/simulator runtime checklist.
+The core/harness/validator has been exercised on Windows. GitHub Actions on macOS repeats those
+checks, compiles the app, and has an ad-hoc signed Simulator build executed on
+an iPhone 16 Pro Simulator (iOS 18.5) by an XCUITest with the deterministic simulated sensor
+channel and independent capture validation. The app has not been signed for a physical device or
+exercised on iPhone hardware, and real camera/sensor/Photos/Files behavior remains unverified. See
+[TESTING.md](TESTING.md) for exact evidence, the CI history of compile/project fixes, the
+signed-simulator run and the physical-device runtime checklist.

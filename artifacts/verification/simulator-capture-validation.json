@@ -1,0 +1,152 @@
+{
+  "object": "simulator-capture-validation",
+  "library": "artifacts/simulator/app-container-library",
+  "expected": {
+    "scenario": "walk",
+    "seed": 24680,
+    "sampleRateHz": 20.0
+  },
+  "libraryRecordCount": 1,
+  "matchingRecordCount": 1,
+  "checks": [
+    {
+      "name": "app library directory exists",
+      "passed": true,
+      "detail": "artifacts/simulator/app-container-library"
+    },
+    {
+      "name": "library.json parseable",
+      "passed": true,
+      "detail": "artifacts/simulator/app-container-library/library.json"
+    },
+    {
+      "name": "UI-test simulated capture present",
+      "passed": true,
+      "detail": "1 record(s), 1 matching walk/24680"
+    },
+    {
+      "name": "library record flags all enabled recorders",
+      "passed": true,
+      "detail": "{'hasLocation': True, 'hasOrientation': True, 'hasSensors': True}"
+    },
+    {
+      "name": "capture ZIP exists in app library",
+      "passed": true,
+      "detail": "artifacts/simulator/app-container-library/Captures/DC5A512F-9771-4693-A61E-A1876B724D94.zip"
+    },
+    {
+      "name": "ZIP CRC test passes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ZIP contains README, manifest and photo media",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "ZIP contains all simulated GPS/heading/motion files",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "manifest is a simulated photo",
+      "passed": true,
+      "detail": "simulated / photo"
+    },
+    {
+      "name": "manifest records the UI-test simulated sensor channel",
+      "passed": true,
+      "detail": "{'scenario': 'walk', 'seed': 24680, 'sampleRateHz': 20}"
+    },
+    {
+      "name": "manifest shows GPS, orientation and motion recorders enabled",
+      "passed": true,
+      "detail": "{'postRollSeconds': 0.35, 'preRollSeconds': 1.5, 'recordLocation': True, 'recordOrientation': True, 'recordSensors': True, 'sensorSampleRateHz': 20, 'videoEnabled': False}"
+    },
+    {
+      "name": "simulated sensor channel produced all four tables",
+      "passed": true,
+      "detail": "{'location_rows': 36, 'heading_rows': 36, 'orientation_rows': 36, 'sensor_rows': 36}"
+    },
+    {
+      "name": "GPS rows are finite and stay near the configured simulator base",
+      "passed": true,
+      "detail": "base 10.7769, 106.7009"
+    },
+    {
+      "name": "heading rows are finite degrees in [0, 360]",
+      "passed": true,
+      "detail": "348.02"
+    },
+    {
+      "name": "CSV row counts match manifest summaries",
+      "passed": true,
+      "detail": "{'location': [36, 36], 'heading': [36, 36], 'orientation': [36, 36], 'sensors': [36, 36]}"
+    },
+    {
+      "name": "library record sample counts match CSV rows",
+      "passed": true,
+      "detail": "{'headings': 36, 'locations': 36, 'orientations': 36, 'sensors': 36}"
+    },
+    {
+      "name": "photo bytes and SHA-256 match manifest and library record",
+      "passed": true,
+      "detail": "176245 bytes, 8c829b4f71a30b88\u2026"
+    },
+    {
+      "name": "manifest file list covers all media and simulated data tables",
+      "passed": true,
+      "detail": "['data/heading.csv', 'data/location.csv', 'data/location.geojson', 'data/location.json', 'data/orientation.csv', 'data/orientation.json', 'data/sensors.csv', 'data/sensors.json', 'data/sensors_summary.json', 'media/photo.jpg', 'thumbnail.jpg']"
+    }
+  ],
+  "capture": {
+    "id": "DC5A512F-9771-4693-A61E-A1876B724D94",
+    "title": "Photo 2026-12-20 12:01:47",
+    "createdAt": "2026-12-20T12:01:47.546Z",
+    "zipFileName": "DC5A512F-9771-4693-A61E-A1876B724D94.zip",
+    "zipByteSize": 244705
+  },
+  "archivedCaptureZIP": "artifacts/simulator/FieldCam-simulated-walk-capture.zip",
+  "manifest": {
+    "source": "simulated",
+    "kind": "photo",
+    "createdAt": "2026-12-20T12:01:47.546Z",
+    "simulation": {
+      "baseAltitudeMeters": 12,
+      "baseLatitude": 10.7769,
+      "baseLongitude": 106.7009,
+      "generatorVersion": "1.0",
+      "noiseScale": 1,
+      "sampleRateHz": 20,
+      "scenario": "walk",
+      "seed": 24680
+    },
+    "options": {
+      "postRollSeconds": 0.35,
+      "preRollSeconds": 1.5,
+      "recordLocation": true,
+      "recordOrientation": true,
+      "recordSensors": true,
+      "sensorSampleRateHz": 20,
+      "videoEnabled": false
+    },
+    "device": {
+      "appBuild": "1",
+      "appVersion": "1.0.0",
+      "localeIdentifier": "en_US_POSIX",
+      "model": "FieldCam Simulator Lab",
+      "systemName": "Simulated",
+      "systemVersion": "1.0",
+      "timeZoneIdentifier": "UTC"
+    }
+  },
+  "rowCounts": {
+    "location_rows": 36,
+    "heading_rows": 36,
+    "orientation_rows": 36,
+    "sensor_rows": 36
+  },
+  "mediaSHA256": "8c829b4f71a30b88a10a672fe218f75600a48ec13e17c92ae45be707a9d4491b",
+  "passed": true
+}

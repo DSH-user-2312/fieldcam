@@ -1,5 +1,14 @@
 # FieldCam macOS CI — first successful run
 
+> **Later update (2026-12-20):** the runtime gap described below has since been addressed by the
+> signed simulator flow in [run 50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784).
+> That run builds an ad-hoc signed Simulator app, verifies its signature, launches it on an iPhone
+> 16 Pro Simulator (iOS 18.5), executes the simulated-sensor UI test and independently validates the
+> resulting capture ZIP (18/18 checks). See
+> [`simulator-run-summary.md`](simulator-run-summary.md). This file remains the historical record of
+> the first successful **compile-only** macOS run; its “not proven” notes describe that run, not the
+> current state of the repository.
+
 | | |
 |---|---|
 | Repository | <https://github.com/Minh123lc/fieldcam> (private) |
@@ -34,8 +43,8 @@ xcodebuild -project FieldCam.xcodeproj -scheme FieldCam -configuration Debug \
 ```
 
 The archived build log is [`github-actions-xcodebuild.log`](github-actions-xcodebuild.log). It contains
-the final `** BUILD SUCCEEDED **` line. This is an unsigned Debug simulator build; no simulator was
-booted, no app was installed and no runtime/device test was executed.
+the final `** BUILD SUCCEEDED **` line. That compile-only run was an unsigned Debug simulator build;
+no simulator was booted, no app was installed and no runtime/device test was executed.
 
 ## Earlier failed runs and what they caught
 
@@ -56,7 +65,8 @@ Proven: the checked-in Xcode project resolves its resources and sources, compile
 FieldCam app for a generic iOS 17+ simulator destination with Xcode 16.4; core tests, harness
 checks, artifact validation and the generated-project consistency check pass on macOS too.
 
-Not proven: any behavior of the running app, signing for device, launch on a simulator/device, camera,
-microphone, CoreLocation, CoreMotion, Photos, Files, share sheets, SwiftUI rendering, or the
-simulated H.264 renderer. Those require the manual runtime checklist in `docs/TESTING.md`.
-
+Not proven by **this compile-only run**: runtime behavior, signing, launch on a simulator/device,
+camera, microphone, CoreLocation, CoreMotion, Photos, Files, share sheets, SwiftUI rendering or the
+simulated H.264 renderer. Simulator execution and simulated-sensor capture were verified later;
+physical-device behavior and the remaining runtime items still require the checklist in
+`docs/TESTING.md`.

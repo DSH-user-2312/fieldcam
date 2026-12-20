@@ -18,7 +18,7 @@
       </div>
     </div>
     <p class="info-tag">A native iPhone camera that saves every capture as a self-describing ZIP: photo or video, GPS, compass and motion sensors, manifest, hashes and human-readable CSV/JSON.</p>
-    <div class="notice"><span>◆</span><span><b>Browser design preview</b> — this page is an interactive mock, not the compiled iOS app. The native app compiles for the iOS Simulator in macOS GitHub Actions; device and runtime verification are still required. The numbers, ZIP manifests, charts and maps here are generated from the FieldCamCore test fixtures in <b>artifacts/</b>.</span></div>
+    <div class="notice"><span>◆</span><span><b>Browser design preview</b> — this page is an interactive mock, not the compiled iOS app. The native app builds, is ad-hoc signed for the Simulator and passes a runtime XCUITest on an iPhone 16 Pro Simulator (iOS 18.5) with the simulated sensor channel in macOS GitHub Actions; physical-device verification is still required. The numbers, ZIP manifests, charts and maps here are generated from the FieldCamCore test fixtures in <b>artifacts/</b>.</span></div>
     <p>Photo is always the default mode. GPS, heading, sensors and video are live toggles on the camera screen, and captures can be inspected, renamed, shared, deleted and exported from the Library. Simulator Mode renders a procedural dusk scene and deterministic sensors for testing without hardware.</p>
     <div class="info-actions">
       <button class="linkbtn" onclick="go('camera')">Camera</button>
@@ -33,7 +33,7 @@
       <div class="statline"><b id="statValidator">—</b><span>validator checks</span></div>
       <div class="statline"><b id="infoCapture">5 captures</b><span>sample library</span></div>
     </div>
-    <div class="info-foot">Core tested with Swift 6.4.4 on Windows and Xcode 16.4 CI on macOS 15 · unsigned iOS Simulator build and 29/29 project checks pass in GitHub Actions · device runtime tests still outstanding. Screenshot set: docs/screenshots.</div>
+    <div class="info-foot">Core tested with Swift 6.4.4 on Windows and Xcode 16.4 CI on macOS 15 · ad-hoc signed iOS Simulator build, simulated-sensor UI test and 40/40 project checks pass in GitHub Actions · physical-device runtime tests still outstanding. Screenshot set: docs/screenshots.</div>
   </aside>
 
   <div class="device" id="device">
