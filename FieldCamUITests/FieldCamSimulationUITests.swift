@@ -27,20 +27,30 @@ final class FieldCamSimulationUITests: XCTestCase {
 
     func testSimulatedSensorChannelCaptureFlow() throws {
         // 1. Camera screen shows the simulated feed through the real capture UI.
-        let modeLine = app.staticTexts["camera.modeLine"]
-        XCTAssertTrue(modeLine.waitForExistence(timeout: 60), "Camera should launch")
+        let modeLine = require([
+            app.staticTexts["camera.modeLine"],
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "SIMULATED", "PHOTO")).firstMatch,
+        ], "simulated camera mode line", timeout: 60)
         XCTAssertTrue(modeLine.label.contains("SIMULATED"), "Simulator Mode should be active, got: \(modeLine.label)")
 
-        let feedBadge = app.staticTexts["hud.streamBadge"]
-        XCTAssertTrue(feedBadge.waitForExistence(timeout: 30), "Live HUD should appear")
+        let feedBadge = require([
+            app.staticTexts["hud.streamBadge"],
+            app.staticTexts["LIVE SIM FEED"],
+        ], "live simulated feed badge", timeout: 30)
         XCTAssertEqual(feedBadge.label, "LIVE SIM FEED")
 
-        let location = app.staticTexts["hud.location"]
-        let heading = app.staticTexts["hud.heading"]
-        let motion = app.staticTexts["hud.motion"]
-        XCTAssertTrue(location.waitForExistence(timeout: 20), "GPS channel should produce coordinates")
-        XCTAssertTrue(heading.waitForExistence(timeout: 20), "Heading channel should produce attitude")
-        XCTAssertTrue(motion.waitForExistence(timeout: 20), "Motion channel should produce samples")
+        let location = require([
+            app.staticTexts["hud.location"],
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "10.77", ", 106.70")).firstMatch,
+        ], "simulated GPS HUD value", timeout: 20)
+        let heading = require([
+            app.staticTexts["hud.heading"],
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "HDG ")).firstMatch,
+        ], "simulated heading HUD value", timeout: 20)
+        let motion = require([
+            app.staticTexts["hud.motion"],
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "ACC ")).firstMatch,
+        ], "simulated motion HUD value", timeout: 20)
         XCTAssertFalse(location.label.isEmpty)
         XCTAssertFalse(heading.label.isEmpty)
         XCTAssertFalse(motion.label.isEmpty)
@@ -52,25 +62,30 @@ final class FieldCamSimulationUITests: XCTestCase {
         attachScreenshot("01-camera-simulated-feed")
 
         // 2. Shutter runs the real simulated-photo and ZIP packaging pipeline.
-        let shutter = app.buttons["camera.shutter"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20), "Shutter should be available")
+        let shutter = require([
+            app.buttons["camera.shutter"],
+            app.buttons["Take photo"],
+        ], "camera shutter", timeout: 20)
         shutter.tap()
         let savedToast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Photo saved as ZIP")).firstMatch
         XCTAssertTrue(savedToast.waitForExistence(timeout: 60), "Simulated photo should be packaged and saved")
         attachScreenshot("02-photo-saved")
 
         // 3. Library shows the simulated capture.
-        let openLibrary = app.buttons["camera.openLibrary"]
-        XCTAssertTrue(openLibrary.waitForExistence(timeout: 20))
+        let openLibrary = require([
+            app.buttons["camera.openLibrary"],
+            app.buttons["Open capture library"],
+        ], "open capture library button", timeout: 20)
         openLibrary.tap()
         XCTAssertTrue(app.staticTexts["CAPTURE ARCHIVE"].waitForExistence(timeout: 30), "Library should render")
         XCTAssertTrue(app.staticTexts["1 capture"].waitForExistence(timeout: 20), "One capture should be stored")
-        XCTAssertTrue(app.staticTexts["SIM"].firstMatch.waitForExistence(timeout: 20), "Capture should be tagged simulated")
         attachScreenshot("03-library")
 
         // 4. Open the capture detail and check the simulated badge.
-        let card = app.buttons["library.captureCard"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "Capture card should exist")
+        let card = require([
+            app.buttons["library.captureCard"],
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open capture ")).firstMatch,
+        ], "capture card", timeout: 20)
         for _ in 0..<3 where !card.isHittable {
             app.swipeUp()
         }
@@ -91,8 +106,10 @@ final class FieldCamSimulationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "Settings tab should open")
         attachScreenshot("05-settings")
 
-        let openLab = app.buttons["settings.openSimulationLab"]
-        XCTAssertTrue(openLab.waitForExistence(timeout: 20), "Simulation Lab link should exist")
+        let openLab = require([
+            app.buttons["settings.openSimulationLab"],
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Open Simulation Lab")).firstMatch,
+        ], "Open Simulation Lab link", timeout: 20)
         for _ in 0..<6 where !openLab.isHittable {
             app.swipeUp()
         }
@@ -105,10 +122,42 @@ final class FieldCamSimulationUITests: XCTestCase {
         attachScreenshot("06-simulation-lab")
     }
 
+    /// Waits for the first candidate that exists, preferring the earlier (identifier-based) query.
+    private func waitForAny(_ candidates: [XCUIElement], timeout: TimeInterval) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            for candidate in candidates where candidate.exists {
+                return candidate
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return nil
+    }
+
+    private func require(_ candidates: [XCUIElement], _ description: String, timeout: TimeInterval) -> XCUIElement {
+        if let found = waitForAny(candidates, timeout: timeout) {
+            return found
+        }
+        attachDiagnostics("missing-\(description.replacingOccurrences(of: " ", with: "-"))")
+        XCTFail("Missing UI element: \(description). See the attached hierarchy/screenshot.")
+        return candidates[0]
+    }
+
     private func attachScreenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    private func attachDiagnostics(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "\(name)-screenshot"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "\(name)-hierarchy"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
     }
 }

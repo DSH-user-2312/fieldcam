@@ -212,6 +212,7 @@ struct LibraryScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("library.captureCard")
+            .accessibilityLabel("Open capture \(record.title), \(record.source == .simulated ? "simulated" : "device")")
             .contextMenu {
                 Button {
                     renameTargetID = record.id

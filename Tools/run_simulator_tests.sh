@@ -83,27 +83,50 @@ xcrun simctl io "$SIM_UDID" screenshot "$OUT/simulator-camera-simulated.png" >/d
 xcrun simctl terminate "$SIM_UDID" com.fieldcam.app >/dev/null 2>&1 || true
 
 echo "== Running XCUITest (signed app, live simulator, simulated sensor channel) =="
+set +e
 xcodebuild \
   -project FieldCam.xcodeproj \
   -scheme FieldCam \
   -configuration Debug \
   -destination "platform=iOS Simulator,id=$SIM_UDID" \
+  -destination-timeout 180 \
   -derivedDataPath "$DERIVED_DATA" \
   -only-testing:FieldCamUITests \
+  -parallel-testing-enabled NO \
   -resultBundlePath "$RESULT_BUNDLE" \
   CODE_SIGN_IDENTITY="-" \
   CODE_SIGNING_REQUIRED=YES \
   CODE_SIGNING_ALLOWED=YES \
   test 2>&1 | tee "$OUT/xcodebuild-uitest.log"
+TEST_STATUS=${PIPESTATUS[0]}
+set -e
+echo "xcodebuild test exit status: $TEST_STATUS"
 
-if xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" --format json > "$OUT/uitest-summary.json" 2> "$OUT/xcresulttool-summary.err"; then
-  echo "Wrote $OUT/uitest-summary.json"
+if [ -d "$RESULT_BUNDLE" ]; then
+  if xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" --format json > "$OUT/uitest-summary.json" 2> "$OUT/xcresulttool-summary.err"; then
+    echo "Wrote $OUT/uitest-summary.json"
+  else
+    echo "WARNING: could not summarize xcresult; see $OUT/xcresulttool-summary.err" >&2
+  fi
+  rm -rf "$OUT/uitest-attachments"
+  xcrun xcresulttool export attachments --path "$RESULT_BUNDLE" --output-path "$OUT/uitest-attachments" > "$OUT/xcresulttool-attachments.log" 2>&1 || \
+    echo "WARNING: could not export xcresult attachments; see $OUT/xcresulttool-attachments.log" >&2
 else
-  echo "WARNING: could not summarize xcresult; see $OUT/xcresulttool-summary.err" >&2
+  echo "WARNING: xcodebuild did not produce $RESULT_BUNDLE" >&2
 fi
-rm -rf "$OUT/uitest-attachments"
-xcrun xcresulttool export attachments --path "$RESULT_BUNDLE" --output-path "$OUT/uitest-attachments" > "$OUT/xcresulttool-attachments.log" 2>&1 || \
-  echo "WARNING: could not export xcresult attachments; see $OUT/xcresulttool-attachments.log" >&2
+
+if [ "$TEST_STATUS" -ne 0 ]; then
+  xcrun simctl spawn "$SIM_UDID" log show --last 10m --style compact \
+    --predicate 'process == "FieldCam" OR process == "FieldCamUITests-Runner" OR process == "FieldCamUITests"' \
+    > "$OUT/simulator-fieldcam-log.txt" 2>&1 || true
+  FAILED_CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" com.fieldcam.app data 2>/dev/null || true)"
+  if [ -n "$FAILED_CONTAINER" ] && [ -d "$FAILED_CONTAINER/Documents/FieldCam" ]; then
+    rm -rf "$OUT/app-container-library"
+    cp -R "$FAILED_CONTAINER/Documents/FieldCam" "$OUT/app-container-library"
+  fi
+  echo "UI tests failed (xcodebuild exit $TEST_STATUS). Evidence is under $OUT." >&2
+  exit "$TEST_STATUS"
+fi
 
 echo "== Copying and validating the capture written inside the Simulator app container =="
 CONTAINER="$(xcrun simctl get_app_container "$SIM_UDID" com.fieldcam.app data)"
