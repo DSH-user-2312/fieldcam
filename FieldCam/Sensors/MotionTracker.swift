@@ -57,7 +57,7 @@ final class MotionTracker: ObservableObject {
             }
         }
 
-        let frames = motionManager.availableAttitudeReferenceFrames()
+        let frames = CMMotionManager.availableAttitudeReferenceFrames()
         let frame: CMAttitudeReferenceFrame = frames.contains(.xMagneticNorthZVertical) ? .xMagneticNorthZVertical : .xArbitraryZVertical
         motionManager.startDeviceMotionUpdates(using: frame, to: motionQueue) { [weak self] motion, _ in
             guard let self = self, let motion = motion else { return }

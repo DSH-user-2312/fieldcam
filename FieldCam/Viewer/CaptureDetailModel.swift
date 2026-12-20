@@ -53,9 +53,4 @@ final class CaptureDetailModel: ObservableObject {
         loaded?.mediaURL
     }
 
-    deinit {
-        if let directory = loaded?.extractionDirectory {
-            try? FileManager.default.removeItem(at: directory)
-        }
-    }
 }

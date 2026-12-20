@@ -66,9 +66,23 @@ struct TagPill: View {
 struct InfoRow: View {
     let label: String
     let value: String
-    var valueColor: Color = Theme.textPrimary
-    var monospaced: Bool = false
-    var icon: String?
+    let valueColor: Color
+    let monospaced: Bool
+    let icon: String?
+
+    init(
+        label: String,
+        value: String,
+        icon: String? = nil,
+        valueColor: Color = Theme.textPrimary,
+        monospaced: Bool = false
+    ) {
+        self.label = label
+        self.value = value
+        self.icon = icon
+        self.valueColor = valueColor
+        self.monospaced = monospaced
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
