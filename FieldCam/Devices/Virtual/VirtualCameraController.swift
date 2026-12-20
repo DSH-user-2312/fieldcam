@@ -275,12 +275,12 @@ final class CameraController: NSObject, ObservableObject {
                     pixelHeight: Int(SimulatedSceneRenderer.videoSize.height)
                 )
                 await MainActor.run {
-                    self?.onVideoFinished?(.success(output))
+                    self.onVideoFinished?(.success(output))
                 }
             } catch {
                 try? FileManager.default.removeItem(at: tempURL)
                 await MainActor.run {
-                    self?.onVideoFinished?(.failure(CameraControllerError.recordingFailed(error.localizedDescription)))
+                    self.onVideoFinished?(.failure(CameraControllerError.recordingFailed(error.localizedDescription)))
                 }
             }
         }

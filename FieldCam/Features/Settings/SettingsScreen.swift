@@ -221,7 +221,7 @@ struct SettingsScreen: View {
                 Image(systemName: "info.circle.fill")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.accent)
-                Text("The camera always launches in Photo mode (the default camera mode). Video is a session toggle on the camera screen: turn it on to record a 1080p clip up to 60 seconds, then it resets to Photo on the next launch.")
+                Text("The camera always launches in Photo mode (the default camera mode). Video is a session toggle on the camera screen: turn it on to record a video clip up to \(Int(CameraController.maximumVideoDuration)) seconds, then it resets to Photo on the next launch.")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

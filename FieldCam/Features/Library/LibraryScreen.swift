@@ -390,7 +390,7 @@ struct LibraryScreen: View {
     private var featureOverviewCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeading(title: "What gets saved", subtitle: "Each capture is its own compressed ZIP archive")
-            featureLine(icon: "photo.fill", tint: Theme.accent, title: "Photo or video", detail: "Photo mode is the default camera mode; toggle Video to record a 1080p clip (up to 60 s).")
+            featureLine(icon: "photo.fill", tint: Theme.accent, title: "Photo or video", detail: "Photo mode is the default camera mode; toggle Video to record a video clip (up to \(Int(CameraController.maximumVideoDuration)) s).")
             featureLine(icon: "location.fill", tint: Theme.teal, title: "GPS track", detail: "WGS-84 fixes, altitude, speed, course, GeoJSON track and CSV (toggle: GPS).")
             featureLine(icon: "location.north.fill", tint: Theme.sky, title: "Orientation & bearing", detail: "Compass heading, roll, pitch, yaw and physical posture (toggle: Heading).")
             featureLine(icon: "waveform.path.ecg", tint: Theme.violet, title: "Motion sensors", detail: "Accelerometer, gravity, gyroscope, magnetometer, attitude and barometer (toggle: Sensors).")
