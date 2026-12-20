@@ -1,7 +1,8 @@
 # Verification artifacts
 
 These are the logs/outputs behind the claims in [`docs/TESTING.md`](../../docs/TESTING.md).
-They were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3 on 2026-12-20.
+They were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3 on 2026-12-20, plus a
+successful macOS 15 GitHub Actions run (`50618587875`) on the same date.
 
 | File | Content | Result |
 |---|---|---|
@@ -15,6 +16,8 @@ They were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3 on 2026-
 | [`preview-generate.log`](preview-generate.log) | Browser preview generator output | 5 captures embedded |
 | [`preview-smoke.log`](preview-smoke.log) | Headless Edge interaction smoke test | 8/8 groups, no page errors |
 | [`preview-screenshots.log`](preview-screenshots.log) | Headless Edge screenshot capture output | 14 PNGs |
+| [`github-actions-ci-summary.md`](github-actions-ci-summary.md) | macOS CI evidence, toolchain versions, run URLs and earlier failure/fix history | run 50618587875, success |
+| [`github-actions-xcodebuild.log`](github-actions-xcodebuild.log) | Full `xcodebuild` output from the successful CI run | `** BUILD SUCCEEDED **` (unsigned iOS Simulator, Xcode 16.4) |
 
 The fuller machine-readable reports remain with their producer:
 
@@ -28,14 +31,14 @@ The fuller machine-readable reports remain with their producer:
 
 ## Scope warning
 
-Nothing here proves a successful Xcode/iOS build or any real-device behavior. The native app has
-only been syntax-parsed with `swiftc -parse`; the core package, harness and validator ran on Windows.
-The browser preview QA exercises a mock UI. The precise scope of each check and the outstanding
-Xcode/device checklist are in `docs/TESTING.md`.
+The Windows logs prove the pure Swift core, formats and local project structure; the GitHub
+Actions logs prove that the app compiles and links for an unsigned iOS Simulator Debug build.
+Nothing here proves runtime behavior, device signing or any physical-device test: no simulator was
+booted, no app was installed and no iPhone was used. The browser preview QA exercises a mock UI.
+The precise scope of each check and the outstanding runtime checklist are in `docs/TESTING.md`.
 
 The harness/library contents are regenerated on each run, so capture UUIDs and some bytes differ
 from run to run even though simulator values for a given configuration are deterministic.
 
 `swift-test.log` contains the XCTest run (16 tests) and then Swift Testing's discovery summary
 showing 0 tests, because this package uses XCTest. The XCTest suite is the relevant result.
-

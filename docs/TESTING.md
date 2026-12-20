@@ -1,26 +1,29 @@
 # FieldCam testing and verification
 
-This page separates **what was actually executed** from **what still requires a Mac/iPhone**.
-FieldCam's app code could not be built with Xcode in this workspace.
+This page separates **what has been executed** from **what still requires a running app on a
+simulator or device**. The iOS app is now compiled by GitHub Actions on a macOS runner; the original
+Windows environment has no Xcode/iOS SDK, so runtime verification remains open.
 
 ## Summary of results
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **16/16 passed** | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Swift core unit tests | **16/16 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **151/151 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **541/541 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + core | **40/40 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural check | **29/29 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
-| Native Xcode build (`xcodebuild`) | **Not run — no macOS/Xcode/iOS SDK in this environment** | — |
-| iPhone/simulator functional test | **Not run** | — |
+| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — unsigned Debug build for a generic iOS Simulator (Xcode 16.4 / Swift 6.1.2) | [CI summary](../artifacts/verification/github-actions-ci-summary.md), [build log](../artifacts/verification/github-actions-xcodebuild.log) |
+| iPhone/simulator functional test (launch the app) | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
 
-All executed checks ran on **Windows 11 x86_64 with Swift 6.4.4**. Reports were generated
-2026-12-20 UTC (local timezone Asia/Saigon at the time of the run). The harness regenerates
-capture UUIDs and timestamps each run; values in the logs are from that run.
+Most core checks ran locally on **Windows 11 x86_64 with Swift 6.4.4**. The GitHub Actions
+`macos-15` job (Xcode 16.4, Apple Swift 6.1.2, Python 3.15.3) repeats the core tests, harness and
+validator and adds the iOS build. Reports were generated 2026-12-20 UTC (local timezone
+Asia/Saigon at the time). The harness regenerates capture UUIDs and timestamps each run; values
+in the logs are from that run.
 
 ## Environment and commands
 
@@ -85,7 +88,8 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior.
+byte formats, not Apple-platform runtime behavior. The same 16 tests also passed in the macOS 15
+GitHub Actions job with Xcode 16.4 / Swift 6.1.2.
 
 ## 2. Capture harness
 
@@ -136,8 +140,8 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 ## 4. Swift syntax parse
 
 `swiftc -parse` over the **40 app + core files** (28 + 12) returned exit code 0 with no diagnostics.
-The archived log records the command and exit code. This is the only compiler-level verification
-performed on the iOS code.
+The archived log records the command and exit code. It is a local syntax-only check; full compile
+and link verification of the app is the macOS CI job described in section 10.
 
 Two other Swift files (the CLI harness `FieldCamSimTest/main.swift` and the XCTest source) are
 compiled by `swift test`/`swift run` rather than included in the 40-file parse count.
@@ -162,8 +166,8 @@ compiled by `swift test`/`swift run` rather than included in the 40-file parse c
 - parseable privacy manifest with tracking off and the UserDefaults/FileTimestamp/DiskSpace
   required-reason entries.
 
-The check report is `artifacts/verification/xcode-project-check.json`. **Passing a project-file
-structure check is not the same as a successful Xcode build.**
+The check report is `artifacts/verification/xcode-project-check.json`. The successful CI build
+(section 10) is the complementary proof that these references actually compile in Xcode.
 
 ## 6. Browser preview QA
 
@@ -183,31 +187,35 @@ HTML file. Headless Edge (Chromium) via Playwright then rendered 14 screenshots 
 All groups passed and the page-error listener captured no errors. The QA runs a mock UI, not the
 native app, and its captures live only in browser memory.
 
-## 7. Not verified here / required bring-up
+## 7. What the macOS CI build does not prove
 
-There is no `xcodebuild` log, no simulator screenshot and no device run in this repository. In
-particular, these remain unverified:
+The CI job compiles and links the app for a generic iOS Simulator destination, but it does not boot
+a simulator, install or launch the app, or run UI tests. There is no simulator screenshot and no
+physical-device run in this repository. These remain unverified:
 
-- SwiftUI/AVFoundation/CoreLocation/CoreMotion/MapKit/Charts/Photos type checking and linking;
+- launch, SwiftUI rendering, navigation, tab-bar lifecycle and runtime behavior of the compiled app;
 - real camera preview orientation, focus/exposure, flash/torch, lens switching and zoom clamping;
 - microphone permission/audio capture, 60 s recording limits and interruption/background handling;
 - real sensor permissions, timestamps, barometer availability and sample rates;
 - ZIP/save/share/Files-app behavior under iOS sandboxing and real storage pressure;
 - Photos add-only authorization and actual asset creation;
-- Swift 6 concurrency/sendability warnings and main-thread behavior under the actual SDK;
+- concurrency/main-thread behavior at runtime (the build succeeded; it is not a runtime check);
 - simulated live rendering/H.264 encoding performance on Apple hardware;
-- App Store privacy/export compliance and signing.
+- developer-team signing, device entitlements and App Store privacy/export compliance.
 
 ## 8. Xcode bring-up and manual test checklist
 
-Use this on a Mac with Xcode 15+ (iOS 17 SDK). Reproduce the checklist from a clean derived-data
-folder and keep the first build log; do not treat the checkboxes below as already passed.
+Use this on a Mac with Xcode 15+ (iOS 17 SDK) for runtime bring-up. CI has already proven the
+command-line Debug simulator build; the remaining checkboxes below are runtime/device checks and
+have not been passed. Reproduce them from a clean derived-data folder and keep the logs.
 
 ### Build and launch
 
 - [ ] Open `FieldCam.xcodeproj`; verify there are no Swift-package resolution errors.
-- [ ] Build the FieldCam scheme for an iPhone 17/16/15 simulator without signing.
-- [ ] Fix any compiler errors/warnings; record the first successful build log.
+- [x] Build the FieldCam scheme for an iOS Simulator without signing — **CI run 50618587875
+      passed the equivalent generic-simulator build**; re-run in the Xcode UI to confirm locally.
+- [x] Compile/link errors — none remain in the CI Debug simulator build (one benign AppIntents
+      metadata warning); record a local build log when available.
 - [ ] Run on a physical iPhone 12 or later with a development team; verify all five usage prompts
       can be reached.
 - [ ] Verify launch in Photo mode, portrait-only UI, dark appearance and tab bar behavior.
@@ -294,3 +302,49 @@ results; any page error is reported and makes the smoke test exit non-zero.
 
 The design preview is not an iOS simulator and cannot validate native rendering, gestures,
 permissions or file-system behavior.
+
+## 10. macOS GitHub Actions CI
+
+The private repository is at <https://github.com/Minh123lc/fieldcam>. Workflow:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml), on GitHub-hosted `macos-15` (public
+standard runner label), started by pushes to `main`, pull requests and manual dispatch.
+
+Successful run: [#50618587875](https://github.com/Minh123lc/fieldcam/actions/runs/50618587875),
+commit `229b0989e1c62b99252ec2dc6ed55bd0eb13715b`, push event, 2026-12-20. Toolchain observed in
+the job: Xcode 16.4 (build 16F6), Apple Swift 6.1.2, iPhoneSimulator 18.5 SDK and Python 3.15.3.
+The single build warning was the benign `appintentsmetadataprocessor` line about no
+AppIntents.framework dependency. Everything else is recorded in
+[`github-actions-ci-summary.md`](../artifacts/verification/github-actions-ci-summary.md) and
+[`github-actions-xcodebuild.log`](../artifacts/verification/github-actions-xcodebuild.log)
+(the log ends with `** BUILD SUCCEEDED **`).
+
+Build command used by CI:
+
+```bash
+xcodebuild -project FieldCam.xcodeproj -scheme FieldCam -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+The job also ran, on macOS: the 16 core tests; the fresh five-capture harness and validator
+(151/151 and 541/541); the 40-file syntax parse; and `generate_xcodeproj.py` followed by
+`git diff --exit-code -- FieldCam.xcodeproj` to prove the checked-in project is current. It uploaded
+the xcodebuild log and both JSON reports as artifacts. No repository secrets and no Apple signing
+assets are used. macOS runner minutes are billed at GitHub's higher macOS multiplier and are
+subject to the repository plan's Actions allowance.
+
+### CI-found issues and fixes (why the runner matters)
+
+Four runs failed before the green run; all were real defects that a Windows syntax pass could not
+detect:
+
+| Run | Defect | Fix commit |
+|---|---|---|
+| [50617553142](https://github.com/Minh123lc/fieldcam/actions/runs/50617553142) | The generated project's `Resources` group was orphaned, so Xcode resolved `Assets.xcassets` and `PrivacyInfo.xcprivacy` at the repository root and resource copying failed | `4619731`: correct group parent; project checks extended to resolve every file reference through the group tree (26 → 29 checks) |
+| [50617807152](https://github.com/Minh123lc/fieldcam/actions/runs/50617807152) | `motionManager.availableAttitudeReferenceFrames()` treated as an instance call; `@MainActor` `deinit` read `loaded`; `InfoRow` calls put `monospaced:` after `icon:` | `0f80b67`: class method call, deinit cleanup removed, explicit `InfoRow` initializer |
+| [50618109798](https://github.com/Minh123lc/fieldcam/actions/runs/50618109798) | `Date.FormatStyle.TimeStyle.medium` does not exist; `isStartingRecording` was private but read by the camera view | `65fed22`: `.standard` time style; `private(set)` access |
+| [50618348319](https://github.com/Minh123lc/fieldcam/actions/runs/50618348319) | `UIImpactFeedbackGenerator.FeedbackStyle.success` does not exist | `229b098`: use `UINotificationFeedbackGenerator().notificationOccurred(.success)` when haptics are enabled |
+| [50618587875](https://github.com/Minh123lc/fieldcam/actions/runs/50618587875) | **Success** | — |
+
+A successful compile is not a runtime test: the simulator was never booted and no app was
+installed. The runtime checklist in sections 7–8 remains the next stage.

@@ -236,6 +236,8 @@ it after adding/removing Swift or resource files; the checked-in project is its 
 
 ## 12. Verification boundaries
 
-The core/harness/validator has been exercised on Windows; the app has only been parsed for syntax.
-See [TESTING.md](TESTING.md) for exact evidence, what remains unverified and the device/simulator
-test checklist.
+The core/harness/validator has been exercised on Windows, and a GitHub Actions macOS job compiles
+and links the app for an unsigned iOS Simulator Debug build while repeating those checks. The app
+has still not been launched, signed for a device or exercised on hardware. See
+[TESTING.md](TESTING.md) for exact evidence, the CI history of compile/project fixes, what remains
+unverified and the device/simulator runtime checklist.

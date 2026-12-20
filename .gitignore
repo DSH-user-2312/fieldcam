@@ -7,6 +7,7 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 *.xcresult
+xcodebuild.log
 
 # Local working notes, logs, downloaded tooling and browser profiles
 .tools/
