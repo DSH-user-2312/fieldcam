@@ -130,7 +130,7 @@ def main() -> int:
 
     # Resources group.
     res_group_key = "FieldCam/Resources"
-    ensure_group(res_group_key, "Resources", "Resources", app_group_id)
+    ensure_group(res_group_key, "Resources", "Resources", "FieldCam")
     asset_id = oid("fileref", asset_rel)
     objects[asset_id] = {
         "isa": "PBXFileReference",

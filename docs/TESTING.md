@@ -11,7 +11,7 @@ FieldCam's app code could not be built with Xcode in this workspace.
 | Deterministic capture harness | **151/151 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **541/541 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + core | **40/40 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
-| Xcode project structural check | **26/26 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
+| Xcode project structural check | **29/29 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
 | Native Xcode build (`xcodebuild`) | **Not run — no macOS/Xcode/iOS SDK in this environment** | — |
@@ -145,12 +145,15 @@ compiled by `swift test`/`swift run` rather than included in the 40-file parse c
 ## 5. Xcode project structure
 
 `Tools/generate_xcodeproj.py` wrote `FieldCam.xcodeproj`; the project parser imported it and
-`Tools/check_xcode_project.py` passed **26/26** structural checks, including:
+`Tools/check_xcode_project.py` passed **29/29** structural checks, including:
 
 - one native target named FieldCam of type application;
 - a source build phase containing 40 unique files matching the 28 app + 12 core Swift files on disk;
 - resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; `Info.plist` referenced through
   `INFOPLIST_FILE` rather than copied;
+- the group hierarchy resolves all 40 Swift source references, both resource references and
+  `Info.plist` to existing project-relative files. This check was added after the first CI run
+  caught an orphaned `Resources` group; see the CI history;
 - three build phases, a shared scheme that builds/launches FieldCam.app;
 - iOS 17.0 deployment target, Swift 5.0, iPhone family 1, bundle id `com.fieldcam.app`, automatic
   signing, empty development team, generated Info.plist disabled;

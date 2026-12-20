@@ -10,7 +10,7 @@ They were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3 on 2026-
 | [`validator-run.log`](validator-run.log) | Independent stdlib-only Python validator output | 541/541 checks, PASS |
 | [`swift-parse-check.log`](swift-parse-check.log) | `swiftc -parse` invocation/result for 40 app+core files | exit 0 (syntax only) |
 | [`xcode-generate.log`](xcode-generate.log) | Project generator output | 40 Swift sources, 2 resources |
-| [`xcode-project-check.log`](xcode-project-check.log) | Project/plist/privacy structural checks | 26/26 checks |
+| [`xcode-project-check.log`](xcode-project-check.log) | Project/plist/privacy structural checks | 29/29 checks |
 | [`xcode-project-check.json`](xcode-project-check.json) | Machine-readable copy of the structural checks | passed |
 | [`preview-generate.log`](preview-generate.log) | Browser preview generator output | 5 captures embedded |
 | [`preview-smoke.log`](preview-smoke.log) | Headless Edge interaction smoke test | 8/8 groups, no page errors |

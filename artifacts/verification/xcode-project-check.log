@@ -4,10 +4,13 @@ PASS target name FieldCam - FieldCam
 PASS 40 source build files - 40
 PASS source build files are unique - 40
 PASS source names match files on disk - app=28 core=12
+PASS all 40 source refs resolve through the group tree to real files - 40
 PASS 28 app Swift files - 28
 PASS 12 core Swift files - 12
 PASS resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
 PASS Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS resource refs resolve through the group tree to real files - ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy']
+PASS Info.plist ref resolves to FieldCam/Resources/Info.plist - ['FieldCam/Resources/Info.plist']
 PASS build phases count is 3 - 3
 PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 4
 PASS pbxproj contains SWIFT_VERSION = 5.0; - 4
@@ -24,4 +27,4 @@ PASS Info.plist enables Files visibility
 PASS Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
 PASS privacy manifest not tracking 
 PASS privacy reasons present - {'NSPrivacyAccessedAPICategoryUserDefaults': ['CA92.1'], 'NSPrivacyAccessedAPICategoryFileTimestamp': ['C617.1'], 'NSPrivacyAccessedAPICategoryDiskSpace': ['85F4.1']}
-26/26 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json
+29/29 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json
