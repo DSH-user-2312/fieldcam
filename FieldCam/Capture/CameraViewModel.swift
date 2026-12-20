@@ -66,7 +66,7 @@ final class CameraViewModel: ObservableObject {
     private var activeRecordingStart: Date?
     private var activeRecordingOptions: CaptureOptions?
     private var activeRecordingCameraInfo: CameraInfo?
-    private var isStartingRecording = false
+    private(set) var isStartingRecording = false
     private var pendingPauseAfterRecording = false
 
     private var pendingPhotoShutterDate: Date?

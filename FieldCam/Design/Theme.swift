@@ -101,7 +101,7 @@ enum AppFormat {
     }
 
     static func fullDate(_ date: Date) -> String {
-        date.formatted(date: .long, time: .medium)
+        date.formatted(date: .long, time: .standard)
     }
 
     static func coordinate(_ value: Double, isLatitude: Bool) -> String {
