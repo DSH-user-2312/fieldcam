@@ -1,16 +1,40 @@
+== FieldCam ==
 Executable=/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam
 Identifier=com.fieldcam.app
 Format=app bundle with Mach-O thin (arm64)
 CodeDirectory v=20400 size=521 flags=0x2(adhoc) hashes=10+3 location=embedded
 Hash type=sha256 size=32
-CandidateCDHash sha256=893f6b7ca5102a46d774f1110c35f0c64f21449c
-CandidateCDHashFull sha256=893f6b7ca5102a46d774f1110c35f0c64f21449c7689f9542cc444afb2743c8c
+CandidateCDHash sha256=97b98de30263ee1ce19047025d71ecbc2825931d
+CandidateCDHashFull sha256=97b98de30263ee1ce19047025d71ecbc2825931df7a1c16de4f1aa9bca7fbbbf
 Hash choices=sha256
-CMSDigest=893f6b7ca5102a46d774f1110c35f0c64f21449c7689f9542cc444afb2743c8c
+CMSDigest=97b98de30263ee1ce19047025d71ecbc2825931df7a1c16de4f1aa9bca7fbbbf
 CMSDigestType=2
-CDHash=893f6b7ca5102a46d774f1110c35f0c64f21449c
+CDHash=97b98de30263ee1ce19047025d71ecbc2825931d
 Signature=adhoc
 Info.plist entries=37
 TeamIdentifier=not set
 Sealed Resources version=2 rules=10 files=6
 Internal requirements count=0 size=12
+-- entitlements --
+Executable=/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app/FieldCam
+warning: Specifying ':' in the path is deprecated and will not work in a future release
+== FieldCamVirtualDevice ==
+Executable=/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCamVirtualDevice.app/FieldCamVirtualDevice
+Identifier=com.fieldcam.app.virtual
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=529 flags=0x2(adhoc) hashes=10+3 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=0a7ecce9b92a128483f814dc0b7d8c64ce83f7fa
+CandidateCDHashFull sha256=0a7ecce9b92a128483f814dc0b7d8c64ce83f7fa8619911089a013aae4d895c0
+Hash choices=sha256
+CMSDigest=0a7ecce9b92a128483f814dc0b7d8c64ce83f7fa8619911089a013aae4d895c0
+CMSDigestType=2
+CDHash=0a7ecce9b92a128483f814dc0b7d8c64ce83f7fa
+Signature=adhoc
+Info.plist entries=37
+TeamIdentifier=not set
+Sealed Resources version=2 rules=10 files=6
+Internal requirements count=0 size=12
+-- entitlements --
+Executable=/Users/runner/work/fieldcam/fieldcam/DerivedData/Build/Products/Debug-iphonesimulator/FieldCamVirtualDevice.app/FieldCamVirtualDevice
+warning: Specifying ':' in the path is deprecated and will not work in a future release

@@ -6,32 +6,57 @@ runtime.
 
 ## 1. System shape
 
+FieldCam is split into two app targets that compile the **same SwiftUI application code** against
+different device backends:
+
 ```text
-┌────────────────────────────── FieldCam app (SwiftUI) ──────────────────────────────┐
-│ AppEnvironment · SettingsStore · LibraryStore                                        │
-│ RootView tabs: CameraScreen · LibraryScreen · SettingsScreen (+ Simulation Lab)      │
-│ CameraViewModel / CameraController / SimulatedSceneRenderer / sensor trackers        │
-│ CaptureDetailView + tabs, map, compass, charts, media viewers, Photos exporter       │
-└───────────────────────────────────┬──────────────────────────────────────────────────┘
-                                    │ links sources directly in the Xcode target
-┌───────────────────────────────────▼──────────────────────────────────────────────────┐
-│ FieldCamCore (Foundation only)                                                        │
-│ Models · SensorSimulator · CaptureSampleStore · CaptureBuilder · serialization        │
-│ ZipArchiveWriter / ZipArchiveReader · Deflate / Inflate · SHA256 · CRC32              │
-│ CaptureLibrary (Captures, Thumbnails, Exports, library.json, export-all)              │
-└───────────────────────────────────────────────────────────────────────────────────────┘
-                                    ▲ used by
-                 fieldcam-simtest CLI (five fixture captures) + XCTest suite
+┌────────────────────────── Shared app source (SwiftUI) ───────────────────────────┐
+│ AppEnvironment · SettingsStore · LibraryStore · RootView tabs                    │
+│ CameraScreen · LibraryScreen · SettingsScreen · Capture detail/viewer             │
+│ CameraViewModel · CaptureDraft pipeline · design system                          │
+└─────────────────────────────┬───────────────────────────────┬──────────────────────┘
+                              │ compile-time device API       │
+              ┌───────────────▼───────────────┐  ┌────────────▼─────────────────────┐
+              │ FieldCam/Devices/Real         │  │ FieldCam/Devices/Virtual        │
+              │ AVCapture + CoreLocation +    │  │ VirtualCameraController +       │
+              │ CoreMotion + CoreGraphics     │  │ VirtualLocationTracker +        │
+              │ permissions/device info       │  │ VirtualMotionTracker +          │
+              │                               │  │ VirtualPermissionsCenter +      │
+              │                               │  │ SimulatedSceneRenderer          │
+              └───────────────┬───────────────┘  └────────────┬─────────────────────┘
+                              │ target selection            │
+┌─────────────────────────────▼───────────────┐  ┌────────────▼─────────────────────┐
+│ FieldCam.app (production)                   │  │ FieldCamVirtualDevice.app        │
+│ shared app + Real + core minus simulator    │  │ shared app + Virtual + full core │
+│ real device behavior only                   │  │ deterministic virtual device     │
+└─────────────────────────────┬───────────────┘  └────────────┬─────────────────────┘
+                              │                             │ UI test harness
+                    FieldCamCore (Foundation only)   FieldCamUITests
+                    Models · CaptureSampleStore ·     (runs against the virtual app)
+                    CaptureBuilder · serialization ·
+                    Zip writer/reader · Deflate/Inflate · SHA256/CRC32 ·
+                    CaptureLibrary · SensorSimulator
 ```
 
 `FieldCamCore` has no UIKit, AVFoundation, CoreLocation or CoreMotion dependency. That is why it
-can be compiled and tested on Windows, and why the Xcode target compiles those 12 source files
-directly instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
+can be compiled and tested on Windows, and why the Xcode targets compile its source files directly
+instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-Source counts: the app target has 28 app Swift files + 12 core Swift files = 40. A separate
-`FieldCamUITests` target contains one XCUITest source file; the shared scheme both builds the app
-and runs that UI test.
+**Production app target:** 39 Swift sources = 21 shared app + 7 real-device + 11 core (all core
+sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
+no Simulation Lab and no simulation environment-variable handling.
+
+**Virtual device target:** 42 Swift sources = 21 shared app + 9 virtual-device + 12 core. It is
+the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
+application target, not an operating-system camera/sensor virtualization layer; it supplies
+virtual devices through the same controller/API surface the production target implements with
+Apple frameworks.
+
+A separate `FieldCamUITests` target contains one XCUITest source file. The shared `FieldCam`
+scheme builds the production app, the virtual app and the UI test bundle; its test action runs the
+UI test against `FieldCamVirtualDevice`. The shared `FieldCamVirtualDevice` scheme builds and
+launches the virtual app directly and runs the same UI test.
 
 ## 2. App shell and state
 
@@ -45,16 +70,29 @@ and runs that UI test.
   It persists recorder toggles, sensor rate, pre/post-roll, flash/timer defaults, grid, HUD and
   haptics. **Video mode is deliberately not persisted**; it lives in `CameraViewModel.videoEnabled`
   and resets on each launch.
-- Simulator Mode is forced by `-FieldCamSimulation` or `FIELDCAM_SIMULATION=1`. On an iOS Simulator
-  build it is enabled once automatically (guarded by `FieldCam.didAutoEnableSimulator` and
-  `FIELDCAM_SIMULATION != 0`).
+- There is no simulation switch in `AppSettings`. The chosen app target decides the device
+  implementation at compile time; the production target never enables simulated sensors at
+  runtime.
 - `LibraryStore` owns the on-disk `CaptureLibrary` and publishes records and busy flags. Save and
   export-all work is done off the main actor with a fresh `CaptureLibrary` instance for the same
   root directory, then the published records are reloaded.
 
-## 3. Camera stack
+## 3. Device backends and camera stack
 
-### Real hardware
+Both app targets compile the same shared types in `FieldCam/Capture/CameraTypes.swift` and expose
+the same device-facing API to the rest of the app. Everything that talks to a camera, location
+source, motion sensor, permission system or device metadata goes through:
+
+- `CameraController` + `makePreviewView(...)`
+- `LocationTracker` and `MotionTracker`
+- `PermissionsCenter`
+- `DeviceInfoProvider`
+- `CaptureOrigin`, which describes whether the active target is `.device` or `.simulated`
+
+The shared UI and `CameraViewModel` do not import or branch on a simulation mode. They ask the
+backend for data and read provenance from `CaptureOrigin` when creating a capture.
+
+### Real hardware backend (`FieldCam/Devices/Real`)
 
 `CameraController` is an `AVCaptureSession` wrapper. A serial `sessionQueue` owns configuration,
 start/stop, device input changes, lens switching, zoom and the recording state; UI-facing properties
@@ -72,12 +110,19 @@ are `@Published` and updated on the main queue.
   records without an audio track and `camera.hasAudio` reflects that.
 - `CameraPreviewView` is a `UIViewRepresentable` wrapping an `AVCaptureVideoPreviewLayer`; taps
   map to device focus points and report the layer point for the focus reticle.
+- `LocationTracker` uses `CLLocationManager`; `MotionTracker` uses CoreMotion; `PermissionsCenter`
+  uses AVFoundation/CoreLocation/Photos authorization APIs; `DeviceInfoProvider` reads `UIDevice`
+  and `Bundle` metadata.
+- `CaptureOrigin` reports `source = .device` and no simulation metadata.
 
-### Simulated camera
+### Virtual device backend (`FieldCam/Devices/Virtual`)
 
-`SimulatedSceneRenderer` draws an original procedural dusk landscape with UIKit/CoreGraphics:
-layered sky, sun, ridges, lake reflection, trail, lantern, drone, viewfinder-style watermark and a
-zoom/camera-position-dependent composition. It exposes:
+The virtual target replaces every real device service behind the same API. It does not use
+AVCaptureSession, CLLocationManager or CMMotionManager.
+
+`VirtualCameraController` implements the shared `CameraController` contract (start/stop, preview,
+photo capture, video recording, lens/zoom, torch, focus/exposure and state callbacks). It renders
+the viewfinder with `VirtualCameraPreview` and produces media through `SimulatedSceneRenderer`:
 
 - `image(size:...)` for live frames/previews,
 - `photoJPEG(...)` and `thumbnailJPEG(...)`,
@@ -85,17 +130,30 @@ zoom/camera-position-dependent composition. It exposes:
   `AVAssetWriter`/`AVAssetWriterInputPixelBufferAdaptor` at 540×960, 20 fps (2.4 Mbit/s average
   target) and returns the MP4 bytes.
 
-Photos use 1200×1600 JPEGs, thumbnails 360×480. The live simulated preview and the video loop share
-the same renderer so a recording looks like the viewfinder. The Windows harness and browser
-preview use the separate offline Python-generated demo media in `DemoMedia/`, not this renderer.
+Photos use 1200×1600 JPEGs, thumbnails 360×480. The live virtual preview and the video loop share
+the same renderer so a recording looks like the viewfinder. Virtual clips cap at 30 s. The Windows
+harness and browser preview use the separate offline Python-generated demo media in `DemoMedia/`,
+not this renderer.
+
+`VirtualLocationTracker` and `VirtualMotionTracker` publish deterministic samples from the core
+`SensorSimulator` at the configured rate. `VirtualPermissionsCenter` reports every simulated
+permission as granted. `VirtualDeviceInfoProvider` identifies the app as a virtual device. The
+backend's `CaptureOrigin` reports `source = .simulated` and stores the simulation configuration in
+the capture.
+
+`VirtualDeviceConfiguration` is compiled only into the virtual target. It reads optional
+`FIELDCAM_VDEV_SCENARIO` (`walk`/`drive`/`still`), `FIELDCAM_VDEV_SEED`, `FIELDCAM_VDEV_RATE`
+(1–100 Hz), `FIELDCAM_VDEV_LAT`, `FIELDCAM_VDEV_LON` and `FIELDCAM_VDEV_NOISE`; defaults are
+`walk`, seed `20261220`, 20 Hz and the field-test coordinates. The production target has no code
+that reads these variables.
 
 ### Orchestration
 
-`CameraViewModel` (`@MainActor`) is the coordinator. It owns the hardware controller, location and
-motion trackers, a `CaptureSampleStore` with 180 s retention, and the simulation timer/simulator.
-`CameraScreen` attaches it on appear, pauses it when the camera tab disappears or the app goes to
-background, resumes on return, and forwards settings changes. Capture produces a `CaptureDraft`
-that is handed to `LibraryStore.save(draft:)`.
+`CameraViewModel` (`@MainActor`) is the coordinator. It owns the active target's `CameraController`,
+location and motion trackers, a `CaptureSampleStore` with 180 s retention, and the capture
+pipeline. `CameraScreen` attaches it on appear, pauses it when the camera tab disappears or the app
+goes to background, resumes on return, and forwards settings changes. Capture produces a
+`CaptureDraft` that is handed to `LibraryStore.save(draft:)`.
 
 ## 4. Capture sequence
 
@@ -104,8 +162,8 @@ user shutter / record pressed
         │
         ├── timer countdown (if configured)
         ├── resolve camera info, exposure, flash, zoom, enabled toggles
-        ├── real path: AVCapturePhotoOutput or AVCaptureMovieFileOutput
-        │   simulated path: SimulatedSceneRenderer photo/video
+        ├── target-selected backend: AVCapture photo/video on hardware,
+        │   SimulatedSceneRenderer photo/video on the virtual device
         ├── location + heading + attitude + motion samples continuously buffered
         ├── choose [start, shutter, end] window and wait for post-roll
         ├── store.clip(from: window.start, to: window.end)
@@ -120,7 +178,7 @@ move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.js
 
 - Photo window: shutter minus pre-roll (default 1.5 s) to shutter plus post-roll (default 0.35 s).
   The digital shutter date is the reference; the save waits until the end of the window.
-- Video window: recording start minus pre-roll to recording end plus post-roll. The simulated path
+- Video window: recording start minus pre-roll to recording end plus post-roll. The virtual path
   is capped at 30 s; hardware at 60 s. The 4 s harness fixture sets both rolls to zero.
 - `CaptureSampleStore` keeps bounded, per-stream sample arrays and clips them to any requested
   window; `CaptureBuilder` applies the window and toggles once more before writing.
@@ -131,21 +189,24 @@ move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.js
 
 ## 5. Sensor pipeline
 
-- `LocationTracker` is a `CLLocationManagerDelegate` that publishes location updates and heading
- updates when enabled. Location updates request when-in-use authorization; heading comes from
-  CoreLocation. `DeviceInfoProvider` derives device marketing name/hardware identifier, system
-  version and app version/build metadata.
-- `MotionTracker` wraps CoreMotion (`CMMotionManager`, magnetometer, barometer/altimeter where
- available) and publishes a `SensorSnapshot` with user acceleration, gravity, rotation rate,
-  magnetic field, attitude and pressure/relative altitude. It emits normalized `SensorSample`
-  values through an `onSample` callback on a private serial queue using the selected sample rate;
-  unavailable sensors simply produce no samples.
+The same sensor orchestration runs in both targets; only the device backend differs.
+
+- Real target: `LocationTracker` is a `CLLocationManagerDelegate` that publishes location and
+  heading updates. `MotionTracker` wraps CoreMotion (`CMMotionManager`, magnetometer,
+  barometer/altimeter where available) and publishes a `SensorSnapshot` with user acceleration,
+  gravity, rotation rate, magnetic field, attitude and pressure/relative altitude. It emits
+  normalized `SensorSample` values through an `onSample` callback using the selected sample rate;
+  unavailable sensors simply produce no samples. `DeviceInfoProvider` derives device marketing
+  name/hardware identifier, system version and app version/build metadata.
+- Virtual target: `VirtualLocationTracker` and `VirtualMotionTracker` produce the same sample
+  types and callbacks from `SensorSimulator`, with no hardware access. `VirtualDeviceInfoProvider`
+  supplies virtual device metadata.
 - The camera view model merges location, heading, attitude and motion readings into the sample
   store and the live HUD. Toggle changes stop/start the relevant trackers while the camera tab is
   active; video mode keeps the microphone path separate.
-- `PermissionsCenter` reads/requests camera, microphone, location and add-only Photos authorization
-  for the Settings permission rows. `PhotoLibraryExporter` performs add-only Photos insertion with
-  `PHPhotoLibrary` and reports denied/missing-media/failure errors.
+- `PermissionsCenter` reads/requests camera, microphone, location and add-only Photos
+  authorization for the Settings permission rows. `PhotoLibraryExporter` performs add-only Photos
+  insertion with `PHPhotoLibrary` and reports denied/missing-media/failure errors in both targets.
 
 ## 6. Capture format and library
 
@@ -177,30 +238,25 @@ The file-level schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   `FieldCamView/<uuid>`, decodes the data JSON documents and exposes the media URL. CRC-32 and
   member sizes are verified by the reader; the viewer does not recompute the manifest SHA-256 list.
 - Overview shows archive/media/data/window tiles, capture and device/camera details, recorder toggle
-  state, simulation provenance, summary cards and the media SHA-256. Location uses MapKit
-  (`MapPolyline`, start/end annotations), tiles and Charts altitude/speed. Heading uses a custom
-  `CompassDialView`, roll/pitch/posture readouts and Swift Charts. Motion uses Charts for user
-  acceleration and rotation; Files lists archive members with sizes and a raw text/JSON/CSV sheet.
+  state, simulation provenance when present, summary cards and the media SHA-256. Location uses
+  MapKit (`MapPolyline`, start/end annotations), tiles and Charts altitude/speed. Heading uses a
+  custom `CompassDialView`, roll/pitch/posture readouts and Swift Charts. Motion uses Charts for
+  user acceleration and rotation; Files lists archive members with sizes and a raw text/JSON/CSV
+  sheet.
 - Media is played with AVKit `VideoPlayer` and images with `ZoomableImageView`. Save to Photos
   exports the extracted media through `PhotoLibraryExporter` and records `exportedToPhotosAt` in
   the library; share sheets use a `UIActivityViewController` wrapper.
 
-## 8. Settings, Simulation Lab and design system
+## 8. Settings and design system
 
-- `SettingsScreen` groups Data recording, Camera controls, Testing, Storage, Permissions, About &
-  privacy. It shows live permission statuses, storage totals, app/device metadata and a reset.
-- `SimulationLabView` is a view of the simulator without hardware: scenario selection, seed and
-  base-coordinate controls, sample-rate and noise controls, a live simulated sensor feed computed
-  with the same `SensorSimulator`, and generate-photo/generate-video actions that run through the
-  same `CaptureDraft` and `LibraryStore.save` pipeline. Captures created there are labelled
-  SIMULATED in the viewer and badges.
-- `SimulationLabModel` publishes the live feed and generation state; `SimulationConfig` is shared
-  with `AppSettings`.
+- `SettingsScreen` groups Data recording, Camera controls, Storage, Permissions, About & privacy.
+  It shows live permission statuses, storage totals, app/device metadata and a reset. There is no
+  Simulation Lab: simulated data comes only from a separately built virtual-device app target.
 - `Design/Theme.swift` and `Design/UIComponents.swift` define the dark color tokens, rounded type,
   cards, buttons, tags, stat tiles, glass buttons, share sheet, local thumbnails and flow layout.
 - `RootView`/`AppEnvironment` present toasts over all tabs.
 
-## 9. Simulator
+## 9. Simulator and virtual device
 
 `SensorSimulator` is pure Swift/Foundation. Given a `SimulationConfig` (scenario, seed, base
 coordinate/altitude, rate, noise scale) and a time it deterministically emits location, heading,
@@ -211,9 +267,13 @@ with the same configuration produce the same values. Scenarios:
 - **drive** — ~25 m/s circuit with sustained lateral acceleration and a steady yaw rate.
 - **still** — handheld stationary capture with breathing sway and gentle GPS wander.
 
-The CLI harness and the in-app lab both use this core type; the lab adds a timer that samples it as
-time advances, while the harness generates batches for deterministic windows and checks. The
-simulator is not intended to reproduce real sensor physics; it is a labelled test feed.
+The core package and the virtual app target include `SensorSimulator.swift`. The production
+`FieldCam` target **excludes** it, and the production UI has no scenario/seed controls, no
+Simulation Lab and no runtime switch. The virtual device wraps the simulator in the same
+`LocationTracker`/`MotionTracker` types the production target implements with CoreLocation/CoreMotion
+and timestamps samples from the device boot time. The CLI harness uses the same core type to
+generate deterministic fixture windows. The simulator is not intended to reproduce real sensor
+physics; it is a labelled deterministic test feed.
 
 ## 10. Threading and failure handling
 
@@ -221,30 +281,46 @@ simulator is not intended to reproduce real sensor physics; it is a labelled tes
   its serial queue; hashing/ZIP construction and detail loading use detached tasks or async work.
 - Reader/writer failures carry typed `LocalizedError` cases; builder/library reject invalid media
   names, titles and unsafe ZIP paths instead of sanitizing them silently.
-- The app degrades rather than crashing for a lack of camera hardware (settings/Simulator Mode
-  guidance), missing permissions, unavailable sensors and an unreadable library index.
+- The app degrades rather than crashing for a lack of camera hardware, missing permissions,
+  unavailable sensors and an unreadable library index. The virtual target reports all permissions
+  granted and always supplies a simulated camera.
 - The Swift 5 language mode with the checked-in settings does not enforce strict concurrency, so
-  Sendable/actor annotations are warning-level rather than proven; a Simulator photo/navigation
-  flow has runtime coverage, but physical-device runtime behavior is still unverified.
+  Sendable/actor annotations are warning-level rather than proven; a virtual-device
+  photo/navigation flow has runtime coverage, but physical-device runtime behavior is still
+  unverified.
 
 ## 11. Xcode project generation
 
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
-`project.pbxproj` and shared scheme from the files on disk. It compiles the 28 app files and 12 core
-files into one app target, adds `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources, points
-`INFOPLIST_FILE` at `FieldCam/Resources/Info.plist`, and sets iOS 17.0, Swift 5.0, iPhone family 1,
-bundle id `com.fieldcam.app`, automatic signing and an intentionally empty development team. It also
-emits the `FieldCamUITests` UI-testing bundle target with a target dependency on FieldCam, generated
-Info.plist, `TEST_TARGET_NAME = FieldCam`, and a shared-scheme TestAction that includes the UI test
-with parallel testing disabled. Rerun it after adding/removing Swift, resource or UI-test files;
-the checked-in project is its output.
+`project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
+
+- Production `FieldCam` target: 21 shared app files + 7 real-device files + 11 core files (core
+  without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
+  `com.fieldcam.app`, display name FieldCam.
+- Virtual `FieldCamVirtualDevice` target: the same 21 shared app files + 9 virtual-device files +
+  all 12 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
+  `com.fieldcam.app.virtual`, display name FieldCam Virtual.
+- Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally
+  empty development team. Both compile `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources.
+- A `FieldCamUITests` UI-test bundle target has a target dependency on `FieldCamVirtualDevice` and
+  `TEST_TARGET_NAME = FieldCamVirtualDevice`. The shared `FieldCam` scheme builds the production
+  app, the virtual app and the UI test bundle; its TestAction includes the UI test with parallel
+  testing disabled and macro-expands the virtual app. The shared `FieldCamVirtualDevice` scheme
+  builds and launches the virtual app directly and runs the same UI test.
+
+Rerun the generator after adding/removing Swift, resource or UI-test files; the checked-in project
+is its output. [`Tools/check_xcode_project.py`](../Tools/check_xcode_project.py) parses the project
+with `pbxproj` and verifies target membership, the production/virtual source partition, absence of
+virtual code and `SensorSimulator` from production, both plists, both shared schemes and the
+UI-test target dependency. It reports 66/66 checks.
 
 ## 12. Verification boundaries
 
 The core/harness/validator has been exercised on Windows. GitHub Actions on macOS repeats those
-checks, compiles the app, and has an ad-hoc signed Simulator build executed on
-an iPhone 16 Pro Simulator (iOS 18.5) by an XCUITest with the deterministic simulated sensor
-channel and independent capture validation. The app has not been signed for a physical device or
-exercised on iPhone hardware, and real camera/sensor/Photos/Files behavior remains unverified. See
-[TESTING.md](TESTING.md) for exact evidence, the CI history of compile/project fixes, the
-signed-simulator run and the physical-device runtime checklist.
+checks, compiles both app targets, and runs a signed Simulator build of the virtual app through an
+XCUITest with the deterministic virtual sensor device and independent capture validation. The
+production target is compiled and linked by the same build, and its source set is checked to
+contain no virtual-device or simulator-engine code, but the production app's real hardware paths
+have not been executed on an iPhone. See [TESTING.md](TESTING.md) for exact evidence, the CI
+history of compile/project fixes, the signed-simulator run and the physical-device runtime
+checklist.

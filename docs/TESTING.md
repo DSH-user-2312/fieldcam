@@ -2,8 +2,13 @@
 
 This page separates **what has been executed** from **what still requires a physical device or
 manual runtime validation**. GitHub Actions on macOS compiles, ad-hoc signs and runs the iOS app on
-an iPhone Simulator with XCUITest and the deterministic simulated sensor channel; the Windows
+an iPhone Simulator with XCUITest and a deterministic **virtual device** target; the Windows
 environment used for local checks has no Xcode/iOS SDK. Physical-device behavior remains open.
+
+The native app is split into a production target (`FieldCam`, real device services) and a separate
+virtual-device target (`FieldCamVirtualDevice`, simulated devices behind the same API). The UI test
+runs the virtual target. The production target is compiled, linked, signed and structurally checked
+in the same CI run but its hardware paths are not executed there.
 
 ## Summary of results
 
@@ -12,21 +17,23 @@ environment used for local checks has no Xcode/iOS SDK. Physical-device behavior
 | Swift core unit tests | **16/16 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **151/151 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **541/541 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + core + UI test | **41/41 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
-| Xcode project structural check | **40/40 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
+| Swift syntax parse, app + virtual device + core + UI test | **50/50 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
-| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — ad-hoc signed Debug build for iPhone 16 Pro Simulator (Xcode 16.4 / Swift 6.1.2); the earlier unsigned generic-simulator build also passed | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
-| Signed Simulator runtime test | **Passed** — iPhone 16 Pro Simulator, iOS 18.5; XCUITest 1/1, capture validation 18/18 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 16 Pro Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
+| Signed virtual-device runtime test | **Passed** — iPhone 16 Pro Simulator, iOS 18.5; XCUITest 1/1, capture validation 18/18 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Production-app runtime on hardware | **Not run** | — |
 | Physical iPhone functional test | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
 
 Most core checks ran locally on **Windows 11 x86_64 with Swift 6.4.4**. The GitHub Actions
-`macos-15` job (Xcode 16.4, Apple Swift 6.1.2, Python 3.15.3) repeats the core tests, harness and
-validator and runs the signed-simulator build/UI test. The latest runtime run is
-[#50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784) (2026-12-20 UTC;
-local timezone Asia/Saigon at the time). Reports were generated 2026-12-20 UTC. The harness
-regenerates capture UUIDs and timestamps each run; values in the logs are from that run.
+`macos-15` job (Xcode 16.4, Apple Swift 6.1.2, Python 3.15.3; runner result environment macOS
+15.8.3) repeats the core tests, harness and validator and runs the signed virtual-device build/UI
+test. The latest runtime run is
+[#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651)
+(2026-12-20 UTC; commit `3ab8447a39a2dd3a65d3adc93e4fc1c396fe3cf3`). The harness regenerates
+capture UUIDs and timestamps each run; values in logs are from their run.
 
 ## Environment and commands
 
@@ -59,7 +66,7 @@ python Tools\validate_artifacts.py --artifacts artifacts\simtest
 # 4. Refresh the sample pack from that library
 python Tools\export_sample_captures.py
 
-# 5. Syntax-only parse of the 41 app/core/UI-test files (not a type check)
+# 5. Syntax-only parse of the 50 app/virtual-device/core/UI-test files (not a type check)
 $files = @(Get-ChildItem FieldCam,FieldCamCore\Sources\FieldCamCore,FieldCamUITests -Recurse -Filter *.swift | ForEach-Object { $_.FullName })
 swiftc -parse @files
 
@@ -102,7 +109,8 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
 byte formats, not Apple-platform runtime behavior. The same 16 tests also passed in the macOS 15
-GitHub Actions job with Xcode 16.4 / Swift 6.1.2.
+GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
+package and the virtual app target but is excluded from the production app target.
 
 ## 2. Capture harness
 
@@ -152,44 +160,48 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **41 files** (28 app + 12 core + 1 UI test) returned exit code 0 with no
-diagnostics. The archived log records the command and exit code. It is a local syntax-only check;
-full compile and link verification of the app and UI-test bundle is the macOS CI job described in
-section 10.
+`swiftc -parse` over the **50 files** (37 app + 12 core + 1 UI test) returned exit code 0 with no
+diagnostics. The 37 app files are 21 shared app sources + 7 real-device sources + 9 virtual-device
+sources; the production target uses 21 + 7 + 11 core = 39, and the virtual target uses 21 + 9 + 12
+core = 42. The archived log records the command and exit code. It is a local syntax-only check;
+full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 41-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 50-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
-## 5. Xcode project structure
+## 5. Xcode project structure and target separation
 
 `Tools/generate_xcodeproj.py` wrote `FieldCam.xcodeproj`; the project parser imported it and
-`Tools/check_xcode_project.py` passed **40/40** structural checks, including:
+`Tools/check_xcode_project.py` passed **66/66** structural checks, including:
 
-- two native targets: FieldCam (application) and FieldCamUITests (UI-testing bundle) with a target
-  dependency on FieldCam;
-- an app source build phase containing 40 unique files matching the 28 app + 12 core Swift files on
-  disk, and a UI-test source phase containing the one `FieldCamUITests/FieldCamSimulationUITests.swift`
-  file;
-- resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; `Info.plist` referenced through
-  `INFOPLIST_FILE` rather than copied;
-- the group hierarchy resolves all 40 Swift source references, both resource references and
-- `Info.plist` — plus the UI test source — to existing project-relative files. The group-path
-  checks were added after the first CI run caught an orphaned `Resources` group; see the CI history;
-- three build phases on each target; a shared scheme that builds/launches FieldCam.app and has
-  FieldCamUITests in its TestAction with `parallelizable = "NO"`;
-- iOS 17.0 deployment target, Swift 5.0, iPhone family 1, bundle id `com.fieldcam.app`, automatic
-  signing, empty development team, generated Info.plist disabled; UI-test target settings
-  `TEST_TARGET_NAME = FieldCam`, `PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests`, generated
-  Info.plist enabled;
-- parseable Info.plist with all five usage strings, Files sharing visibility, portrait-only and
-  arm64 requirement;
+- three native targets: production `FieldCam`, virtual `FieldCamVirtualDevice`, and UI-testing
+  `FieldCamUITests`, with a target dependency from the UI test to the virtual app;
+- production source phase: 39 unique files matching 21 shared app + 7 real-device + 11 core Swift
+  files on disk; it excludes the virtual-device backend and `SensorSimulator.swift`;
+- virtual source phase: 42 unique files matching 21 shared app + 9 virtual-device + 12 core Swift
+  files on disk; it excludes the real-device backend;
+- UI-test source phase: the one `FieldCamVirtualDeviceUITests.swift` file;
+- resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; both `Info.plist` files referenced
+  through `INFOPLIST_FILE` rather than copied;
+- group hierarchy resolves all source and resource references, both Info.plists and the UI test
+  source to existing project-relative files (the group-path checks were added after an early CI
+  run caught an orphaned `Resources` group);
+- three build phases on each target; shared schemes:
+  - `FieldCam` builds production, virtual and UI-test targets; its TestAction includes only the UI
+    test with `parallelizable = "NO"` and macro-expands `FieldCamVirtualDevice`;
+  - `FieldCamVirtualDevice` builds and launches the virtual app and runs the same UI test;
+- iOS 17.0 deployment target, Swift 5.0, iPhone family 1; production bundle id `com.fieldcam.app`
+  and virtual bundle id `com.fieldcam.app.virtual`; UI-test `TEST_TARGET_NAME =
+  FieldCamVirtualDevice`, bundle id `com.fieldcam.app.uitests`, generated Info.plist enabled;
+- production and virtual display names are `FieldCam` and `FieldCam Virtual`; both plists are
+  parseable with all five usage strings, Files sharing visibility, portrait-only and arm64;
 - parseable privacy manifest with tracking off and the UserDefaults/FileTimestamp/DiskSpace
   required-reason entries.
 
 The check report is `artifacts/verification/xcode-project-check.json`. The successful CI build
-(section 10) is the complementary proof that these references and the UI-test target actually compile
-in Xcode.
+(section 10) is the complementary proof that these references and both app targets actually compile
+and link in Xcode.
 
 ## 6. Browser preview QA
 
@@ -203,56 +215,80 @@ HTML file. Headless Edge (Chromium) via Playwright then rendered 14 screenshots 
 4. library rendering every record plus video filter and search;
 5. selection mode and selection bar;
 6. detail tabs and the raw-file modal;
-7. Settings and Simulation Lab rendering;
+7. Settings and the browser mock's historical Simulation Lab screen (mock only);
 8. export-all toast.
 
 All groups passed and the page-error listener captured no errors. The QA runs a mock UI, not the
-native app, and its captures live only in browser memory.
+native app, and its captures live only in browser memory. The preview's historical Simulation Lab
+screen is a browser-only design artifact; neither native app target contains it.
 
-## 7. What the signed Simulator test proves — and what it does not
+## 7. What the signed virtual-device test proves — and what it does not
 
 The signed runtime run in section 11 boots an iPhone 16 Pro Simulator (iOS 18.5), installs and
-launches an ad-hoc signed app, and passes an XCUITest. It proves that the app launches in Photo
-mode with Simulator Mode active, renders the camera HUD, streams synthetic GPS/heading/motion
-values, saves a simulated photo capture, shows it in the Library, opens its detail screen, exposes
-the tab bar, and navigates to Settings and Simulation Lab. The capture written by that flow passes
-the independent 18-check validator.
+launches the ad-hoc signed **FieldCamVirtualDevice** app, and passes an XCUITest. It proves that the
+virtual app launches in Photo mode, renders the shared camera HUD from virtual devices, streams
+deterministic virtual GPS/heading/motion values that change live, saves a photo capture through the
+ordinary shutter/ZIP pipeline, shows it in the Library, opens its detail screen, exposes the tab bar,
+reaches Settings, confirms no Simulation Lab exists, and scrolls to an About row identifying
+`FieldCam Virtual Device`. The capture written by that flow passes the independent 18-check validator.
 
 It does **not** prove:
 
 - a physical-iPhone build, developer-team signing, device entitlements or App Store validation;
-- real camera preview orientation, focus/exposure, flash/torch, lens switching, zoom clamping or
-  camera permission flows;
-- microphone permission/audio capture, 60 s recording limits, video recording/playback, the
-  simulated H.264 renderer or AVFoundation timing/interruption handling;
+- runtime behavior of the production target: real camera preview orientation, focus/exposure,
+  flash/torch, lens switching, zoom clamping or camera permission flows;
+- microphone permission/audio capture, 60 s hardware recording limits, video recording/playback, the
+  virtual H.264 renderer or AVFoundation timing/interruption handling;
 - real CoreLocation/CoreMotion permissions, timestamps, barometer availability or sample rates;
 - Photos add-only authorization/asset creation, Files-app visibility, share sheets or export-all UI;
 - background/foreground transitions, a real device-signed launch, App Store privacy/export
   compliance, performance or memory under Instruments;
-- other scenarios/devices beyond the one iPhone 16 Pro iOS 18.5 simulated `walk` photo flow.
+- other scenarios/devices beyond the one iPhone 16 Pro iOS 18.5 virtual `walk` photo flow.
+
+The production app being free of the virtual backend is not inferred from this UI test: it is
+enforced by the generated project and verified by the 66-check source-partition check.
 
 ## 8. Xcode bring-up and manual test checklist
 
 Use this on a Mac with Xcode 15+ (iOS 17 SDK) for runtime bring-up. CI already runs the signed
-Simulator photo/navigation flow described in section 11. The checkboxes below remain for
+virtual-device photo/navigation flow described in section 11. The checkboxes below remain for
 physical-device/hardware checks and manual validation that the automated run did not cover; do not
 treat unchecked items as passed. Reproduce them from a clean derived-data folder and keep logs.
 
 ### Build and launch
 
 - [ ] Open `FieldCam.xcodeproj`; verify there are no Swift-package resolution errors.
-- [x] Build the FieldCam scheme for an iOS Simulator — **CI run 50622120784 builds, ad-hoc signs,
-      installs and runs it on iPhone 16 Pro (iOS 18.5)**; also build locally in Xcode UI as a
-      sanity check.
-- [x] Compile/link errors — none remain in the CI Debug simulator build (one benign AppIntents
-      metadata warning); record a local build log when available.
-- [ ] Run on a physical iPhone 12 or later with a development team; verify all five usage prompts
-      can be reached.
+- [x] Build the `FieldCam` and `FieldCamVirtualDevice` schemes for an iOS Simulator — **CI run
+      50628263651 builds, ad-hoc signs and installs both apps, and runs the virtual app on
+      iPhone 16 Pro (iOS 18.5)**;
+      also build locally in Xcode UI as a sanity check.
+- [x] Compile/link errors — none remain in the CI Debug simulator build for either target (only
+      benign AppIntents metadata messages); record a local build log when available.
+- [ ] Run the production app on a physical iPhone 12 or later with a development team; verify all
+      five usage prompts can be reached.
 - [ ] Verify launch in Photo mode, portrait-only UI, dark appearance and tab bar behavior on a
-      physical device (the simulator UI test already covers launch, dark UI and tab navigation).
+      physical device (the simulator virtual-device UI test already covers launch, dark UI and
+      the shared tab navigation).
 - [ ] Relaunch and verify Video mode returns to Photo while persisted settings survive.
-- [ ] On the simulator, verify Simulator Mode auto-enables and can be disabled/re-enabled.
-- [ ] Verify `-FieldCamSimulation` and `FIELDCAM_SIMULATION=1/0` launch behavior.
+- [ ] Confirm the production target contains no Simulation Lab, no simulation toggle and no
+      `FIELDCAM_VDEV_*` handling in a Release build.
+
+### Virtual-device target
+
+- [x] The `FieldCam` target source phase excludes `FieldCam/Devices/Virtual/**` and
+      `SensorSimulator.swift`; the `FieldCamVirtualDevice` phase excludes `Devices/Real/**` (66/66
+      project checks in CI).
+- [x] Both app bundles build, link and verify as `Signature=adhoc`; both have distinct Info.plists,
+      bundle IDs and display names.
+- [x] `FieldCamVirtualDeviceUITests` launches the virtual app by bundle ID, sees `PHOTO ·
+      SIMULATED` / `LIVE SIM FEED`, live-changing virtual GPS, captures a photo, verifies the
+      Library/detail `SIMULATED` provenance, and finds no Simulation Lab.
+- [ ] Launch the shared `FieldCamVirtualDevice` scheme manually and inspect its Settings About row
+      and permission rows; override `FIELDCAM_VDEV_*` values and verify scenario/seed/rate/coordinate
+      changes are reflected in the HUD and manifest.
+- [ ] Verify a virtual video recording, and that the in-app duration copy shows the virtual 30 s cap
+      while the production target shows the 60 s hardware cap.
+- [ ] Verify a non-default seed/rate/base coordinate through the virtual app and a capture ZIP.
 
 ### Camera
 
@@ -268,7 +304,7 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Switch to Video; start/stop; verify recording pill, timer, red shutter state and resulting MP4.
 - [ ] Test video with Flash On (torch) and Off.
 - [ ] Test microphone allow and deny; confirm videos still work and `hasAudio` is accurate.
-- [ ] Confirm recording stops/saves at the 60 s hardware limit (simulator mode limits at 30 s).
+- [ ] Confirm recording stops/saves at the 60 s hardware limit (the virtual target caps at 30 s).
 - [ ] Background the app/interruption during a recording; verify it finalizes or reports an error
       without losing the library.
 - [ ] Switch tabs during countdown/recording and confirm the view model pauses/resumes safely.
@@ -285,7 +321,8 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Inspect a real capture ZIP in Files or a desktop: manifest options/device/camera, README,
       media, data files, SHA-256 list, and only the enabled data streams.
 - [ ] Verify pre-roll/post-roll windows contain no data outside the manifest window.
-- [ ] Confirm simulated captures are clearly marked `source: simulated` and SIMULATED in UI.
+- [ ] Confirm production captures are marked `source: device` and virtual captures are clearly
+      marked `source: simulated` and SIMULATED in UI.
 - [ ] Confirm no network traffic is generated by the app (no network code is present).
 
 ### Library, viewer and exports
@@ -307,19 +344,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Force an unreadable index / missing archive in a simulator build and verify recovery and
       diagnostics.
 
-### Simulation Lab
-
-- [ ] Enable Simulator Mode; verify live feed values, scenario switching, seed/base changes, rate
-      and noise controls.
-- [ ] Generate a test photo and a test video; confirm both are saved to the library and labelled
-      simulated.
-- [ ] Open lab-generated captures in the viewer; verify map/charts/files reflect the simulation.
-- [ ] Switch Simulator Mode off on a device; confirm hardware paths resume (and there is a clear
-      fallback on the simulator).
-
 ### Privacy and release
 
-- [ ] Verify the built app's Info.plist usage strings and privacy manifest are present.
+- [ ] Verify the built apps' Info.plist usage strings and privacy manifest are present.
 - [ ] Confirm no tracking or data collection; review App Store privacy answers.
 - [ ] Choose a distribution bundle identifier, signing team and version/build; review the MIT license
       and third-party notices before distribution.
@@ -341,57 +368,50 @@ The private repository is at <https://github.com/Minh123lc/fieldcam>. Workflow:
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), on GitHub-hosted `macos-15` (public
 standard runner label), started by pushes to `main`, pull requests and manual dispatch.
 
-First successful compile-only run: [#50618587875](https://github.com/Minh123lc/fieldcam/actions/runs/50618587875),
-commit `229b0989e1c62b99252ec2dc6ed55bd0eb13715b`, push event, 2026-12-20. Latest signed-simulator
-runtime run: [#50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784),
-commit `0343e6cca7f50c4b6f36aa4f439e1f30ff3f24e3`, all steps green. Toolchain observed in the job:
-Xcode 16.4 (build 16F6), Apple Swift 6.1.2, iPhoneSimulator 18.5 SDK and Python 3.15.3.
-The single build warning was the benign `appintentsmetadataprocessor` line about no
-AppIntents.framework dependency. Everything else is recorded in
-[`github-actions-ci-summary.md`](../artifacts/verification/github-actions-ci-summary.md) and
-[`github-actions-xcodebuild.log`](../artifacts/verification/github-actions-xcodebuild.log)
-(the log ends with `** BUILD SUCCEEDED **`).
+Latest run: [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651), commit
+`3ab8447a39a2dd3a65d3adc93e4fc1c396fe3cf3`, started 2026-12-20T12:59:13Z, job success in 3m17s.
+Committed changes: separate production/virtual targets, shared device API, virtual scheme, UI test
+hardening and compile fix. Toolchain observed: Xcode 16.4 (build 16F6), Apple Swift 6.1.2,
+iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `appintentsmetadata-
+processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
+Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-Build command used by the first compile-only run (historical):
-
-```bash
-xcodebuild -project FieldCam.xcodeproj -scheme FieldCam -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
-  CODE_SIGNING_ALLOWED=NO build
-```
-
-The current job also runs, on macOS: the 16 core tests; the fresh five-capture harness and validator
-(151/151 and 541/541); the 41-file syntax parse; `generate_xcodeproj.py` followed by
-`git diff --exit-code -- FieldCam.xcodeproj` to prove the checked-in project is current; and
-`bash Tools/run_simulator_tests.sh` (signed Simulator build, `codesign` verification, simulated-sensor
-XCUITest and capture validation; see section 11). It uploads the simulator evidence and both JSON
-reports as artifacts. No repository secrets and no Apple Developer signing assets are used — CI
-uses ad-hoc Simulator signing only. macOS runner minutes are billed at GitHub's higher macOS
-multiplier and are subject to the repository plan's Actions allowance.
+The current job runs, on macOS: the 16 core tests; the fresh five-capture harness and validator
+(151/151 and 541/541); the 50-file syntax parse; `generate_xcodeproj.py` followed by
+`git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
+`bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
+virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
+evidence and verification reports as artifacts. No repository secrets and no Apple Developer signing
+assets are used — CI uses ad-hoc Simulator signing only. macOS runner minutes are billed at GitHub's
+higher macOS multiplier and are subject to the repository plan's Actions allowance.
 
 ### CI-found issues and fixes (why the runner matters)
 
-Four compile-only runs failed before the first green build; all were real defects that a Windows
+Early compile-only runs failed before the first green build; all were real defects that a Windows
 syntax pass could not detect:
 
 | Run | Defect | Fix commit |
 |---|---|---|
-| [50617553142](https://github.com/Minh123lc/fieldcam/actions/runs/50617553142) | The generated project's `Resources` group was orphaned, so Xcode resolved `Assets.xcassets` and `PrivacyInfo.xcprivacy` at the repository root and resource copying failed | `4619731`: correct group parent; project checks extended to resolve every file reference through the group tree (26 → 29 then; **40/40** now with the UI-test target checks) |
+| [50617553142](https://github.com/Minh123lc/fieldcam/actions/runs/50617553142) | The generated project's `Resources` group was orphaned, so Xcode resolved `Assets.xcassets` and `PrivacyInfo.xcprivacy` at the repository root and resource copying failed | `4619731`: correct group parent; project checks extended to resolve every file reference through the group tree (now **66/66**) |
 | [50617807152](https://github.com/Minh123lc/fieldcam/actions/runs/50617807152) | `motionManager.availableAttitudeReferenceFrames()` treated as an instance call; `@MainActor` `deinit` read `loaded`; `InfoRow` calls put `monospaced:` after `icon:` | `0f80b67`: class method call, deinit cleanup removed, explicit `InfoRow` initializer |
 | [50618109798](https://github.com/Minh123lc/fieldcam/actions/runs/50618109798) | `Date.FormatStyle.TimeStyle.medium` does not exist; `isStartingRecording` was private but read by the camera view | `65fed22`: `.standard` time style; `private(set)` access |
 | [50618348319](https://github.com/Minh123lc/fieldcam/actions/runs/50618348319) | `UIImpactFeedbackGenerator.FeedbackStyle.success` does not exist | `229b098`: use `UINotificationFeedbackGenerator().notificationOccurred(.success)` when haptics are enabled |
 | [50618587875](https://github.com/Minh123lc/fieldcam/actions/runs/50618587875) | **Success** | — |
+| [50628018792](https://github.com/Minh123lc/fieldcam/actions/runs/50628018792) | After binding strong `self` in the virtual video finish task, two remaining `self?.onVideoFinished` optional-chain uses failed to compile | `3ab8447`: use non-optional calls; final run re-verified both targets |
+| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | **Success** | — |
 
 Simulator-specific harness issues found while bringing up the runtime test are recorded in
-section 11. The compile-only run above remains the historical first green build; it did not itself
+section 11. The earlier compile-only run remains a historical first green build; it did not itself
 boot a simulator or run the app.
 
-## 11. Signed Simulator runtime test (CI)
+## 11. Signed virtual-device runtime test (CI)
 
-Latest run: **[#50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784)** —
-completed/success on 2026-12-20 (push; commit `0343e6c`). Device: **iPhone 16 Pro Simulator, iOS
-18.5 (22F77), arm64**. Toolchain: Xcode 16.4 (16F6), Apple Swift 6.1.2, iPhoneSimulator 18.5.
-Detailed evidence: [`simulator-run-summary.md`](../artifacts/verification/simulator-run-summary.md).
+Latest run: **[#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651)** —
+completed/success on 2026-12-20 (push; commit `3ab8447`). Job **Build and verify on macOS** took
+3m17s. Device: **iPhone 16 Pro Simulator, iOS 18.5 (22F77), arm64** (simulator UDID
+`30C6870E-AA68-44A7-B12E-03E531DF4DD1`). Toolchain: Xcode 16.4 (16F6), Apple Swift 6.1.2,
+iPhoneSimulator 18.5, Python 3.15.3; result environment macOS 15.8.3. Detailed evidence:
+[`simulator-run-summary.md`](../artifacts/verification/simulator-run-summary.md).
 
 Command (also the workflow step):
 
@@ -402,59 +422,72 @@ bash Tools/run_simulator_tests.sh
 What that script does:
 
 1. finds and boots the first available iPhone Simulator;
-2. builds **FieldCam** for that simulator with `CODE_SIGN_IDENTITY=-`, `CODE_SIGNING_REQUIRED=YES`
-   and `CODE_SIGNING_ALLOWED=YES` (Xcode's “Sign to Run Locally” ad-hoc simulator signing);
-3. runs `codesign --verify --deep --strict` and stores `codesign -dvvv` output;
-4. installs and launches the signed app with the deterministic simulated sensor channel and saves a
-   simulator screenshot;
-5. runs XCUITest target `FieldCamUITests` with `-parallel-testing-enabled NO`, exports the xcresult
-   summary and XCTest attachments (and on failure collects simulator logs/container state);
-6. copies the app's `Documents/FieldCam` library out of the simulator and runs
+2. builds the **FieldCam** scheme with `build-for-testing`, ad-hoc Simulator signing
+   (`CODE_SIGN_IDENTITY=-`, `CODE_SIGNING_REQUIRED=YES`, `CODE_SIGNING_ALLOWED=YES`), producing
+   both `FieldCam.app` and `FieldCamVirtualDevice.app`;
+3. runs `codesign --verify --deep --strict` and stores `codesign -dvvv` details for **both** apps;
+4. zips both apps, records both SHA-256 hashes, installs both, then launches and screenshots the
+   virtual app with the deterministic virtual-device environment;
+5. runs XCUITest target `FieldCamUITests` with `-parallel-testing-enabled NO`; the test launches
+   `com.fieldcam.app.virtual`; exports the xcresult summary and XCTest attachments (and on failure
+   collects simulator logs/container state);
+6. copies the virtual app's `Documents/FieldCam` library out of the simulator and runs
    `Tools/validate_simulator_capture.py` against the capture written by the UI test.
 
-Deterministic simulated sensor channel used by the test and manual launch:
+Deterministic virtual-device channel used by the test and manual launch:
 
 ```text
-FIELDCAM_SIMULATION=1
-FIELDCAM_SIM_SCENARIO=walk
-FIELDCAM_SIM_SEED=24680
-FIELDCAM_SIM_RATE=20
-FIELDCAM_SIM_LAT=10.7769
-FIELDCAM_SIM_LON=106.7009
-FIELDCAM_SIM_NOISE=1.0
+FIELDCAM_VDEV_SCENARIO=walk
+FIELDCAM_VDEV_SEED=24680
+FIELDCAM_VDEV_RATE=20
+FIELDCAM_VDEV_LAT=10.7769
+FIELDCAM_VDEV_LON=106.7009
+FIELDCAM_VDEV_NOISE=1.0
 ```
 
-These `FIELDCAM_SIM_*` overrides are compiled only in `#if DEBUG`; Simulator Mode itself is enabled
-by `FIELDCAM_SIMULATION=1` (or the automatic simulator default). The UI test (`FieldCamUITests/`,
-`FieldCamSimulationUITests.swift`) asserts:
+These variables are read only by `VirtualDeviceConfiguration`, which is compiled only into the
+virtual target. Defaults (with no environment) are `walk`, seed `20261220`, 20 Hz, base
+10.7769/106.7009. The UI test (`FieldCamVirtualDeviceUITests/testVirtualDeviceCaptureFlow`) asserts:
 
-- camera mode line shows `PHOTO · SIMULATED`; HUD badge is `LIVE SIM FEED`;
-- simulated GPS, heading and motion HUD labels exist and the GPS value changes over two seconds;
+- camera mode line contains `SIMULATED` (the mode line is `PHOTO · SIMULATED`); HUD stream badge is
+  `LIVE SIM FEED`;
+- virtual GPS, heading and motion HUD labels exist and the GPS value changes over two seconds;
 - the shutter shows a `Photo saved as ZIP …` toast;
 - Library shows `1 capture` and a `SIM` badge; opening the capture shows `Capture` and `SIMULATED`;
-- the tab bar reaches Settings, then Simulation Lab, which shows `LIVE SIMULATED SENSOR FEED` and
-  `Walking loop · seed 24,680` (the seed is formatted through the app's locale-aware formatter; the
-  test strips digit grouping before comparing `24680`).
+- the tab bar reaches Settings; there is no `settings.openSimulationLab` button and no `Simulation
+  Lab` text;
+- after scrolling, the About card shows `FieldCam Virtual Device` and the row is hittable.
 
 Results:
 
-- **Code signature:** `Signature=adhoc`, `TeamIdentifier=not set`; `codesign --verify --deep
-  --strict` reports `valid on disk` and `satisfies its Designated Requirement`. The CI artifact
-  `simulator-runtime-evidence` contains `FieldCam-simulator-adhoc-signed.zip` (2,862,843 bytes,
-  SHA-256 `68ed23e627cd…`). This is not an iPhone-installable signed IPA.
-- **XCUITest:** 1 passed, 0 failed in 30.823 s (result `Passed`, device iPhone 16 Pro / iOS 18.5).
-- **Capture written inside the simulator app container:** `DC5A512F-9771-4693-A61E-A1876B724D94.zip`,
-  244,705 bytes, created `2026-12-20T12:01:47.546Z`; manifest scenario `walk`, seed `24680`,
-  sample rate 20 Hz, base 10.7769/106.7009, GPS/orientation/motion enabled; 36 rows each in
-  location, heading, orientation and sensor CSVs; media SHA-256 matches manifest and library record.
+- **Code signatures:** both `FieldCam` and `FieldCamVirtualDevice` report `Signature=adhoc`,
+  `TeamIdentifier=not set`, flags `0x2(adhoc)`; `codesign --verify --deep --strict` reports
+  `valid on disk` and `satisfies its Designated Requirement` for both. The CI artifact
+  `simulator-runtime-evidence` contains `FieldCam-simulator-adhoc-signed.zip` (2,519,332 bytes,
+  SHA-256 `d201807534cf9ab24059b2def27d9ae8935c3d7e2dee4703d4fb5fb3e27d52b8`) and
+  `FieldCamVirtualDevice-simulator-adhoc-signed.zip` (2,543,552 bytes, SHA-256
+  `84307b7f393c86115a45adac93e47c3c34bfd58d58b46fdd633705b373beb01e`). This is not an
+  iPhone-installable signed IPA.
+- **XCUITest:** 1 passed, 0 failed in 28.544 s (result `Passed`, device iPhone 16 Pro / iOS 18.5).
+- **Capture written inside the virtual app container:**
+  `1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip`, 240,874 bytes, created
+  `2026-12-20T13:01:51.294Z`; manifest scenario `walk`, seed `24680`, sample rate 20 Hz, base
+  10.7769/106.7009, GPS/orientation/motion enabled, device model `FieldCam Virtual Device`;
+  **36 rows each** in location, heading, orientation and sensor CSVs; media `photo.jpg` 176,403
+  bytes with SHA-256 `02976eb90db1bf52939cd9a322aecc60f9bedb8c7fb0f86e583c7c37bd54cfb1` matching
+  the manifest and library record.
 - **Independent validator:** **18/18** capture checks passed
   ([`simulator-capture-validation.log`](../artifacts/verification/simulator-capture-validation.log)).
-  The archive is [`simulator-simulated-walk-capture.zip`](../artifacts/verification/simulator-simulated-walk-capture.zip).
+  The archive is
+  [`simulator-virtual-walk-capture.zip`](../artifacts/verification/simulator-virtual-walk-capture.zip).
 - **Screenshots:** six XCTest attachments from the simulator are in
-  [`docs/screenshots/native/`](screenshots/native/).
+  [`docs/screenshots/native/`](screenshots/native/) (camera, saved photo, library, capture overview,
+  Settings and the scrolled About row); the runner's own simctl launch screenshot is archived as
+  [`simulator-virtual-device-camera.png`](../artifacts/verification/simulator-virtual-device-camera.png).
 - **Evidence files:** [simulator summary](../artifacts/verification/simulator-run-summary.md),
   [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log),
   [signature info](../artifacts/verification/simulator-codesign-info.log),
+  [both app hashes](../artifacts/verification/simulator-signed-apps.sha256),
   [UI test summary](../artifacts/verification/simulator-uitest-summary.json),
   [UI test log](../artifacts/verification/simulator-xcodebuild-uitest.log),
   [capture validation JSON](../artifacts/verification/simulator-capture-validation.json).
@@ -464,12 +497,16 @@ Results:
 | Run | Result | Finding / fix |
 |---|---|---|
 | [50620647861](https://github.com/Minh123lc/fieldcam/actions/runs/50620647861) | Failed | Xcode ran the UI test on an automatic simulator clone before the test could see the camera UI. The scheme now marks the UI test non-parallel and the runner passes `-parallel-testing-enabled NO`; fallback queries and on-failure diagnostics were added. |
-| [50621403793](https://github.com/Minh123lc/fieldcam/actions/runs/50621403793) | Failed | The full flow passed except the final seed assertion: the app displays seed `24,680`, while the test looked for `24680`. The assertion now strips digit grouping. |
-| [50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784) | **Passed** | Signed build + signature verification + simulator UI test + 18/18 independent capture validation. |
+| [50621403793](https://github.com/Minh123lc/fieldcam/actions/runs/50621403793) | Failed | The pre-split in-app flow passed except the final seed assertion: the app displays seed `24,680`, while the test looked for `24680`. The assertion was replaced when the app no longer had an in-app lab. |
+| [50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784) | Passed (historical) | Pre-split in-app Simulator Mode build, UI test and 18/18 capture validation. Superseded by the target split. |
+| [50627388041](https://github.com/Minh123lc/fieldcam/actions/runs/50627388041) | Passed | First split-target run: 62/62 project checks, both apps signed, virtual UI test 1/1, 18/18 capture validation. Follow-up added the virtual-app scheme and About screenshot/check. |
+| [50628018792](https://github.com/Minh123lc/fieldcam/actions/runs/50628018792) | Failed | Compile error from optional chaining left after the strong-`self` refactor in `VirtualCameraController`; fixed by `3ab8447`. |
+| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | **Passed** | 66/66 project checks, 50-file parse, both apps built/signed, virtual-device XCUITest 1/1 (28.544 s), capture 18/18, no Swift compile warnings. |
 
 ### Limits of this stage
 
-The signed build is Simulator-only and ad-hoc signed; it cannot be installed on a physical iPhone.
-The test exercised one simulated `walk` photo flow. It did not test real camera/microphone/location/
-motion hardware, Photos, Files, share sheets, video, export-all, background/foreground transitions,
-performance, or App Store/device-signing compliance. Those remain in the checklist in sections 7–8.
+The signed builds are Simulator-only and ad-hoc signed; they cannot be installed on a physical
+iPhone. The test exercised one virtual-device `walk` photo flow and the production target was
+compiled and linked but not run. It did not test real camera/microphone/location/motion hardware,
+Photos, Files, share sheets, video, export-all, background/foreground transitions, performance or
+App Store/device-signing compliance. Those remain in the checklist in sections 7–8.

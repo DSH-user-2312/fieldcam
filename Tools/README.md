@@ -7,7 +7,7 @@ of truth for capture generation.
 |---|---|---|
 | `generate_demo_media.py` | Pillow, numpy, FFmpeg | Renders `DemoMedia/simulated-landscape-photo.jpg`, thumbnail, camera-preview background and the 4 s H.264 demo video. |
 | `generate_app_icon.py` | Pillow | Renders the 1024×1024 app icon. |
-| `generate_xcodeproj.py` | Python stdlib | Writes `FieldCam.xcodeproj` (production `FieldCam`, virtual `FieldCamVirtualDevice`, and `FieldCamUITests` targets) and its shared scheme from the files on disk. Production and virtual targets share the same app source but select different `Devices/Real` / `Devices/Virtual` backends at compile time. |
+| `generate_xcodeproj.py` | Python stdlib | Writes `FieldCam.xcodeproj` (production `FieldCam`, virtual `FieldCamVirtualDevice`, and `FieldCamUITests` targets) and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk. Production and virtual targets share the same app source but select different `Devices/Real` / `Devices/Virtual` backends at compile time. |
 | `check_xcode_project.py` | `pbxproj` | Checks the generated project with `pbxproj`: three targets, source membership and production/virtual separation, both Info.plists, UI-test target/dependency, scheme and privacy manifest. |
 | `validate_artifacts.py` | Python stdlib | Independent CRC/hash/schema/catalog checks of the harness output. |
 | `validate_simulator_capture.py` | Python stdlib | Independent checks of a capture ZIP written by the signed virtual app inside the iOS Simulator. |

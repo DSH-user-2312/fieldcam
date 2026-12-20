@@ -1,2 +1,6 @@
+== FieldCam ==
 DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app: valid on disk
 DerivedData/Build/Products/Debug-iphonesimulator/FieldCam.app: satisfies its Designated Requirement
+== FieldCamVirtualDevice ==
+DerivedData/Build/Products/Debug-iphonesimulator/FieldCamVirtualDevice.app: valid on disk
+DerivedData/Build/Products/Debug-iphonesimulator/FieldCamVirtualDevice.app: satisfies its Designated Requirement

@@ -32,7 +32,7 @@
     {
       "name": "capture ZIP exists in app library",
       "passed": true,
-      "detail": "artifacts/simulator/app-container-library/Captures/DC5A512F-9771-4693-A61E-A1876B724D94.zip"
+      "detail": "artifacts/simulator/app-container-library/Captures/1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip"
     },
     {
       "name": "ZIP CRC test passes",
@@ -77,7 +77,7 @@
     {
       "name": "heading rows are finite degrees in [0, 360]",
       "passed": true,
-      "detail": "348.02"
+      "detail": "350.80"
     },
     {
       "name": "CSV row counts match manifest summaries",
@@ -92,7 +92,7 @@
     {
       "name": "photo bytes and SHA-256 match manifest and library record",
       "passed": true,
-      "detail": "176245 bytes, 8c829b4f71a30b88\u2026"
+      "detail": "176403 bytes, 02976eb90db1bf52\u2026"
     },
     {
       "name": "manifest file list covers all media and simulated data tables",
@@ -101,17 +101,17 @@
     }
   ],
   "capture": {
-    "id": "DC5A512F-9771-4693-A61E-A1876B724D94",
-    "title": "Photo 2026-12-20 12:01:47",
-    "createdAt": "2026-12-20T12:01:47.546Z",
-    "zipFileName": "DC5A512F-9771-4693-A61E-A1876B724D94.zip",
-    "zipByteSize": 244705
+    "id": "1562BDD1-8B11-4A3A-99DD-FD7B099FB059",
+    "title": "Photo 2026-12-20 13:01:51",
+    "createdAt": "2026-12-20T13:01:51.294Z",
+    "zipFileName": "1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip",
+    "zipByteSize": 240874
   },
   "archivedCaptureZIP": "artifacts/simulator/FieldCam-simulated-walk-capture.zip",
   "manifest": {
     "source": "simulated",
     "kind": "photo",
-    "createdAt": "2026-12-20T12:01:47.546Z",
+    "createdAt": "2026-12-20T13:01:51.294Z",
     "simulation": {
       "baseAltitudeMeters": 12,
       "baseLatitude": 10.7769,
@@ -134,11 +134,11 @@
     "device": {
       "appBuild": "1",
       "appVersion": "1.0.0",
-      "localeIdentifier": "en_US_POSIX",
-      "model": "FieldCam Simulator Lab",
-      "systemName": "Simulated",
-      "systemVersion": "1.0",
-      "timeZoneIdentifier": "UTC"
+      "localeIdentifier": "en_US",
+      "model": "FieldCam Virtual Device",
+      "systemName": "iOS",
+      "systemVersion": "18.5",
+      "timeZoneIdentifier": "GMT"
     }
   },
   "rowCounts": {
@@ -147,6 +147,6 @@
     "orientation_rows": 36,
     "sensor_rows": 36
   },
-  "mediaSHA256": "8c829b4f71a30b88a10a672fe218f75600a48ec13e17c92ae45be707a9d4491b",
+  "mediaSHA256": "02976eb90db1bf52939cd9a322aecc60f9bedb8c7fb0f86e583c7c37bd54cfb1",
   "passed": true
 }

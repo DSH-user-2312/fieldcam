@@ -1,41 +1,67 @@
-PASS two native targets (app + UI tests) - 2 target(s): ['FieldCam', 'FieldCamUITests']
+PASS three native targets (production app, virtual app, UI tests) - 3 target(s): ['FieldCam', 'FieldCamUITests', 'FieldCamVirtualDevice']
 PASS FieldCam target is an app - com.apple.product-type.application
+PASS FieldCamVirtualDevice target is an app - com.apple.product-type.application
 PASS FieldCamUITests target is a UI test bundle - com.apple.product-type.bundle.ui-testing
-PASS UI test target depends on FieldCam - ['FF179624B69128D5DE2506F7']
-PASS app target has source/framework/resource phases - ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase']
-PASS 40 app/core source build files - 40
-PASS app source build files are unique - 40
-PASS app source names match files on disk - app=28 core=12
-PASS all 40 app/core source refs resolve through the group tree to real files - 40
-PASS 28 app Swift files - 28
-PASS 12 core Swift files - 12
-PASS resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
-PASS Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
-PASS resource refs resolve through the group tree to real files - ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy']
-PASS Info.plist ref resolves to FieldCam/Resources/Info.plist - ['FieldCam/Resources/Info.plist']
-PASS app target build phases count is 3 - 3
+PASS UI test target depends on the virtual app, not the production app - ['627F68F23DB6CDF45DB6DB8C']
+PASS shared app sources exist - 21
+PASS real-device source set exists - 7
+PASS virtual-device source set exists - 9
+PASS exactly one SensorSimulator core source - ['FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift']
+PASS production app target has source/framework/resource phases - ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase']
+PASS virtual app target has source/framework/resource phases - ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase']
+PASS production app target build phases count is 3 - 3
+PASS virtual app target build phases count is 3 - 3
+PASS production source build files match shared + real + core (minus SensorSimulator) - 39 files
+PASS production source build files are unique - 39
+PASS production excludes the virtual-device backend
+PASS production excludes the simulator engine
+PASS production includes the real-device backend - ['FieldCam/Devices/Real/CameraController.swift', 'FieldCam/Devices/Real/CameraPreviewView.swift', 'FieldCam/Devices/Real/CaptureOrigin.swift', 'FieldCam/Devices/Real/DeviceInfoProvider.swift', 'FieldCam/Devices/Real/LocationTracker.swift', 'FieldCam/Devices/Real/MotionTracker.swift', 'FieldCam/Devices/Real/PermissionsCenter.swift']
+PASS virtual app source build files match shared + virtual + all core - 42 files
+PASS virtual app source build files are unique - 42
+PASS virtual app excludes the real-device backend
+PASS virtual app includes the virtual-device backend - ['FieldCam/Devices/Virtual/SimulatedSceneRenderer.swift', 'FieldCam/Devices/Virtual/VirtualCameraController.swift', 'FieldCam/Devices/Virtual/VirtualCameraPreview.swift', 'FieldCam/Devices/Virtual/VirtualCaptureOrigin.swift', 'FieldCam/Devices/Virtual/VirtualDeviceConfiguration.swift', 'FieldCam/Devices/Virtual/VirtualDeviceInfoProvider.swift', 'FieldCam/Devices/Virtual/VirtualLocationTracker.swift', 'FieldCam/Devices/Virtual/VirtualMotionTracker.swift', 'FieldCam/Devices/Virtual/VirtualPermissionsCenter.swift']
+PASS virtual app includes the simulator engine - ['FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift']
+PASS shared-app source count is stable - 21 shared app files
+PASS production Info.plist ref resolves to FieldCam/Resources/Info.plist - ['FieldCam/Resources/Info.plist']
+PASS virtual Info.plist ref resolves to FieldCam/Resources/Info-Virtual.plist - ['FieldCam/Resources/Info-Virtual.plist']
+PASS production resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS production Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS production resource refs resolve through the group tree to real files - ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy']
+PASS virtual resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS virtual Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS virtual resource refs resolve through the group tree to real files - ['FieldCam/Resources/Assets.xcassets', 'FieldCam/Resources/PrivacyInfo.xcprivacy']
 PASS UI test target build phases count is 3 - 3
-PASS UI test source build files - ['FieldCamSimulationUITests.swift']
-PASS UI test sources resolve through the group tree to real files - ['FieldCamUITests/FieldCamSimulationUITests.swift']
+PASS UI test source build files match files on disk - ['FieldCamVirtualDeviceUITests.swift']
 PASS UI test target has no app resources
-PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 6
-PASS pbxproj contains SWIFT_VERSION = 5.0; - 6
-PASS pbxproj contains TARGETED_DEVICE_FAMILY = 1; - 6
+PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 8
+PASS pbxproj contains SWIFT_VERSION = 5.0; - 8
+PASS pbxproj contains TARGETED_DEVICE_FAMILY = 1; - 8
 PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app; - 2
+PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.virtual; - 2
 PASS pbxproj contains INFOPLIST_FILE = FieldCam/Resources/Info.plist; - 2
-PASS pbxproj contains GENERATE_INFOPLIST_FILE = NO; - 2
-PASS pbxproj contains CODE_SIGN_STYLE = Automatic; - 4
-PASS pbxproj contains DEVELOPMENT_TEAM = ""; - 4
-PASS pbxproj contains TEST_TARGET_NAME = FieldCam; - 2
+PASS pbxproj contains INFOPLIST_FILE = "FieldCam/Resources/Info-Virtual.plist"; - 2
+PASS pbxproj contains GENERATE_INFOPLIST_FILE = NO; - 4
+PASS pbxproj contains CODE_SIGN_STYLE = Automatic; - 6
+PASS pbxproj contains DEVELOPMENT_TEAM = ""; - 6
+PASS pbxproj contains TEST_TARGET_NAME = FieldCamVirtualDevice; - 2
 PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app.uitests; - 2
 PASS pbxproj contains GENERATE_INFOPLIST_FILE = YES; - 2
-PASS project lists both targets - ['CD3EC75B011E06BDDD63968E', 'FF179624B69128D5DE2506F7']
+PASS project lists all three targets - ['627F68F23DB6CDF45DB6DB8C', 'CD3EC75B011E06BDDD63968E', 'FF179624B69128D5DE2506F7']
 PASS shared scheme exists
-PASS scheme builds app and UI tests - ['FieldCam', 'FieldCamUITests']
-PASS scheme test action includes the UI test bundle - ['FieldCamUITests'] ['CD3EC75B011E06BDDD63968E']
-PASS Info.plist parseable and usage strings present - ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
-PASS Info.plist enables Files visibility
-PASS Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
+PASS scheme builds production app, virtual app and UI tests - ['FieldCam', 'FieldCamVirtualDevice', 'FieldCamUITests']
+PASS scheme test action includes only the UI test bundle - ['FieldCamUITests'] ['CD3EC75B011E06BDDD63968E']
+PASS scheme test macro expands the virtual app - ['FieldCamVirtualDevice']
+PASS virtual shared scheme exists
+PASS virtual scheme builds the virtual app and UI tests - ['FieldCamVirtualDevice', 'FieldCamUITests']
+PASS virtual scheme launches the virtual app - ['FieldCamVirtualDevice']
+PASS virtual scheme tests only through the UI-test macro expansion - ['FieldCamUITests'] ['FieldCamVirtualDevice']
+PASS production Info.plist parseable and usage strings present - ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
+PASS production Info.plist enables Files visibility
+PASS production Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
+PASS virtual Info.plist parseable and usage strings present - ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
+PASS virtual Info.plist enables Files visibility
+PASS virtual Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
+PASS production and virtual apps have distinct display names - ['FieldCam', 'FieldCam Virtual']
 PASS privacy manifest not tracking
 PASS privacy reasons present - {'NSPrivacyAccessedAPICategoryUserDefaults': ['CA92.1'], 'NSPrivacyAccessedAPICategoryFileTimestamp': ['C617.1'], 'NSPrivacyAccessedAPICategoryDiskSpace': ['85F4.1']}
-40/40 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json
+66/66 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json

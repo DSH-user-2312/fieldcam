@@ -1,5 +1,4 @@
-Swift syntax parse (syntax only, not type checking) - 41 files (28 app + 12 core + 1 UI test)
+Swift syntax parse (syntax only, not type checking) - 50 files (37 app + 12 core + 1 UI test)
 Tool: swiftc from Swift 6.4.4 Windows toolchain
-Command: swiftc -parse <41 files> (FieldCam, FieldCamCore/Sources/FieldCamCore, FieldCamUITests)
+Command: swiftc -parse <50 files> (FieldCam, FieldCamCore/Sources/FieldCamCore, FieldCamUITests)
 Exit code: 0
-

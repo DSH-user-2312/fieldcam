@@ -1,10 +1,11 @@
 # FieldCam macOS CI — first successful run
 
-> **Later update (2026-12-20):** the runtime gap described below has since been addressed by the
-> signed simulator flow in [run 50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784).
-> That run builds an ad-hoc signed Simulator app, verifies its signature, launches it on an iPhone
-> 16 Pro Simulator (iOS 18.5), executes the simulated-sensor UI test and independently validates the
-> resulting capture ZIP (18/18 checks). See
+> **Later update (2026-12-20):** the runtime gap described below has since been addressed. The app
+> is now split into production `FieldCam` and virtual `FieldCamVirtualDevice` targets; CI builds and
+> ad-hoc signs both, then runs the virtual-device UI test on an iPhone 16 Pro Simulator (iOS 18.5)
+> and validates the resulting capture ZIP (18/18 checks). The latest runtime run is
+> [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) (66/66 project
+> checks, 50-file syntax parse, both apps signed, virtual test 1/1, capture 18/18); see
 > [`simulator-run-summary.md`](simulator-run-summary.md). This file remains the historical record of
 > the first successful **compile-only** macOS run; its “not proven” notes describe that run, not the
 > current state of the repository.
@@ -67,6 +68,6 @@ checks, artifact validation and the generated-project consistency check pass on 
 
 Not proven by **this compile-only run**: runtime behavior, signing, launch on a simulator/device,
 camera, microphone, CoreLocation, CoreMotion, Photos, Files, share sheets, SwiftUI rendering or the
-simulated H.264 renderer. Simulator execution and simulated-sensor capture were verified later;
-physical-device behavior and the remaining runtime items still require the checklist in
-`docs/TESTING.md`.
+virtual H.264 renderer. Simulator execution of the virtual-device target was verified later;
+physical-device behavior, production hardware paths and the remaining runtime items still require
+the checklist in `docs/TESTING.md`.

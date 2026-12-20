@@ -519,8 +519,8 @@ pre.raw { margin: 0; padding: 12px; border-radius: 14px; background: #0A1119; bo
       </div>
     </div>
     <p class="info-tag">A native iPhone camera that saves every capture as a self-describing ZIP: photo or video, GPS, compass and motion sensors, manifest, hashes and human-readable CSV/JSON.</p>
-    <div class="notice"><span>◆</span><span><b>Browser design preview</b> — this page is an interactive mock, not the compiled iOS app. The native app builds, is ad-hoc signed for the Simulator and passes a runtime XCUITest on an iPhone 16 Pro Simulator (iOS 18.5) with the simulated sensor channel in macOS GitHub Actions; physical-device verification is still required. The numbers, ZIP manifests, charts and maps here are generated from the FieldCamCore test fixtures in <b>artifacts/</b>.</span></div>
-    <p>Photo is always the default mode. GPS, heading, sensors and video are live toggles on the camera screen, and captures can be inspected, renamed, shared, deleted and exported from the Library. Simulator Mode renders a procedural dusk scene and deterministic sensors for testing without hardware.</p>
+    <div class="notice"><span>◆</span><span><b>Browser design preview</b> — this page is an interactive mock, not the compiled iOS app. The native app now builds two targets: production FieldCam with real device services and a separate FieldCamVirtualDevice target supplying virtual devices through the same API. Both are ad-hoc signed for the Simulator and the virtual app passes a runtime XCUITest on an iPhone 16 Pro Simulator (iOS 18.5) in macOS GitHub Actions; physical-device verification is still required. The numbers, ZIP manifests, charts and maps here are generated from the FieldCamCore test fixtures in <b>artifacts/</b>.</span></div>
+    <p>Photo is always the default mode. GPS, heading, sensors and video are live toggles on the camera screen, and captures can be inspected, renamed, shared, deleted and exported from the Library. This browser mock's historical Simulation Lab is a design-only screen (not part of either native app target); the native virtual target renders a procedural dusk scene and deterministic sensors for testing without hardware.</p>
     <div class="info-actions">
       <button class="linkbtn" onclick="go('camera')">Camera</button>
       <button class="linkbtn" onclick="go('library')">Library</button>
@@ -534,7 +534,7 @@ pre.raw { margin: 0; padding: 12px; border-radius: 14px; background: #0A1119; bo
       <div class="statline"><b id="statValidator">—</b><span>validator checks</span></div>
       <div class="statline"><b id="infoCapture">5 captures</b><span>sample library</span></div>
     </div>
-    <div class="info-foot">Core tested with Swift 6.4.4 on Windows and Xcode 16.4 CI on macOS 15 · ad-hoc signed iOS Simulator build, simulated-sensor UI test and 40/40 project checks pass in GitHub Actions · physical-device runtime tests still outstanding. Screenshot set: docs/screenshots.</div>
+    <div class="info-foot">Core tested with Swift 6.4.4 on Windows and Xcode 16.4 CI on macOS 15 · both native app targets build and are ad-hoc signed in CI; virtual-device UI test 1/1 and 66/66 project checks pass in GitHub Actions · physical-device runtime tests still outstanding. Screenshot set: docs/screenshots.</div>
   </aside>
 
   <div class="device" id="device">
