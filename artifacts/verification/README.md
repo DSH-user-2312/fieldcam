@@ -1,0 +1,41 @@
+# Verification artifacts
+
+These are the logs/outputs behind the claims in [`docs/TESTING.md`](../../docs/TESTING.md).
+They were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3 on 2026-12-20.
+
+| File | Content | Result |
+|---|---|---|
+| [`swift-test.log`](swift-test.log) | `swift test --package-path FieldCamCore` output | 16 tests, 0 failures |
+| [`harness-run.log`](harness-run.log) | `fieldcam-simtest` command output | 151/151 checks |
+| [`validator-run.log`](validator-run.log) | Independent stdlib-only Python validator output | 541/541 checks, PASS |
+| [`swift-parse-check.log`](swift-parse-check.log) | `swiftc -parse` invocation/result for 40 app+core files | exit 0 (syntax only) |
+| [`xcode-generate.log`](xcode-generate.log) | Project generator output | 40 Swift sources, 2 resources |
+| [`xcode-project-check.log`](xcode-project-check.log) | Project/plist/privacy structural checks | 26/26 checks |
+| [`xcode-project-check.json`](xcode-project-check.json) | Machine-readable copy of the structural checks | passed |
+| [`preview-generate.log`](preview-generate.log) | Browser preview generator output | 5 captures embedded |
+| [`preview-smoke.log`](preview-smoke.log) | Headless Edge interaction smoke test | 8/8 groups, no page errors |
+| [`preview-screenshots.log`](preview-screenshots.log) | Headless Edge screenshot capture output | 14 PNGs |
+
+The fuller machine-readable reports remain with their producer:
+
+- [`../simtest/verification-report.json`](../simtest/verification-report.json) — every harness check,
+  the five capture records/entry lists/checksums and export metadata.
+- [`../simtest/validation-report.json`](../simtest/validation-report.json) — every independent
+  validator check.
+- [`../simtest/library/`](../simtest/library/) — the generated library (archives, thumbnails, export).
+- [`../sample-captures/`](../sample-captures/) — the curated five-capture pack and README.
+- [`../../docs/screenshots/`](../../docs/screenshots/) — rendered browser-preview PNGs.
+
+## Scope warning
+
+Nothing here proves a successful Xcode/iOS build or any real-device behavior. The native app has
+only been syntax-parsed with `swiftc -parse`; the core package, harness and validator ran on Windows.
+The browser preview QA exercises a mock UI. The precise scope of each check and the outstanding
+Xcode/device checklist are in `docs/TESTING.md`.
+
+The harness/library contents are regenerated on each run, so capture UUIDs and some bytes differ
+from run to run even though simulator values for a given configuration are deterministic.
+
+`swift-test.log` contains the XCTest run (16 tests) and then Swift Testing's discovery summary
+showing 0 tests, because this package uses XCTest. The XCTest suite is the relevant result.
+

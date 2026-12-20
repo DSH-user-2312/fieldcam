@@ -1,0 +1,326 @@
+# FieldCam data format
+
+This document describes schema version 1 as produced by the Swift implementation in
+[`FieldCamCore`](../FieldCamCore) and validated by
+[`Tools/validate_artifacts.py`](../Tools/validate_artifacts.py). The files in
+[`artifacts/sample-captures/`](../artifacts/sample-captures/) are concrete examples.
+
+## Conventions
+
+- **Timestamps** are UTC ISO-8601 with milliseconds in JSON, CSV and the manifest:
+  `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` (for example `2026-12-20T09:00:05.350Z`).
+  CSV files also include `timestamp_unix`, seconds since the Unix epoch.
+- **Text encodings**: UTF-8. CSV has one header row and POSIX decimal points, no thousands
+  separators. Missing optional numeric values are empty fields; JSON uses `null` or omits optional keys.
+- **Units** are encoded in field names and repeated in the JSON `units` objects: degrees, meters,
+  m/s, g (`1 g = 9.80665 m/s²`), rad/s, microtesla (µT), hectopascals (hPa).
+- **Angles** for course/headings are degrees clockwise from true north; yaw is normalized to
+  `0..<360`. Roll and pitch are signed attitude angles in degrees.
+- **Integrity**: SHA-256 is lowercase hex. ZIP entries use CRC-32 and stored (method 0) or deflate
+  (method 8) compression; entries are never encrypted.
+- **Naming**: archive and thumbnail filenames derive from the lowercase/uppercase UUID string as
+  produced by Foundation (`<UUID>.zip`, `<UUID>.jpg`).
+
+## 1. Capture archive
+
+A capture is one ZIP whose members are assembled by `CaptureBuilder.build(draft:zipURL:)`.
+Member order is not semantically significant, but the writer emits: README, manifest, media,
+thumbnail, location data, orientation data, then sensor data.
+
+| Member | Required | Content type | Role / notes |
+|---|---|---|---|
+| `README.txt` | yes | `text/plain` | Human-readable summary. Not listed in `manifest.files`; no hash is stored for it. |
+| `manifest.json` | yes | `application/json` | Machine-readable schema below. Not listed in its own `files` array. |
+| `media/photo.jpg` | photo | `image/jpeg` | Primary photo. Stored, not deflated. |
+| `media/video.mp4` | video | `video/mp4` | Primary video. Stored, not deflated. |
+| `thumbnail.jpg` | optional | `image/jpeg` | Thumbnail preview, also present in the library `Thumbnails/` folder. Stored. |
+| `data/location.json` | optional | `application/json` | GPS samples; present only when location was enabled and at least one fix falls in the window. |
+| `data/location.csv` | optional | `text/csv` | GPS samples as a table. |
+| `data/location.geojson` | optional | `application/geo+json` | Track LineString plus per-fix Point features. |
+| `data/orientation.json` | optional | `application/json` | Heading + attitude samples; present when orientation was enabled and either stream is non-empty. |
+| `data/orientation.csv` | optional | `text/csv` | Attitude/heading samples. May be header-only if only heading samples exist. |
+| `data/heading.csv` | optional | `text/csv` | CoreLocation-style headings; emitted when heading samples exist. |
+| `data/sensors.json` | optional | `application/json` | Motion, attitude, magnetic field, pressure and relative altitude samples. |
+| `data/sensors.csv` | optional | `text/csv` | Unified sensor time series. |
+| `data/sensors_summary.json` | optional | `application/json` | Per-channel summary statistics for the sensor stream. |
+
+Notes:
+
+- A media filename is restricted to a single plain path component. The writer rejects empty
+  names, `.`/`..`, `/`, `\` and NUL; it does not silently strip directories. The media name is
+  supplied by the capture pipeline (`photo.jpg` or `video.mp4` in normal app use).
+- The main media and thumbnail are written with ZIP method 0 (stored) to avoid paying CPU
+  compression again for already-compressed JPEG/H.264 data. Text/JSON/CSV members use
+  `automatic` compression: deflate when it makes the member smaller, otherwise store.
+- Capture builder applies the toggles and window again defensively. Disabled recorders, and samples
+  outside `window.start ... window.end` (with a 1 ms inclusive tolerance), are dropped before
+  hashing or writing.
+- `README.txt` is generated from the final manifest and sample counts, so its recorded-data/options
+  summary reflects what was actually gated into the archive.
+- ZIP entries use the capture `createdAt` as their modification time. Byte-for-byte determinism of
+  the archive is not promised (UUIDs/timestamps differ), but sensor values are deterministic for a
+  given simulator scenario, seed, rate, noise scale and sample window.
+
+### `manifest.json`
+
+Top-level fields (schema version 1):
+
+| Field | Type | Description |
+|---|---|---|
+| `schemaVersion` | integer | `1`. |
+| `generator` | string | `FieldCam 1.0` for this repository. |
+| `id` | UUID string | Capture identifier; matches the ZIP filename. |
+| `title` | string | Archive title at build time. Renaming in the library does not rewrite this value. |
+| `createdAt` | timestamp | Capture creation/build time. Not necessarily the shutter instant; use `window.shutter` for exposure timing. |
+| `kind` | `photo` or `video` | Media kind. |
+| `source` | `device` or `simulated` | Whether media/sensors came from hardware or the simulator. |
+| `options` | object | Recorder toggles and parameters; see below. |
+| `window` | object | `{ start, shutter, end }` UTC timestamps. For a photo, `shutter` is the exposure instant and the window extends by pre-roll before it and post-roll after it; for a video, `shutter` is the recording start and `end` is the recording end. The simulator harness uses 0 roll for its 4 s drive clip, so start = shutter there. |
+| `device` | object | `{ model, systemName, systemVersion, appVersion, appBuild, localeIdentifier, timeZoneIdentifier }`. |
+| `camera` | object or null | `{ position, lens, zoomFactor, flashMode, hasAudio?, resolution? }`. `position` is `back`/`front`; `lens` is `wide`, `ultraWide`, or `simulated`. |
+| `simulation` | object, simulated only | See below. |
+| `notes` | string, optional | Free-form note from the capture pipeline. |
+| `media` | object | `{ path, contentType, byteSize, sha256, durationSeconds?, pixelWidth?, pixelHeight? }`. |
+| `thumbnail` | object or null | `{ path, role, contentType, byteSize, sha256, recordCount? }` for the thumbnail. |
+| `files` | array | One entry per archive member **except** `README.txt` and `manifest.json`. Each entry is `{ path, role, contentType, byteSize, sha256, recordCount? }`. This includes media, thumbnail and all data files; `media`/`thumbnail` are also duplicated at top level. |
+| `summary` | object | Optional `location`, `orientation`, `sensors` summaries; see below. |
+
+`options`:
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `recordLocation` | bool | `true` | Include GPS samples. |
+| `recordOrientation` | bool | `true` | Include heading and attitude samples. |
+| `recordSensors` | bool | `true` | Include motion/barometer samples. |
+| `videoEnabled` | bool | `false` | True only for video captures; photo is the default mode. |
+| `sensorSampleRateHz` | number | `20` | Requested motion sample rate (10/20/50 in the UI). |
+| `preRollSeconds` | number | `1.5` | Samples before the shutter/record start included in the window. |
+| `postRollSeconds` | number | `0.35` | Samples after the trigger/record end included in the window. |
+
+`simulation`:
+
+```json
+{
+  "scenario": "walk",
+  "seed": 20261220,
+  "sampleRateHz": 20,
+  "noiseScale": 1,
+  "baseLatitude": 10.7769,
+  "baseLongitude": 106.7009,
+  "baseAltitudeMeters": 12,
+  "generatorVersion": "1.0"
+}
+```
+
+`summary` (decoded into `CaptureDataSummary`):
+
+- `location`: `{ sampleCount, distanceMeters, start: LocationSample, end: LocationSample, minLatitude, maxLatitude, minLongitude, maxLongitude, maxSpeedMetersPerSecond, meanSpeedMetersPerSecond }`.
+- `orientation`: `{ orientationSampleCount, headingSampleCount, startHeadingDegrees?, endHeadingDegrees?, minHeadingDegrees?, maxHeadingDegrees?, headingTravelDegrees, rollMeanDegrees, pitchMeanDegrees, rollPeakToPeakDegrees, pitchPeakToPeakDegrees, dominantPosture }`.
+  `headingTravelDegrees` is total unwrapped absolute heading rotation; `dominantPosture` is one of
+  `portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, `faceUp`, `faceDown`, `unknown`.
+- `sensors`: `{ sampleCount, durationSeconds, effectiveSampleRateHz, userAccelerationXG..., gravityXG..., rotationRateX..., magneticFieldX..., pressureHectopascals, relativeAltitudeMeters, accelerationMagnitudePeakG, accelerationMagnitudeRMSG, rotationRateMagnitudePeakRadS, rotationRateMagnitudeRMSRadS, magneticFieldMagnitudeMeanMicrotesla }`.
+  Each per-axis field is a `ChannelStats` object: `{ count, min, max, mean, rms }`.
+- A summary section is absent when its recorder produced no samples. Disabling a recorder removes the
+  files and summary, even if the sample store held data from that recorder.
+
+JSON is encoded with sorted keys; most human-facing sidecars are pretty-printed with a trailing
+newline. `sensors.json` is intentionally compact.
+
+### Sidecar JSON containers
+
+| File | Container |
+|---|---|
+| `data/location.json` | `{ captureId, coordinateSystem: "WGS84", schemaVersion, count, units, samples: [LocationSample] }` |
+| `data/orientation.json` | `{ captureId, schemaVersion, units, headingSampleCount, orientationSampleCount, headingSamples: [HeadingSample], orientationSamples: [OrientationSample] }` |
+| `data/sensors.json` | `{ captureId, schemaVersion, count, units, samples: [SensorSample] }` |
+| `data/sensors_summary.json` | `{ captureId, schemaVersion, units, summary: SensorSummary }` |
+
+Sample objects use exactly the model property names shown in the tables below. `units` repeats
+the physical units (for example `{ "latitude": "degrees", "speed": "m/s", ... }`).
+
+Sample field definitions (JSON keys are camelCase; CSV uses the snake-case headers listed later):
+
+**LocationSample:** `timestamp`, `latitude`, `longitude`, `altitude`, `horizontalAccuracy`,
+`verticalAccuracy`, `speed`, `course`, `floor?`. Negative accuracy/speed/course values mean invalid.
+
+**HeadingSample:** `timestamp`, `trueHeading?` (optional when magnetic declination is unavailable),
+`magneticHeading`, `accuracy` (negative means invalid).
+
+**OrientationSample:** `timestamp`, `rollDegrees`, `pitchDegrees`, `yawDegrees`,
+`trueHeadingDegrees?`, `magneticHeadingDegrees?`, `headingAccuracyDegrees?`, `posture`.
+
+**SensorSample:** `timestamp`, `userAccelerationXG/YG/ZG` (gravity removed), `gravityXG/YG/ZG`,
+`rotationRateXRadS/YRadS/ZRadS`, `magneticFieldXMicrotesla/YMicrotesla/ZMicrotesla`,
+`magneticFieldAccuracy` (-1 unknown, 0 low, 1 medium, 2 high), `attitudeRollDegrees`,
+`attitudePitchDegrees`, `attitudeYawDegrees`, `pressureHectopascals?`, `relativeAltitudeMeters?`.
+
+### CSV tables
+
+#### `data/location.csv`
+
+```text
+timestamp_iso,timestamp_unix,latitude_deg,longitude_deg,altitude_m,horizontal_accuracy_m,vertical_accuracy_m,speed_mps,course_deg,floor
+```
+
+`latitude_deg`/`longitude_deg` are WGS-84; `altitude_m` is meters above sea level;
+`speed_mps` is m/s; `course_deg` is clockwise from true north; `floor` is blank when unknown.
+
+#### `data/orientation.csv`
+
+```text
+timestamp_iso,timestamp_unix,roll_deg,pitch_deg,yaw_deg,true_heading_deg,magnetic_heading_deg,heading_accuracy_deg,posture
+```
+
+Angles are degrees; optional heading columns are blank when unavailable. `posture` is the enum
+name as listed above.
+
+#### `data/heading.csv`
+
+```text
+timestamp_iso,timestamp_unix,true_heading_deg,magnetic_heading_deg,accuracy_deg
+```
+
+`true_heading_deg` is blank when unavailable; `accuracy_deg` uses CoreLocation's convention
+(`negative` means invalid).
+
+#### `data/sensors.csv`
+
+```text
+timestamp_iso,timestamp_unix,elapsed_s,user_accel_x_g,user_accel_y_g,user_accel_z_g,gravity_x_g,gravity_y_g,gravity_z_g,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,mag_x_uT,mag_y_uT,mag_z_uT,mag_accuracy,attitude_roll_deg,attitude_pitch_deg,attitude_yaw_deg,pressure_hPa,relative_altitude_m
+```
+
+`elapsed_s` is seconds since `window.start`; user acceleration and gravity are in g; gyro is rad/s;
+magnetic field is µT; pressure is hPa (blank if no barometer); relative altitude is meters (blank if
+unavailable).
+
+### `data/location.geojson`
+
+A GeoJSON `FeatureCollection` named `FieldCam location <capture id>` with:
+
+1. One `LineString` feature (geometry coordinates `[longitude, latitude, altitude]`) with properties
+   `{ captureId, kind: "track", pointCount, startTime, endTime }`.
+2. One `Point` feature per location sample in time order with properties
+   `{ captureId, kind: "sample", timestamp, altitudeMeters, speedMetersPerSecond, courseDegrees, horizontalAccuracyMeters, verticalAccuracyMeters }`.
+
+## 2. Export-all bundle
+
+`CaptureLibrary.exportAll()` (also triggered by **Export All Data as ZIP**) produces one ZIP:
+
+| Member | Content |
+|---|---|
+| `README.txt` | Human-readable export summary and the list of captures with their archive paths. |
+| `export_manifest.json` | Machine-readable export metadata and capture entries. |
+| `catalog.csv` | One spreadsheet row per capture. |
+| `captures/<uuid>.zip` | The complete capture archive, written with method 0 (stored). Its bytes are identical to the library archive. |
+
+Export filename: `FieldCam-Export-<yyyyMMdd-HHmmss>.zip`, stamped in the device's **local time** at
+export; if that name exists, `-2`, `-3`, ... is appended. The `exportedAt` field inside the manifest
+and README is UTC regardless.
+
+`export_manifest.json` fields:
+
+| Field | Description |
+|---|---|
+| `schemaVersion` | `1`. |
+| `generator` | `FieldCam 1.0`. |
+| `exportedAt` | UTC timestamp. |
+| `captureCount` | Number of included capture archives. |
+| `totalCaptureZipBytes` | Sum of the included capture ZIP sizes (not the export ZIP size). |
+| `archiveName` | The export ZIP filename. |
+| `captures` | Array of entries: `{ id, title, createdAt, kind, source, durationSeconds, archivePath, zipByteSize, mediaPath, mediaSHA256, sampleCounts, hasLocation, hasOrientation, hasSensors, simulationScenario?, simulationSeed?, notes? }`. `sampleCounts` is `{ locations, headings, orientations, sensors }`. |
+
+`catalog.csv` header:
+
+```text
+id,title,created_at_utc,kind,source,duration_s,zip_file,zip_bytes,has_location,has_orientation,has_sensors,location_samples,heading_samples,orientation_samples,sensor_samples,start_latitude,start_longitude,end_latitude,end_longitude,simulated,scenario,seed
+```
+
+Titles containing commas, quotes or newlines are CSV-escaped. Booleans are lowercase `true`/`false`.
+Capture entries appear newest-first (the library order).
+
+Only records whose archive exists on disk are included; missing archives are reported separately by
+`LibraryExportResult.omittedCaptureIDs`. A successful export updates `lastExportedAt` for every
+capture that was included. The ZIP is assembled under a hidden `.partial` name and moved into place
+atomically after success.
+
+**Rename semantics:** `rename(id:title:)` updates only the library record title (trimmed, non-empty,
+maximum 120 characters). It does not rewrite the ZIP's `manifest.json` or `README.txt`. Export
+manifests, READMEs and catalogs generated *after* the rename use the new title; export bundles
+generated before the rename, and the capture archive itself, keep the original title. This is
+intentional so an archive's embedded title and bytes remain immutable.
+
+## 3. Library layout and index
+
+On device the library root is `Documents/FieldCam` (the app declares `UIFileSharingEnabled` and
+`LSSupportsOpeningDocumentsInPlace`, so it is visible in Files):
+
+```text
+Documents/FieldCam/
+├── Captures/<UUID>.zip        source-of-truth capture archives
+├── Thumbnails/<UUID>.jpg      cached library thumbnails (optional per capture)
+├── Exports/FieldCam-Export-*.zip
+├── library.json               ordered LibraryIndex
+├── library.corrupt-<epoch>.json   backup created if the index cannot be decoded
+└── tmp/<UUID>.zip             staging folder for atomic capture writes
+```
+
+`library.json` (LibraryIndex) fields:
+
+| Field | Description |
+|---|---|
+| `schemaVersion` | `1`. |
+| `updatedAt` | UTC timestamp of the last index write. |
+| `records` | CaptureRecord array, sorted by `createdAt` descending; ties sort by UUID string descending. The app's Library grid presents the newest capture first. |
+
+Each `CaptureRecord` is a compact index row: `{ id, title, createdAt, kind, source, durationSeconds,
+sampleCounts, zipFileName, zipByteSize, mediaPath, mediaContentType, mediaSHA256,
+thumbnailFileName?, hasLocation, hasOrientation, hasSensors, startLatitude?, startLongitude?,
+endLatitude?, endLongitude?, simulationScenario?, simulationSeed?, notes?, exportedToPhotosAt?,
+lastExportedAt? }`.
+
+Lifecycle details:
+
+- Saves build the ZIP in `tmp/` first, move it atomically to `Captures/`, write the cached thumbnail
+  atomically, then persist `library.json`. If index persistence fails, the new archive is removed
+  and the in-memory list is rolled back.
+- On load, entries whose capture ZIP is missing are dropped. An unreadable index is copied to
+  `library.corrupt-<epoch>.json`, the library starts empty, and the app does not crash at launch.
+- Delete removes the capture ZIP, its cached thumbnail and the index record. It does not remove
+  previously generated export bundles.
+- `exportedToPhotosAt` is set after saving a capture's media to Photos; `lastExportedAt` is set for
+  records included in an export-all ZIP.
+- The library and thumbnails contain only local files. There is no network code or cloud sync.
+
+## 4. Integrity checks: what verifies what
+
+| Check | Where it happens |
+|---|---|
+| ZIP structure, CRC-32, entry sizes, path traversal protection | `ZipArchiveReader` while the app opens/extracts a capture, and Python's `zipfile` in the independent validator. |
+| Media/data SHA-256 and byte sizes | Stored in `manifest.json` for every media, thumbnail and data member. Recomputed and compared by `Tools/validate_artifacts.py`. The native viewer does **not** recompute every manifest hash on open. |
+| CSV/JSON counts, headers, windows, toggles, export ZIP byte identity, catalog values | `Tools/validate_artifacts.py` (541 checks on the current harness output). |
+| Manifest JSON parse + wrapper decodes | Native `CaptureBundleLoader` via `DateCoding.decodeJSON`; harness/validator. |
+
+To independently verify a pack:
+
+```powershell
+python Tools\validate_artifacts.py --artifacts artifacts\simtest
+```
+
+The ZIP reader rejects unsafe paths (absolute `/` paths, `..`, empty components and backslashes),
+duplicate entries, unsupported compression methods, encrypted members, invalid CRCs and size
+mismatches, and extracts into a private temporary directory. The writer likewise rejects absolute,
+empty, dot-segment and duplicate entry names instead of silently rewriting them.
+
+## 5. Simulated data labelling
+
+Simulator data is never silently presented as hardware data:
+
+- `manifest.source` is `simulated` and `manifest.simulation` records the scenario, seed, rate,
+  noise scale, base coordinate and generator version.
+- These READMEs, the library badges and the UI labels use SIMULATED / SIM wording.
+- The five sample capture titles are prefixed `Simulated`, and the harness adds
+  `notes: "Generated by fieldcam-simtest."`.
+- Hardware captures use `source: device` and omit the `simulation` object.
+
+Generation is deterministic for a given scenario/seed/config/sample-rate/window: the same inputs
+yield the same sample values and summaries. UUIDs, creation timestamps and ZIP bytes can differ.

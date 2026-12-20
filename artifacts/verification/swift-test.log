@@ -1,0 +1,103 @@
+Building for debugging...
+[Computing dependencies]
+[2 / 9] FieldCamCore-product
+[2 / 9] FieldCamCoreTests-product
+[4 / 11] FieldCamCoreTests-product
+[6 / 13] FieldCamCoreTests-product
+[9 / 14] FieldCamCoreTests-product
+[11 / 17] FieldCamCoreTests-test-runner
+[13 / 19] FieldCamCoreTests-test-runner
+[15 / 17] FieldCamCoreTests-test-runner
+[18 / 18] FieldCamCoreTests-test-runner
+Build complete! (5.51 secs)
+warning: unable to create symbolic link at D:\image\fieldcam\FieldCamCore\.build\debug: encountered an I/O error (code: 512) while reading D:\image\fieldcam\FieldCamCore\.build\debug
+Test Suite 'All tests' started at 2026-12-20 17:48:37.016
+
+Test Suite 'Debug-windows-x86_64.xctest' started at 2026-12-20 17:48:37.019
+
+Test Suite 'FieldCamCoreTests' started at 2026-12-20 17:48:37.019
+
+Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' started at 2026-12-20 17:48:37.019
+
+Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' passed (0.026 seconds)
+
+Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' started at 2026-12-20 17:48:37.046
+
+Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' passed (0.053 seconds)
+
+Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' started at 2026-12-20 17:48:37.098
+
+Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' passed (0.553 seconds)
+
+Test Case 'FieldCamCoreTests.testCRC32CheckValue' started at 2026-12-20 17:48:37.651
+
+Test Case 'FieldCamCoreTests.testCRC32CheckValue' passed (0.0 seconds)
+
+Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' started at 2026-12-20 17:48:37.651
+
+Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' passed (0.006 seconds)
+
+Test Case 'FieldCamCoreTests.testInflateRejectsTruncatedStream' started at 2026-12-20 17:48:37.657
+
+Test Case 'FieldCamCoreTests.testInflateRejectsTruncatedStream' passed (0.0 seconds)
+
+Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' started at 2026-12-20 17:48:37.658
+
+Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' passed (0.352 seconds)
+
+Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' started at 2026-12-20 17:48:38.010
+
+Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' passed (0.129 seconds)
+
+Test Case 'FieldCamCoreTests.testPostureClassifier' started at 2026-12-20 17:48:38.139
+
+Test Case 'FieldCamCoreTests.testPostureClassifier' passed (0.0 seconds)
+
+Test Case 'FieldCamCoreTests.testSHA256Vectors' started at 2026-12-20 17:48:38.139
+
+Test Case 'FieldCamCoreTests.testSHA256Vectors' passed (0.0 seconds)
+
+Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' started at 2026-12-20 17:48:38.140
+
+Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' passed (0.01 seconds)
+
+Test Case 'FieldCamCoreTests.testScenarioDifferentiation' started at 2026-12-20 17:48:38.150
+
+Test Case 'FieldCamCoreTests.testScenarioDifferentiation' passed (0.002 seconds)
+
+Test Case 'FieldCamCoreTests.testSimulatorDeterminismAndRanges' started at 2026-12-20 17:48:38.152
+
+Test Case 'FieldCamCoreTests.testSimulatorDeterminismAndRanges' passed (0.001 seconds)
+
+Test Case 'FieldCamCoreTests.testTitleAndFileComponentFormatting' started at 2026-12-20 17:48:38.152
+
+Test Case 'FieldCamCoreTests.testTitleAndFileComponentFormatting' passed (0.0 seconds)
+
+Test Case 'FieldCamCoreTests.testZipRejectsInvalidAndDuplicatePaths' started at 2026-12-20 17:48:38.153
+
+Test Case 'FieldCamCoreTests.testZipRejectsInvalidAndDuplicatePaths' passed (0.003 seconds)
+
+Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' started at 2026-12-20 17:48:38.156
+
+Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' passed (0.021 seconds)
+
+Test Suite 'FieldCamCoreTests' passed at 2026-12-20 17:48:38.177
+
+	 Executed 16 tests, with 0 failures (0 unexpected) in 1.157 (1.157) seconds
+
+Test Suite 'Debug-windows-x86_64.xctest' passed at 2026-12-20 17:48:38.177
+
+	 Executed 16 tests, with 0 failures (0 unexpected) in 1.157 (1.157) seconds
+
+Test Suite 'All tests' passed at 2026-12-20 17:48:38.177
+
+	 Executed 16 tests, with 0 failures (0 unexpected) in 1.157 (1.157) seconds
+
+◊ Test run started.
+
+→ Testing Library Version: 6.4.4 (e8fb4ac7ece3c3e)
+
+→ Target Platform: x86_64-unknown-windows-msvc
+
+√ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+

@@ -1,0 +1,80 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Build and verify on macOS
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show toolchain versions
+        run: |
+          swift --version
+          xcodebuild -version
+          python3 --version
+
+      - name: Run FieldCamCore unit tests
+        run: swift test --package-path FieldCamCore
+
+      - name: Generate and independently validate capture artifacts
+        run: |
+          swift run --package-path FieldCamCore fieldcam-simtest \
+            --output artifacts/simtest \
+            --photo DemoMedia/simulated-landscape-photo.jpg \
+            --video DemoMedia/simulated-landscape-video.mp4 \
+            --thumbnail DemoMedia/simulated-landscape-thumbnail.jpg
+          python3 Tools/validate_artifacts.py --artifacts artifacts/simtest
+
+      - name: Syntax-check app and core Swift sources
+        run: |
+          find FieldCam FieldCamCore/Sources/FieldCamCore -name '*.swift' -print0 \
+            | xargs -0 xcrun swiftc -parse
+
+      - name: Verify generated Xcode project is current
+        run: |
+          python3 Tools/generate_xcodeproj.py
+          git diff --exit-code -- FieldCam.xcodeproj
+
+      - name: Build FieldCam for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project FieldCam.xcodeproj \
+            -scheme FieldCam \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Upload Xcode build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fieldcam-verification-reports
+          path: artifacts/simtest/*.json
+          if-no-files-found: ignore

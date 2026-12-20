@@ -1,0 +1,459 @@
+import Foundation
+
+public enum CaptureLibraryError: Error, LocalizedError {
+    case notFound(UUID)
+    case invalidTitle
+    case noCaptures
+    case missingArchive(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notFound(let id): return "Capture \(id.uuidString) was not found in the library."
+        case .invalidTitle: return "A capture title cannot be empty."
+        case .noCaptures: return "There are no captures to export."
+        case .missingArchive(let name): return "Capture archive is missing: \(name)"
+        }
+    }
+}
+
+public struct LibraryIndex: Codable, Equatable, Sendable {
+    public var schemaVersion: Int
+    public var updatedAt: Date
+    public var records: [CaptureRecord]
+
+    public init(schemaVersion: Int = 1, updatedAt: Date = Date(), records: [CaptureRecord] = []) {
+        self.schemaVersion = schemaVersion
+        self.updatedAt = updatedAt
+        self.records = records
+    }
+}
+
+public struct ExportCaptureEntry: Codable, Equatable, Sendable {
+    public var id: UUID
+    public var title: String
+    public var createdAt: Date
+    public var kind: CaptureKind
+    public var source: CaptureSource
+    public var durationSeconds: Double
+    public var archivePath: String
+    public var zipByteSize: Int64
+    public var mediaPath: String
+    public var mediaSHA256: String
+    public var sampleCounts: CaptureSampleCounts
+    public var hasLocation: Bool
+    public var hasOrientation: Bool
+    public var hasSensors: Bool
+    public var simulationScenario: SimulationScenario?
+    public var simulationSeed: UInt64?
+    public var notes: String?
+}
+
+public struct ExportManifest: Codable, Equatable, Sendable {
+    public var schemaVersion: Int
+    public var generator: String
+    public var exportedAt: Date
+    public var captureCount: Int
+    public var totalCaptureZipBytes: Int64
+    public var archiveName: String
+    public var captures: [ExportCaptureEntry]
+}
+
+public struct LibraryExportResult: Sendable {
+    public let url: URL
+    public let captureCount: Int
+    public let archiveBytes: Int
+    public let exportedAt: Date
+    public let omittedCaptureIDs: [UUID]
+}
+
+/// Durable on-disk capture library. Layout under `rootURL`:
+/// - `Captures/<uuid>.zip`   complete capture archives (source of truth)
+/// - `Thumbnails/<uuid>.jpg` small previews used by the library grid
+/// - `Exports/`            generated "export all" archives
+/// - `library.json`         ordered capture index
+public final class CaptureLibrary {
+    public let rootURL: URL
+    public let capturesDirectoryURL: URL
+    public let thumbnailsDirectoryURL: URL
+    public let exportsDirectoryURL: URL
+    public let indexURL: URL
+    public private(set) var records: [CaptureRecord] = []
+
+    public init(rootURL: URL) throws {
+        self.rootURL = rootURL
+        self.capturesDirectoryURL = rootURL.appendingPathComponent("Captures", isDirectory: true)
+        self.thumbnailsDirectoryURL = rootURL.appendingPathComponent("Thumbnails", isDirectory: true)
+        self.exportsDirectoryURL = rootURL.appendingPathComponent("Exports", isDirectory: true)
+        self.indexURL = rootURL.appendingPathComponent("library.json")
+        let fm = FileManager.default
+        for directory in [rootURL, capturesDirectoryURL, thumbnailsDirectoryURL, exportsDirectoryURL] {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try load()
+    }
+
+    // MARK: Loading and persistence
+
+    private func load() throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: indexURL.path) {
+            do {
+                let data = try Data(contentsOf: indexURL)
+                let index = try DateCoding.decodeJSON(LibraryIndex.self, from: data)
+                records = index.records
+            } catch {
+                // Keep a copy of an unreadable index for diagnostics instead of failing app launch.
+                let backupName = "library.corrupt-\(Int(Date().timeIntervalSince1970)).json"
+                let backupURL = rootURL.appendingPathComponent(backupName)
+                try? fm.removeItem(at: backupURL)
+                try? fm.copyItem(at: indexURL, to: backupURL)
+                records = []
+            }
+        }
+        if reconcileMissingArchives() || !fm.fileExists(atPath: indexURL.path) {
+            try persist()
+        }
+    }
+
+    public func reload() throws {
+        try load()
+    }
+
+    private func persist() throws {
+        records.sort { lhs, rhs in
+            if lhs.createdAt == rhs.createdAt { return lhs.id.uuidString > rhs.id.uuidString }
+            return lhs.createdAt > rhs.createdAt
+        }
+        let index = LibraryIndex(schemaVersion: 1, updatedAt: Date(), records: records)
+        let data = try DateCoding.encodeJSON(index, prettyPrinted: true)
+        try data.write(to: indexURL, options: .atomic)
+    }
+
+    /// Drops index entries whose archive file no longer exists. Returns true when anything changed.
+    @discardableResult
+    public func reconcileMissingArchives() -> Bool {
+        let fm = FileManager.default
+        let before = records.count
+        records.removeAll { record in
+            !fm.fileExists(atPath: zipURL(for: record).path)
+        }
+        records.sort { lhs, rhs in
+            if lhs.createdAt == rhs.createdAt { return lhs.id.uuidString > rhs.id.uuidString }
+            return lhs.createdAt > rhs.createdAt
+        }
+        return records.count != before
+    }
+
+    // MARK: Lookup helpers
+
+    public func record(withID id: UUID) -> CaptureRecord? {
+        records.first { $0.id == id }
+    }
+
+    public func zipURL(for record: CaptureRecord) -> URL {
+        capturesDirectoryURL.appendingPathComponent(record.zipFileName)
+    }
+
+    public func zipURL(forID id: UUID) -> URL {
+        capturesDirectoryURL.appendingPathComponent("\(id.uuidString).zip")
+    }
+
+    public func thumbnailURL(for record: CaptureRecord) -> URL? {
+        guard let name = record.thumbnailFileName, !name.isEmpty else { return nil }
+        let url = thumbnailsDirectoryURL.appendingPathComponent(name)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    public func thumbnailURL(forID id: UUID) -> URL? {
+        guard let record = record(withID: id) else { return nil }
+        return thumbnailURL(for: record)
+    }
+
+    public var totalZipBytes: Int64 {
+        records.reduce(0) { $0 + $1.zipByteSize }
+    }
+
+    public var totalExportBytes: Int64 {
+        let fm = FileManager.default
+        guard let urls = try? fm.contentsOfDirectory(at: exportsDirectoryURL, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+        var total: Int64 = 0
+        for url in urls {
+            if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) {
+                total += Int64(size)
+            }
+        }
+        return total
+    }
+
+    // MARK: Mutations
+
+    /// Builds the archive into a temporary file first, then atomically moves it into the library.
+    @discardableResult
+    public func save(draft: CaptureDraft) throws -> CaptureRecord {
+        let fm = FileManager.default
+        let id = draft.id
+        let temporaryURL = rootURL.appendingPathComponent("tmp", isDirectory: true).appendingPathComponent("\(id.uuidString).zip")
+        try fm.createDirectory(at: temporaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: temporaryURL)
+
+        let built = try CaptureBuilder.build(draft: draft, zipURL: temporaryURL)
+        var record = built.record
+        record.zipFileName = "\(id.uuidString).zip"
+
+        let finalZipURL = capturesDirectoryURL.appendingPathComponent(record.zipFileName)
+        if fm.fileExists(atPath: finalZipURL.path) {
+            try fm.removeItem(at: finalZipURL)
+        }
+        try fm.moveItem(at: temporaryURL, to: finalZipURL)
+
+        // Library thumbnails live outside the archive so the grid never has to unzip files.
+        if let thumbnail = draft.thumbnailJPEG, !thumbnail.isEmpty {
+            let thumbnailName = "\(id.uuidString).jpg"
+            try thumbnail.write(to: thumbnailsDirectoryURL.appendingPathComponent(thumbnailName), options: .atomic)
+            record.thumbnailFileName = thumbnailName
+        } else {
+            record.thumbnailFileName = nil
+        }
+
+        records.removeAll { $0.id == record.id }
+        records.append(record)
+        do {
+            try persist()
+        } catch {
+            // Roll back so memory and disk stay consistent.
+            records.removeAll { $0.id == record.id }
+            try? fm.removeItem(at: finalZipURL)
+            throw error
+        }
+        return record
+    }
+
+    public func add(_ record: CaptureRecord) throws {
+        guard FileManager.default.fileExists(atPath: zipURL(for: record).path) else {
+            throw CaptureLibraryError.missingArchive(record.zipFileName)
+        }
+        records.removeAll { $0.id == record.id }
+        records.append(record)
+        try persist()
+    }
+
+    public func update(_ record: CaptureRecord) throws {
+        guard let index = records.firstIndex(where: { $0.id == record.id }) else {
+            throw CaptureLibraryError.notFound(record.id)
+        }
+        records[index] = record
+        try persist()
+    }
+
+    @discardableResult
+    public func rename(id: UUID, title: String) throws -> CaptureRecord {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 120 else { throw CaptureLibraryError.invalidTitle }
+        guard let index = records.firstIndex(where: { $0.id == id }) else {
+            throw CaptureLibraryError.notFound(id)
+        }
+        records[index].title = trimmed
+        try persist()
+        return records[index]
+    }
+
+    public func delete(id: UUID) throws {
+        guard let index = records.firstIndex(where: { $0.id == id }) else {
+            throw CaptureLibraryError.notFound(id)
+        }
+        let record = records[index]
+        let fm = FileManager.default
+        let zip = zipURL(for: record)
+        if fm.fileExists(atPath: zip.path) { try fm.removeItem(at: zip) }
+        if let name = record.thumbnailFileName {
+            let thumb = thumbnailsDirectoryURL.appendingPathComponent(name)
+            if fm.fileExists(atPath: thumb.path) { try? fm.removeItem(at: thumb) }
+        }
+        records.remove(at: index)
+        try persist()
+    }
+
+    public func deleteAll() throws {
+        let fm = FileManager.default
+        for record in records {
+            let zip = zipURL(for: record)
+            if fm.fileExists(atPath: zip.path) { try? fm.removeItem(at: zip) }
+            if let name = record.thumbnailFileName {
+                let thumb = thumbnailsDirectoryURL.appendingPathComponent(name)
+                if fm.fileExists(atPath: thumb.path) { try? fm.removeItem(at: thumb) }
+            }
+        }
+        records.removeAll()
+        try persist()
+    }
+
+    public func markExportedToPhotos(id: UUID, date: Date = Date()) throws {
+        guard let index = records.firstIndex(where: { $0.id == id }) else {
+            throw CaptureLibraryError.notFound(id)
+        }
+        records[index].exportedToPhotosAt = date
+        try persist()
+    }
+
+    // MARK: Export all
+
+    /// Creates one ZIP containing README.txt, export_manifest.json, catalog.csv and every capture ZIP under captures/.
+    public func exportAll(toDirectory: URL? = nil, date: Date = Date(), generator: String = CaptureBuilder.generatorName) throws -> LibraryExportResult {
+        let fm = FileManager.default
+        let directory = toDirectory ?? exportsDirectoryURL
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        let available = records.filter { fm.fileExists(atPath: zipURL(for: $0).path) }
+        let omitted = records.filter { !fm.fileExists(atPath: zipURL(for: $0).path) }.map { $0.id }
+        guard !available.isEmpty else { throw CaptureLibraryError.noCaptures }
+
+        let stamp = CaptureNaming.timestampFileComponent(date: date)
+        var archiveName = "FieldCam-Export-\(stamp).zip"
+        var suffix = 2
+        while fm.fileExists(atPath: directory.appendingPathComponent(archiveName).path) {
+            archiveName = "FieldCam-Export-\(stamp)-\(suffix).zip"
+            suffix += 1
+        }
+        let outputURL = directory.appendingPathComponent(archiveName)
+        let temporaryURL = directory.appendingPathComponent(".\(archiveName).partial")
+
+        let exportEntries: [ExportCaptureEntry] = available.map { record in
+            ExportCaptureEntry(
+                id: record.id,
+                title: record.title,
+                createdAt: record.createdAt,
+                kind: record.kind,
+                source: record.source,
+                durationSeconds: record.durationSeconds,
+                archivePath: "captures/\(record.zipFileName)",
+                zipByteSize: record.zipByteSize,
+                mediaPath: record.mediaPath,
+                mediaSHA256: record.mediaSHA256,
+                sampleCounts: record.sampleCounts,
+                hasLocation: record.hasLocation,
+                hasOrientation: record.hasOrientation,
+                hasSensors: record.hasSensors,
+                simulationScenario: record.simulationScenario,
+                simulationSeed: record.simulationSeed,
+                notes: record.notes
+            )
+        }
+        let totalZipBytes = available.reduce(Int64(0)) { $0 + $1.zipByteSize }
+        let exportManifest = ExportManifest(
+            schemaVersion: 1,
+            generator: generator,
+            exportedAt: date,
+            captureCount: available.count,
+            totalCaptureZipBytes: totalZipBytes,
+            archiveName: archiveName,
+            captures: exportEntries
+        )
+
+        do {
+            let writer = try ZipArchiveWriter(outputURL: temporaryURL)
+            try writer.addEntry(path: "README.txt", data: exportReadme(manifest: exportManifest), modificationDate: date, compression: .automatic)
+            try writer.addEntry(path: "export_manifest.json", data: try DateCoding.encodeJSON(exportManifest, prettyPrinted: true), modificationDate: date, compression: .automatic)
+            try writer.addEntry(path: "catalog.csv", data: catalogCSV(exportEntries), modificationDate: date, compression: .automatic)
+
+            for record in available {
+                let zipURL = zipURL(for: record)
+                let data = try Data(contentsOf: zipURL, options: .mappedIfSafe)
+                try writer.addEntry(path: "captures/\(record.zipFileName)", data: data, modificationDate: record.createdAt, compression: .store)
+            }
+            let summary = try writer.finish()
+            if fm.fileExists(atPath: outputURL.path) { try fm.removeItem(at: outputURL) }
+            try fm.moveItem(at: temporaryURL, to: outputURL)
+
+            for record in available {
+                if let index = records.firstIndex(where: { $0.id == record.id }) {
+                    records[index].lastExportedAt = date
+                }
+            }
+            try? persist()
+
+            return LibraryExportResult(
+                url: outputURL,
+                captureCount: available.count,
+                archiveBytes: summary.archiveBytes,
+                exportedAt: date,
+                omittedCaptureIDs: omitted
+            )
+        } catch {
+            try? fm.removeItem(at: temporaryURL)
+            throw error
+        }
+    }
+
+    private func exportReadme(manifest: ExportManifest) -> Data {
+        var lines: [String] = []
+        lines.append("FieldCam data export")
+        lines.append("====================")
+        lines.append("")
+        lines.append("Archive:        \(manifest.archiveName)")
+        lines.append("Exported (UTC): \(DateCoding.iso8601String(from: manifest.exportedAt))")
+        lines.append("Generator:      \(manifest.generator)")
+        lines.append("Captures:       \(manifest.captureCount) (\(manifest.totalCaptureZipBytes) bytes of capture archives)")
+        lines.append("")
+        lines.append("Contents")
+        lines.append("--------")
+        lines.append("README.txt             This file")
+        lines.append("export_manifest.json   Machine-readable catalog with export metadata")
+        lines.append("catalog.csv            Spreadsheet-friendly one-row-per-capture index")
+        lines.append("captures/<id>.zip      One complete FieldCam capture bundle per capture")
+        lines.append("")
+        lines.append("Each capture archive contains its own manifest.json, README.txt, primary media")
+        lines.append("(photo or video), optional thumbnail and data/ files (location, orientation, sensors).")
+        lines.append("Extract a capture archive to inspect or process it. Open manifest.json for SHA-256")
+        lines.append("hashes and byte sizes of every data and media member.")
+        lines.append("")
+        lines.append("Captures in this export")
+        lines.append("-----------------------")
+        for entry in manifest.captures {
+            lines.append("- \(DateCoding.iso8601String(from: entry.createdAt))  \(entry.kind.rawValue.uppercased())  \(entry.title)  -> \(entry.archivePath)")
+        }
+        lines.append("")
+        return Data(lines.joined(separator: "\n").utf8)
+    }
+
+    private func catalogCSV(_ entries: [ExportCaptureEntry]) -> Data {
+        let header = "id,title,created_at_utc,kind,source,duration_s,zip_file,zip_bytes,has_location,has_orientation,has_sensors,location_samples,heading_samples,orientation_samples,sensor_samples,start_latitude,start_longitude,end_latitude,end_longitude,simulated,scenario,seed"
+        var lines = [header]
+        for e in entries {
+            let record = records.first { $0.id == e.id }
+            let noteTitle = csvEscape(e.title)
+            lines.append([
+                e.id.uuidString,
+                noteTitle,
+                DateCoding.iso8601String(from: e.createdAt),
+                e.kind.rawValue,
+                e.source.rawValue,
+                NumberText.fixed(e.durationSeconds, decimals: 3),
+                e.archivePath,
+                String(e.zipByteSize),
+                e.hasLocation ? "true" : "false",
+                e.hasOrientation ? "true" : "false",
+                e.hasSensors ? "true" : "false",
+                String(e.sampleCounts.locations),
+                String(e.sampleCounts.headings),
+                String(e.sampleCounts.orientations),
+                String(e.sampleCounts.sensors),
+                NumberText.optional(record?.startLatitude, decimals: 7),
+                NumberText.optional(record?.startLongitude, decimals: 7),
+                NumberText.optional(record?.endLatitude, decimals: 7),
+                NumberText.optional(record?.endLongitude, decimals: 7),
+                e.source == .simulated ? "true" : "false",
+                e.simulationScenario?.rawValue ?? "",
+                e.simulationSeed.map { String($0) } ?? ""
+            ].joined(separator: ","))
+        }
+        return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
+    private func csvEscape(_ value: String) -> String {
+        if value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r") {
+            return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
+        return value
+    }
+}
+

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>FieldCam — Browser Design Preview</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="info">
+    <div class="info-brand">
+      <img src="__ICON_DATA_URI__" alt="FieldCam app icon">
+      <div>
+        <div class="info-kicker">FIELDCAM</div>
+        <h1>Every frame is evidence.</h1>
+      </div>
+    </div>
+    <p class="info-tag">A native iPhone camera that saves every capture as a self-describing ZIP: photo or video, GPS, compass and motion sensors, manifest, hashes and human-readable CSV/JSON.</p>
+    <div class="notice"><span>◆</span><span><b>Browser design preview</b> — this page is an interactive mock, not the compiled iOS app. Real Xcode build and device verification are still required. The numbers, ZIP manifests, charts and maps here are generated from the FieldCamCore test fixtures in <b>artifacts/</b>.</span></div>
+    <p>Photo is always the default mode. GPS, heading, sensors and video are live toggles on the camera screen, and captures can be inspected, renamed, shared, deleted and exported from the Library. Simulator Mode renders a procedural dusk scene and deterministic sensors for testing without hardware.</p>
+    <div class="info-actions">
+      <button class="linkbtn" onclick="go('camera')">Camera</button>
+      <button class="linkbtn" onclick="go('library')">Library</button>
+      <button class="linkbtn" onclick="openCapture(DATA.records[DATA.defaultCaptureIndex].record.id)">Capture detail</button>
+      <button class="linkbtn" onclick="go('settings')">Settings</button>
+      <button class="linkbtn" onclick="openLab()">Simulation Lab</button>
+    </div>
+    <div class="info-stats">
+      <div class="statline"><b id="statTests">16</b><span>Swift unit tests</span></div>
+      <div class="statline"><b id="statHarness">—</b><span>CLI harness checks</span></div>
+      <div class="statline"><b id="statValidator">—</b><span>validator checks</span></div>
+      <div class="statline"><b id="infoCapture">5 captures</b><span>sample library</span></div>
+    </div>
+    <div class="info-foot">Swift 6.4.4 · FieldCamCore built and tested on Windows · iOS sources syntax-parsed (40 files) but not type-checked without an Xcode SDK · Xcode project generated and validated structurally. Screenshot set: docs/screenshots.</div>
+  </aside>
+
+  <div class="device" id="device">
+    <div class="statusbar">
+      <span>17:42</span>
+      <span class="status-icons">
+        <svg viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="currentColor"/><rect x="4.6" y="6.5" width="3" height="7.5" rx="1" fill="currentColor"/><rect x="9.2" y="4" width="3" height="10" rx="1" fill="currentColor"/><rect x="13.8" y="1" width="3" height="13" rx="1" fill="currentColor"/></svg>
+        <svg viewBox="0 0 18 14" aria-hidden="true"><path d="M9 12.6 6.2 9.7a4 4 0 0 1 5.6 0L9 12.6Zm-5-5.1a8.1 8.1 0 0 1 10 0l-1.4 1.5a6 6 0 0 0-7.2 0L4 7.5ZM.7 4.2a12.2 12.2 0 0 1 16.6 0l-1.4 1.5a10.1 10.1 0 0 0-13.8 0L.7 4.2Z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="2" width="21" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.8" y="3.8" width="16" height="6.4" rx="1.6" fill="currentColor"/><rect x="23.5" y="5" width="1.8" height="4" rx="0.9" fill="currentColor"/></svg>
+      </span>
+    </div>
+    <div class="viewport" id="viewport"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div class="selection-bar" id="selectionBar"></div>
+    <div class="home-indicator"></div>
+    <div class="toast" id="toast"></div>
+    <div class="modal" id="modal" onclick="modalBackdrop(event)"></div>
+  </div>
+</div>
+<script>
+const DATA = __DATA_JSON__;
+const ASSETS = {
+  photo: "__PHOTO_DATA_URI__",
+  camera: "__CAMERA_DATA_URI__",
+  thumb: "__THUMB_DATA_URI__",
+  video: "__VIDEO_DATA_URI__",
+  icon: "__ICON_DATA_URI__"
+};
+//__JS__
+</script>
+</body>
+</html>

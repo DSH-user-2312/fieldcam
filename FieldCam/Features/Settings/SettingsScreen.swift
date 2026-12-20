@@ -1,0 +1,482 @@
+import SwiftUI
+import UIKit
+import AVFoundation
+import CoreLocation
+import Photos
+
+struct ChipOption<T: Equatable>: Identifiable {
+    let value: T
+    let label: String
+    var id: String { label }
+}
+
+struct ChipSelector<T: Equatable>: View {
+    let options: [ChipOption<T>]
+    @Binding var selection: T
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(options) { option in
+                let active = option.value == selection
+                Button {
+                    selection = option.value
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                } label: {
+                    Text(option.label)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(active ? Color(hex: 0x1A1200) : Color.white.opacity(0.72))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background {
+                            if active {
+                                Capsule().fill(Theme.accent)
+                            } else {
+                                Capsule().fill(Theme.surfaceAlt)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct SettingToggleRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            IconTile(systemName: icon, tint: isOn ? tint : Theme.textTertiary, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(subtitle)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .tint(tint)
+                .accessibilityLabel(title)
+        }
+    }
+}
+
+struct SettingsScreen: View {
+    @EnvironmentObject private var app: AppEnvironment
+    @EnvironmentObject private var settingsStore: SettingsStore
+    @EnvironmentObject private var library: LibraryStore
+    @Environment(\.scenePhase) private var scenePhase
+
+    @StateObject private var permissions = PermissionsCenter()
+    @State private var freeSpaceText = "—"
+    @State private var showResetConfirm = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    headerCard
+                    dataRecordingCard
+                    cameraDefaultsCard
+                    simulatorCard
+                    storageCard
+                    permissionsCard
+                    aboutCard
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 36)
+            }
+            .background(Theme.screenGradient.ignoresSafeArea())
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
+            .onAppear {
+                permissions.refresh()
+                updateFreeSpace()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    permissions.refresh()
+                    updateFreeSpace()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                permissions.refresh()
+                updateFreeSpace()
+            }
+            .confirmationDialog("Reset camera & data preferences?", isPresented: $showResetConfirm, titleVisibility: .visible) {
+                Button("Reset preferences", role: .destructive) {
+                    settingsStore.resetToDefaults()
+                    app.showToast("Preferences reset to defaults", style: .info, icon: "arrow.counterclockwise")
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Recorder toggles, timer, grid, flash, HUD and simulation settings return to their defaults. Captures and the current library are kept.")
+            }
+        }
+    }
+
+    // MARK: Bindings
+
+    private func binding<T>(_ keyPath: WritableKeyPath<AppSettings, T>) -> Binding<T> {
+        Binding(
+            get: { settingsStore.settings[keyPath: keyPath] },
+            set: { settingsStore.settings[keyPath: keyPath] = $0 }
+        )
+    }
+
+    private var flashBinding: Binding<FlashSetting> {
+        Binding(
+            get: { settingsStore.settings.flashSetting },
+            set: { settingsStore.settings.flashSetting = $0 }
+        )
+    }
+
+    // MARK: Header
+
+    private var headerCard: some View {
+        HStack(alignment: .center, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Theme.accentGradient)
+                    .frame(width: 64, height: 64)
+                Image(systemName: "camera.viewfinder")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x1A1200))
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("FieldCam")
+                    .font(.system(size: 24, weight: .black, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Camera + geospatial, orientation and motion evidence")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    TagPill(text: "v1.0.0", icon: "app.badge", tint: Theme.accent)
+                    TagPill(text: "iPhone 12+ · iOS 17+", icon: "iphone.gen3", tint: Theme.teal)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .cardStyle()
+    }
+
+    // MARK: Data recording
+
+    private var dataRecordingCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeading(title: "Data recording", subtitle: "Choose what gets packaged into every capture ZIP. All three can be toggled live from the camera screen too.")
+            SettingToggleRow(
+                icon: "location.fill",
+                tint: Theme.teal,
+                title: "GPS location",
+                subtitle: "WGS-84 fixes, altitude, speed, course, GeoJSON track and CSV.",
+                isOn: binding(\.recordLocation)
+            )
+            Divider().overlay(Theme.hairline)
+            SettingToggleRow(
+                icon: "location.north.fill",
+                tint: Theme.sky,
+                title: "Orientation & bearing",
+                subtitle: "Compass heading, roll, pitch, yaw and device posture.",
+                isOn: binding(\.recordOrientation)
+            )
+            Divider().overlay(Theme.hairline)
+            SettingToggleRow(
+                icon: "waveform.path.ecg",
+                tint: Theme.violet,
+                title: "Motion sensors",
+                subtitle: "User acceleration, gravity, gyroscope, magnetometer, attitude and barometric pressure.",
+                isOn: binding(\.recordSensors)
+            )
+            Divider().overlay(Theme.hairline)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Sensor sample rate")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Text("\(AppFormat.fixed(settingsStore.settings.sensorSampleRateHz, decimals: 0)) Hz")
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Theme.violet)
+                }
+                ChipSelector(
+                    options: [ChipOption(value: 10.0, label: "10 Hz"), ChipOption(value: 20.0, label: "20 Hz"), ChipOption(value: 50.0, label: "50 Hz")],
+                    selection: binding(\.sensorSampleRateHz)
+                )
+                Text("Motion samples are captured at this rate while the camera tab is active. 20 Hz is a good balance for walking and driving. Pre-roll 1.5 s and post-roll 0.35 s are included around each capture.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Text("The camera always launches in Photo mode (the default camera mode). Video is a session toggle on the camera screen: turn it on to record a 1080p clip up to 60 seconds, then it resets to Photo on the next launch.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .cardStyle()
+    }
+
+    // MARK: Camera defaults
+
+    private var cameraDefaultsCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeading(title: "Camera controls", subtitle: "Defaults for the viewfinder controls on the Camera tab.")
+            SettingToggleRow(
+                icon: "grid",
+                tint: Theme.teal,
+                title: "Rule-of-thirds grid",
+                subtitle: "Overlay composition guides on the viewfinder.",
+                isOn: binding(\.gridEnabled)
+            )
+            Divider().overlay(Theme.hairline)
+            SettingToggleRow(
+                icon: "waveform.badge.magnifyingglass",
+                tint: Theme.sky,
+                title: "Live data HUD",
+                subtitle: "Show live GPS, heading and acceleration readouts over the preview.",
+                isOn: binding(\.showLiveHUD)
+            )
+            Divider().overlay(Theme.hairline)
+            SettingToggleRow(
+                icon: "iphone.radiowaves.left.and.right",
+                tint: Theme.accent,
+                title: "Haptic feedback",
+                subtitle: "Tactile ticks for shutter, toggles and timers.",
+                isOn: binding(\.hapticsEnabled)
+            )
+            Divider().overlay(Theme.hairline)
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Self-timer")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                ChipSelector(
+                    options: [ChipOption(value: 0, label: "Off"), ChipOption(value: 3, label: "3 seconds"), ChipOption(value: 10, label: "10 seconds")],
+                    selection: binding(\.timerSeconds)
+                )
+            }
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Flash")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                ChipSelector(
+                    options: [ChipOption(value: FlashSetting.auto, label: "Auto"), ChipOption(value: FlashSetting.on, label: "On"), ChipOption(value: FlashSetting.off, label: "Off")],
+                    selection: flashBinding
+                )
+            }
+            Text("In Photo mode flash fires with the capture. In Video mode “On” keeps the torch lit while filming.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+            Button {
+                showResetConfirm = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.counterclockwise")
+                    Text("Reset preferences")
+                }
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.surfaceAlt, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .cardStyle()
+    }
+
+    // MARK: Simulator
+
+    private var simulatorCard: some View {
+        let config = settingsStore.settings.simulationConfig
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                Text("TESTING")
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .tracking(1.4)
+                    .foregroundStyle(Theme.accent)
+                Spacer()
+                if settingsStore.settings.simulationEnabled {
+                    TagPill(text: "ACTIVE", icon: "checkmark.circle.fill", tint: Theme.accent)
+                }
+            }
+            SettingToggleRow(
+                icon: "sparkles",
+                tint: Theme.accent,
+                title: "Simulator Mode",
+                subtitle: "Replaces the camera and sensors with FieldCam's synthetic scene and deterministic sensor generator. Photos, videos, ZIP packaging, library and exports all run through the same pipeline.",
+                isOn: binding(\.simulationEnabled)
+            )
+            HStack(spacing: 8) {
+                TagPill(text: config.scenario.displayName, icon: "figure.walk", tint: Theme.teal)
+                TagPill(text: "seed \(config.seed)", icon: "number", tint: Theme.sky)
+                TagPill(text: "\(AppFormat.fixed(config.sampleRateHz, decimals: 0)) Hz", icon: "metronome", tint: Theme.violet)
+            }
+            NavigationLink {
+                SimulationLabView()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform.path.ecg.rectangle")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("Open Simulation Lab")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                    Spacer()
+                    Text("Feed test data")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.textTertiary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.accent.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            Text("Simulator Mode is also enabled automatically on the iOS Simulator (or launch with “-FieldCamSimulation YES”). No camera, location or motion permissions are needed while it is on.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                .fill(Theme.accent.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                .stroke(Theme.accent.opacity(0.26), lineWidth: 1)
+        )
+    }
+
+    // MARK: Storage
+
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeading(title: "Storage", subtitle: "Captures live in Documents/FieldCam and are visible in the Files app.")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                StatTile(icon: "shippingbox.fill", title: "CAPTURE ZIPS", value: AppFormat.bytes(library.totalZipBytes), tint: Theme.accent)
+                StatTile(icon: "archivebox.fill", title: "EXPORT ZIPS", value: AppFormat.bytes(library.totalExportBytes), tint: Theme.teal)
+                StatTile(icon: "photo.stack.fill", title: "CAPTURES", value: "\(library.records.count)", tint: Theme.sky)
+                StatTile(icon: "internaldrive.fill", title: "FREE SPACE", value: freeSpaceText, tint: Theme.violet)
+            }
+            InfoRow(label: "Library folder", value: "Documents/FieldCam", icon: "folder.fill", monospaced: true)
+            InfoRow(label: "Archive layout", value: "Captures · Thumbnails · Exports", icon: "square.stack.3d.up.fill")
+        }
+        .cardStyle()
+    }
+
+    // MARK: Permissions
+
+    private var permissionsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeading(title: "Permissions", subtitle: "FieldCam asks only for access used by the toggles you enable.")
+            permissionRow(icon: "camera.fill", tint: Theme.accent, title: "Camera", detail: "Viewfinder, photos and video capture", status: PermissionsCenter.text(permissions.cameraStatus), ok: permissions.cameraStatus == .authorized, notRequested: permissions.cameraStatus == .notDetermined)
+            Divider().overlay(Theme.hairline)
+            permissionRow(icon: "mic.fill", tint: Theme.teal, title: "Microphone", detail: "Audio track for Video mode (optional)", status: PermissionsCenter.text(permissions.microphoneStatus), ok: permissions.microphoneStatus == .authorized, notRequested: permissions.microphoneStatus == .notDetermined)
+            Divider().overlay(Theme.hairline)
+            permissionRow(icon: "location.fill", tint: Theme.sky, title: "Location", detail: "GPS fixes and compass heading", status: PermissionsCenter.text(permissions.locationStatus), ok: permissions.locationStatus == .authorizedWhenInUse || permissions.locationStatus == .authorizedAlways, notRequested: permissions.locationStatus == .notDetermined)
+            Divider().overlay(Theme.hairline)
+            permissionRow(icon: "photo.on.rectangle.angled", tint: Theme.violet, title: "Photos (Add Only)", detail: "Export videos and photos to the Photos library", status: PermissionsCenter.text(permissions.photosStatus), ok: permissions.photosStatus == .authorized || permissions.photosStatus == .limited, notRequested: permissions.photosStatus == .notDetermined)
+            Divider().overlay(Theme.hairline)
+            HStack(alignment: .top, spacing: 10) {
+                IconTile(systemName: "waveform.path.ecg", tint: Theme.teal, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Motion sensors")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Accelerometer, gyroscope, magnetometer and barometer are read with CoreMotion while the Camera tab is active. No separate prompt is required.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                SecondaryActionButton(title: "Request Needed", icon: "hand.raised.fill", tint: Theme.teal, disabled: !permissions.hasUndeterminedPermission) {
+                    permissions.requestNeededPermissions()
+                }
+                SecondaryActionButton(title: "iOS Settings", icon: "gearshape.fill", tint: Theme.accent) {
+                    permissions.openSystemSettings()
+                }
+            }
+            Text("Denied a permission? Enable it in iOS Settings → FieldCam. You can also leave hardware untouched and turn on Simulator Mode above.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .cardStyle()
+    }
+
+    private func permissionRow(icon: String, tint: Color, title: String, detail: String, status: String, ok: Bool, notRequested: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            IconTile(systemName: icon, tint: tint, size: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(detail)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 8)
+            Text(status)
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(ok ? Theme.success : (notRequested ? Theme.textTertiary : Theme.danger))
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    // MARK: About
+
+    private var aboutCard: some View {
+        let device = DeviceInfoProvider.current()
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionHeading(title: "About & privacy")
+            InfoRow(label: "App", value: "FieldCam \(device.appVersion) (\(device.appBuild))", icon: "app.badge")
+            InfoRow(label: "Target", value: "iPhone 12 and later · iOS 17+", icon: "iphone.gen3")
+            InfoRow(label: "Capture format", value: "Schema v\(CaptureBuilder.schemaVersion) · ZIP with manifest + SHA-256", icon: "shippingbox.fill")
+            InfoRow(label: "Simulator", value: "SensorSimulator v\(SensorSimulator.generatorVersion)", icon: "sparkles")
+            Text("Privacy: all captures stay on this device. FieldCam does not upload anything. Data leaves the app only when you share a ZIP or save media to the Photos library. Simulated captures are marked “SIMULATED” in their manifest, README, library badge and viewer.")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+        }
+        .cardStyle()
+    }
+
+    private func updateFreeSpace() {
+        let url = library.library.rootURL
+        if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+           let capacity = values.volumeAvailableCapacityForImportantUsage {
+            freeSpaceText = AppFormat.bytes(capacity)
+            return
+        }
+        if let attributes = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
+           let free = attributes[.systemFreeSize] as? NSNumber {
+            freeSpaceText = AppFormat.bytes(free.int64Value)
+            return
+        }
+        freeSpaceText = "—"
+    }
+}

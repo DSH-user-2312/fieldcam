@@ -1,0 +1,19 @@
+# Normalize text files to LF in the repository and on checkout.
+* text=auto eol=lf
+
+# Binary artifacts
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.zip binary
+
+# Xcode project and Apple property lists are text
+*.pbxproj text eol=lf
+*.xcscheme text eol=lf
+*.plist text eol=lf
+*.xcprivacy text eol=lf
+
+# Windows command helpers, if any are added later
+*.cmd text eol=crlf
+*.bat text eol=crlf

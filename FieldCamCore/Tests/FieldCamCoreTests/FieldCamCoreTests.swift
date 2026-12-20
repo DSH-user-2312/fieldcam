@@ -1,0 +1,448 @@
+import XCTest
+@testable import FieldCamCore
+
+final class FieldCamCoreTests: XCTestCase {
+    private let isoAnchor = Date(timeIntervalSince1970: 1_797_760_800) // 2026-12-20T08:40:00Z
+
+    private func makeTempDirectory(_ label: String = "fieldcam-tests") throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(label)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func makeDraft(
+        id: UUID = UUID(),
+        kind: CaptureKind = .photo,
+        options: CaptureOptions = .default,
+        samples: CaptureSampleClip = CaptureSampleClip(),
+        media: Data = Data("media-bytes".utf8),
+        thumbnail: Data? = Data([0xFF, 0xD8, 0xFF, 0xD9]),
+        start: Date? = nil,
+        end: Date? = nil
+    ) -> CaptureDraft {
+        let anchor = isoAnchor
+        let s = start ?? anchor
+        let e = end ?? anchor.addingTimeInterval(2)
+        let title = kind == .photo ? "Unit test photo" : "Unit test video"
+        return CaptureDraft(
+            id: id,
+            title: title,
+            createdAt: e,
+            kind: kind,
+            source: .simulated,
+            options: options,
+            window: CaptureWindow(start: s, shutter: s.addingTimeInterval(1), end: e),
+            mediaFileName: kind == .photo ? "photo.jpg" : "video.mp4",
+            mediaContentType: kind == .photo ? "image/jpeg" : "video/mp4",
+            mediaData: media,
+            mediaDurationSeconds: kind == .video ? 2.0 : nil,
+            thumbnailJPEG: thumbnail,
+            camera: CameraInfo(position: "back", lens: "simulated", zoomFactor: 1, flashMode: "off"),
+            device: .simulatedLab,
+            simulation: SensorSimulator().simulationInfo,
+            samples: samples
+        )
+    }
+
+    // MARK: Primitives
+
+    func testSHA256Vectors() {
+        XCTAssertEqual(SHA256.hexDigest(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        XCTAssertEqual(SHA256.hexDigest("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        XCTAssertEqual(
+            SHA256.hexDigest("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+        )
+    }
+
+    func testCRC32CheckValue() {
+        XCTAssertEqual(CRC32.checksum(Data("123456789".utf8)), 0xCBF43926)
+        XCTAssertEqual(CRC32.checksum(Data()), 0)
+    }
+
+    func testDeflateInflateRoundTrips() throws {
+        var cases: [Data] = [
+            Data(),
+            Data([0]),
+            Data("hello".utf8),
+            Data("abcabcabcabcabcabcabcabcabc".utf8),
+            Data((0..<256).map { UInt8($0) }),
+            Data(String(repeating: "FieldCam records GPS, heading and motion samples inside a ZIP archive.\n", count: 400).utf8)
+        ]
+        // Deterministic pseudo-random payload.
+        var x: UInt64 = 0x123456789ABCDEF
+        var randomBytes = [UInt8]()
+        for _ in 0..<4096 {
+            x = x &* 6364136223846793005 &+ 1442695040888963407
+            randomBytes.append(UInt8((x >> 33) & 0xFF))
+        }
+        cases.append(Data(randomBytes))
+
+        for original in cases {
+            let compressed = try Deflate.compress(original)
+            let restored = try Inflate.decompress(compressed, expectedSize: original.count)
+            XCTAssertEqual(restored, original, "round-trip failed for \(original.count) bytes")
+        }
+    }
+
+    func testInflateRejectsTruncatedStream() throws {
+        let compressed = try Deflate.compress(Data(String(repeating: "abc", count: 100).utf8))
+        XCTAssertThrowsError(try Inflate.decompress(compressed.prefix(3)))
+    }
+
+    // MARK: ZIP
+
+    func testZipRoundTripAcrossMethods() throws {
+        let text = Data(String(repeating: "sensor,value\n1,2.5\n", count: 500).utf8)
+        let media = Data((0..<3000).map { UInt8(($0 * 13) & 0xFF) })
+        let entries = [
+            ZipEntry(path: "README.txt", data: text, modificationDate: isoAnchor, compression: .automatic),
+            ZipEntry(path: "media/photo.jpg", data: media, modificationDate: isoAnchor, compression: .automatic),
+            ZipEntry(path: "data/small.txt", data: Data("tiny".utf8), modificationDate: isoAnchor, compression: .deflate)
+        ]
+        let archive = try ZipArchiveWriter.archiveData(entries: entries, modificationDate: isoAnchor)
+        let reader = try ZipArchiveReader(data: archive)
+        XCTAssertEqual(reader.paths, ["README.txt", "media/photo.jpg", "data/small.txt"])
+        XCTAssertEqual(try reader.data(for: "README.txt"), text)
+        XCTAssertEqual(try reader.data(for: "media/photo.jpg"), media)
+        XCTAssertEqual(try reader.data(for: "data/small.txt"), Data("tiny".utf8))
+
+        let textEntry = try XCTUnwrap(reader.entry(for: "README.txt"))
+        XCTAssertEqual(textEntry.method, 8, "repetitive text should be deflated")
+        XCTAssertLessThan(textEntry.compressedSize, textEntry.uncompressedSize)
+        let mediaEntry = try XCTUnwrap(reader.entry(for: "media/photo.jpg"))
+        XCTAssertEqual(mediaEntry.method, 0, "JPEG media must be stored, not recompressed")
+        let smallEntry = try XCTUnwrap(reader.entry(for: "data/small.txt"))
+        XCTAssertEqual(smallEntry.method, 0, "deflate falls back to store when it would grow the entry")
+
+        let extractDir = try makeTempDirectory("extract")
+        defer { try? FileManager.default.removeItem(at: extractDir) }
+        let files = try reader.extractAll(to: extractDir)
+        XCTAssertEqual(files.count, 3)
+        XCTAssertEqual(try Data(contentsOf: extractDir.appendingPathComponent("media/photo.jpg")), media)
+        XCTAssertThrowsError(try reader.data(for: "missing.txt"))
+    }
+
+    func testZipRejectsInvalidAndDuplicatePaths() throws {
+        let url = try makeTempDirectory("zip-invalid").appendingPathComponent("a.zip")
+        let writer = try ZipArchiveWriter(outputURL: url)
+        XCTAssertThrowsError(try writer.addEntry(path: "../escape.txt", data: Data("x".utf8)))
+        XCTAssertThrowsError(try writer.addEntry(path: "/absolute.txt", data: Data("x".utf8)))
+        _ = try writer.addEntry(path: "ok.txt", data: Data("x".utf8))
+        XCTAssertThrowsError(try writer.addEntry(path: "ok.txt", data: Data("y".utf8)))
+        _ = try writer.finish()
+        XCTAssertThrowsError(try writer.addEntry(path: "late.txt", data: Data("z".utf8)))
+    }
+
+    // MARK: Simulator and store
+
+    func testSimulatorDeterminismAndRanges() throws {
+        let config = SimulationConfig(scenario: .walk, seed: 42, sampleRateHz: 20)
+        let a = SensorSimulator(config: config)
+        let b = SensorSimulator(config: config)
+        let frames = a.readings(from: 0, to: 5, startDate: isoAnchor)
+        XCTAssertEqual(frames.count, 101)
+        XCTAssertEqual(frames, b.readings(from: 0, to: 5, startDate: isoAnchor))
+        XCTAssertEqual(a.reading(atElapsed: 2.0, startDate: isoAnchor), frames[40])
+        XCTAssertEqual(frames[1].timestamp.timeIntervalSince(frames[0].timestamp), 0.05, accuracy: 1e-6)
+
+        var previous = Date.distantPast
+        for frame in frames {
+            XCTAssertGreaterThan(frame.timestamp, previous)
+            previous = frame.timestamp
+            let heading = try XCTUnwrap(frame.heading.trueHeading)
+            XCTAssertGreaterThanOrEqual(heading, 0)
+            XCTAssertLessThan(heading, 360)
+            XCTAssertGreaterThan(frame.location.speed, 0)
+            XCTAssertLessThan(abs(frame.location.latitude - config.baseLatitude), 0.005)
+            XCTAssertLessThan(abs(frame.location.longitude - config.baseLongitude), 0.005)
+            let gravityMagnitude = sqrt(pow(frame.sensor.gravityXG, 2) + pow(frame.sensor.gravityYG, 2) + pow(frame.sensor.gravityZG, 2))
+            XCTAssertEqual(gravityMagnitude, 1.0, accuracy: 0.001)
+            XCTAssertGreaterThan(frame.sensor.magneticFieldMagnitudeMicrotesla, 30)
+            XCTAssertLessThan(frame.sensor.magneticFieldMagnitudeMicrotesla, 60)
+            XCTAssertNotNil(frame.sensor.pressureHectopascals)
+            XCTAssertEqual(frame.orientation.posture, .portrait)
+        }
+
+        let otherSeed = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 43, sampleRateHz: 20))
+        XCTAssertNotEqual(otherSeed.reading(index: 20, startDate: isoAnchor), frames[20])
+    }
+
+    func testScenarioDifferentiation() throws {
+        func meanSpeed(_ scenario: SimulationScenario) -> Double {
+            let sim = SensorSimulator(config: SimulationConfig(scenario: scenario, seed: 7, sampleRateHz: 20))
+            let frames = sim.readings(from: 0, to: 8, startDate: isoAnchor)
+            return frames.map { $0.location.speed }.reduce(0, +) / Double(frames.count)
+        }
+        let walk = meanSpeed(.walk)
+        let drive = meanSpeed(.drive)
+        let still = meanSpeed(.still)
+        XCTAssertGreaterThan(drive, walk * 5)
+        XCTAssertGreaterThan(walk, still * 5)
+
+        let driveFrames = SensorSimulator(config: SimulationConfig(scenario: .drive, seed: 7, sampleRateHz: 20)).readings(from: 0, to: 8, startDate: isoAnchor)
+        let stillFrames = SensorSimulator(config: SimulationConfig(scenario: .still, seed: 7, sampleRateHz: 20)).readings(from: 0, to: 8, startDate: isoAnchor)
+        let drivePeak = try XCTUnwrap(driveFrames.map { $0.sensor.userAccelerationMagnitudeG }.max())
+        let stillPeak = try XCTUnwrap(stillFrames.map { $0.sensor.userAccelerationMagnitudeG }.max())
+        XCTAssertGreaterThan(drivePeak, stillPeak * 5)
+        // The looping drive path has varying curvature; its sustained mean turn rate is
+        // about 0.16 rad/s (roughly 9 degrees per second).
+        XCTAssertGreaterThan(driveFrames.map { abs($0.sensor.rotationRateZRadS) }.reduce(0, +) / Double(driveFrames.count), 0.1)
+    }
+
+    func testSampleStoreWindowingAndPruning() throws {
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 5, sampleRateHz: 20))
+        let frames = sim.readings(from: 0, to: 10, startDate: isoAnchor)
+        let store = CaptureSampleStore(retentionSeconds: 3)
+        for frame in frames {
+            store.ingest(frame.snapshot)
+        }
+        // Retention keeps only the last 3 seconds (indices 140...200 => 61 samples).
+        XCTAssertEqual(store.sensors.count, 61)
+        XCTAssertEqual(store.headings.count, 61)
+        let clip = store.clip(from: isoAnchor.addingTimeInterval(8.5), to: isoAnchor.addingTimeInterval(9.0))
+        XCTAssertEqual(clip.locations.count, 11)
+        XCTAssertEqual(clip.sensors.count, 11)
+        XCTAssertEqual(clip.orientations.count, 11)
+        XCTAssertEqual(clip.headings.count, 11)
+        XCTAssertTrue(store.clip(from: isoAnchor.addingTimeInterval(1), to: isoAnchor.addingTimeInterval(2)).sensors.isEmpty)
+    }
+
+    func testPostureClassifier() {
+        XCTAssertEqual(PostureClassifier.posture(gravityX: 0.0, gravityY: -0.98, gravityZ: -0.2), .portrait)
+        XCTAssertEqual(PostureClassifier.posture(gravityX: 0.0, gravityY: 0.98, gravityZ: -0.2), .portraitUpsideDown)
+        XCTAssertEqual(PostureClassifier.posture(gravityX: 0.0, gravityY: 0.0, gravityZ: -1.0), .faceUp)
+        XCTAssertEqual(PostureClassifier.posture(gravityX: 0.0, gravityY: 0.0, gravityZ: 1.0), .faceDown)
+        XCTAssertEqual(PostureClassifier.posture(gravityX: 0.9, gravityY: 0.0, gravityZ: 0.1), .landscapeLeft)
+        XCTAssertEqual(PostureClassifier.posture(gravityX: -0.9, gravityY: 0.0, gravityZ: 0.1), .landscapeRight)
+    }
+
+    // MARK: Capture builder
+
+    func testBuilderGatesTogglesAndClampsWindow() throws {
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 99, sampleRateHz: 20))
+        let anchor = isoAnchor
+        // Full 0...6 s data, but the capture window only covers [2, 3] s (21 samples at 20 Hz).
+        var clip = sim.sampleClip(from: 0, to: 6, startDate: anchor)
+        // Add a duplicate timestamp outside the window with a marker note to make sure it is excluded.
+        clip.locations.insert(LocationSample(timestamp: anchor.addingTimeInterval(5.5), latitude: 0, longitude: 0, altitude: 0, horizontalAccuracy: 1, verticalAccuracy: 1, speed: 0, course: 0), at: 0)
+        let options = CaptureOptions(recordLocation: false, recordOrientation: true, recordSensors: false, videoEnabled: false, sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0)
+        let dir = try makeTempDirectory("builder")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zipURL = dir.appendingPathComponent("capture.zip")
+        let draft = makeDraft(options: options, samples: clip, start: anchor.addingTimeInterval(2), end: anchor.addingTimeInterval(3))
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        let manifest = result.manifest
+
+        XCTAssertEqual(manifest.schemaVersion, 1)
+        XCTAssertEqual(manifest.options.videoEnabled, false)
+        XCTAssertEqual(manifest.window.durationSeconds, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(result.record.sampleCounts.locations, 0)
+        XCTAssertEqual(result.record.sampleCounts.sensors, 0)
+        XCTAssertEqual(result.record.sampleCounts.headings, 21)
+        XCTAssertEqual(result.record.sampleCounts.orientations, 21)
+        XCTAssertNil(manifest.summary.location)
+        XCTAssertNil(manifest.summary.sensors)
+        XCTAssertEqual(manifest.summary.orientation?.headingSampleCount, 21)
+        XCTAssertFalse(result.record.hasLocation)
+        XCTAssertFalse(result.record.hasSensors)
+        XCTAssertTrue(result.record.hasOrientation)
+
+        let roles = manifest.files.map { $0.role }
+        XCTAssertEqual(roles, ["media", "thumbnail", "orientation-json", "orientation-csv", "heading-csv"])
+        XCTAssertEqual(manifest.media.sha256, SHA256.hexDigest(draft.mediaData))
+        XCTAssertEqual(manifest.thumbnail?.path, "thumbnail.jpg")
+        XCTAssertEqual(result.record.thumbnailFileName, "\(draft.id.uuidString).jpg")
+        XCTAssertNotNil(manifest.simulation)
+        XCTAssertEqual(manifest.simulation?.scenario, .walk)
+
+        let reader = try ZipArchiveReader(url: zipURL)
+        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "media/photo.jpg", "thumbnail.jpg", "data/orientation.json", "data/orientation.csv", "data/heading.csv"]))
+        let decoded = try DateCoding.decodeJSON(CaptureManifest.self, from: try reader.data(for: "manifest.json"))
+        XCTAssertEqual(decoded, manifest)
+        for file in manifest.files {
+            let member = try reader.data(for: file.path)
+            XCTAssertEqual(SHA256.hexDigest(member), file.sha256)
+            XCTAssertEqual(member.count, file.byteSize)
+        }
+        let orientation = try DateCoding.decodeJSON(OrientationDataDocument.self, from: try reader.data(for: "data/orientation.json"))
+        XCTAssertEqual(orientation.orientationSamples.count, 21)
+        XCTAssertEqual(orientation.headingSamples.count, 21)
+        XCTAssertTrue(orientation.orientationSamples.allSatisfy { $0.timestamp >= anchor.addingTimeInterval(2) && $0.timestamp <= anchor.addingTimeInterval(3) })
+        XCTAssertFalse(String(decoding: try reader.data(for: "README.txt"), as: UTF8.self).isEmpty)
+    }
+
+    func testBuilderStoresVideoAndAllData() throws {
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .drive, seed: 123, sampleRateHz: 20))
+        let anchor = isoAnchor
+        let clip = sim.sampleClip(from: 0, to: 4, startDate: anchor)
+        let options = CaptureOptions(recordLocation: true, recordOrientation: true, recordSensors: true, videoEnabled: true, sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0)
+        let dir = try makeTempDirectory("builder-video")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zipURL = dir.appendingPathComponent("video.zip")
+        let draft = CaptureDraft(
+            title: "Drive video",
+            createdAt: anchor.addingTimeInterval(4),
+            kind: .video,
+            source: .simulated,
+            options: options,
+            window: CaptureWindow(start: anchor, shutter: anchor, end: anchor.addingTimeInterval(4)),
+            mediaFileName: "video.mp4",
+            mediaContentType: "video/mp4",
+            mediaData: Data("INVALID-MP4-PLACEHOLDER".utf8),
+            mediaDurationSeconds: 4.0,
+            thumbnailJPEG: Data([0xFF, 0xD8, 0xFF, 0xD9]),
+            camera: CameraInfo(position: "back", lens: "simulated", zoomFactor: 1, flashMode: "off"),
+            device: .simulatedLab,
+            simulation: sim.simulationInfo,
+            samples: clip
+        )
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        XCTAssertEqual(result.manifest.kind, .video)
+        XCTAssertEqual(result.manifest.options.videoEnabled, true)
+        XCTAssertEqual(result.record.sampleCounts.sensors, 81)
+        XCTAssertEqual(result.manifest.summary.sensors?.sampleCount, 81)
+        XCTAssertEqual(result.manifest.summary.sensors?.effectiveSampleRateHz ?? 0, 20.0, accuracy: 0.01)
+        XCTAssertEqual(result.manifest.summary.location?.sampleCount, 81)
+        XCTAssertEqual(result.manifest.files.map { $0.role }, ["media", "thumbnail", "location-json", "location-csv", "location-geojson", "orientation-json", "orientation-csv", "heading-csv", "sensors-json", "sensors-csv", "sensors-summary"])
+        let reader = try ZipArchiveReader(url: zipURL)
+        XCTAssertEqual(reader.entry(for: "media/video.mp4")?.method, 0)
+        XCTAssertEqual(reader.entry(for: "data/sensors.csv")?.method, 8)
+        let csv = String(decoding: try reader.data(for: "data/sensors.csv"), as: UTF8.self)
+        XCTAssertEqual(csv.split(separator: "\n").count, 82)
+        XCTAssertTrue(csv.hasPrefix("timestamp_iso,timestamp_unix,elapsed_s,"))
+        let geo = try JSONSerialization.jsonObject(with: try reader.data(for: "data/location.geojson")) as? [String: Any]
+        XCTAssertEqual(geo?["type"] as? String, "FeatureCollection")
+        XCTAssertEqual((geo?["features"] as? [[String: Any]])?.count, 82) // 1 track + 81 points
+    }
+
+    func testBuilderAllTogglesOffAndValidation() throws {
+        let dir = try makeTempDirectory("minimal")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zipURL = dir.appendingPathComponent("minimal.zip")
+        let options = CaptureOptions(recordLocation: false, recordOrientation: false, recordSensors: false, videoEnabled: false, preRollSeconds: 0, postRollSeconds: 0)
+        let draft = makeDraft(options: options, samples: CaptureSampleClip(), media: Data("photo".utf8), thumbnail: nil, start: isoAnchor, end: isoAnchor)
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        XCTAssertEqual(result.manifest.files.map { $0.role }, ["media"])
+        let reader = try ZipArchiveReader(url: zipURL)
+        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "media/photo.jpg"]))
+        XCTAssertNil(result.record.thumbnailFileName)
+        XCTAssertNil(result.manifest.summary.location)
+        XCTAssertNil(result.manifest.summary.orientation)
+        XCTAssertNil(result.manifest.summary.sensors)
+
+        var empty = draft
+        empty.mediaData = Data()
+        XCTAssertThrowsError(try CaptureBuilder.build(draft: empty, zipURL: dir.appendingPathComponent("empty.zip")))
+        var badName = draft
+        badName.mediaFileName = "../escape.jpg"
+        XCTAssertThrowsError(try CaptureBuilder.build(draft: badName, zipURL: dir.appendingPathComponent("bad.zip")))
+    }
+
+    // MARK: Library
+
+    func testLibraryLifecycleAndExportAll() throws {
+        let root = try makeTempDirectory("library")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = try CaptureLibrary(rootURL: root)
+        XCTAssertTrue(library.records.isEmpty)
+        XCTAssertThrowsError(try library.exportAll())
+
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 11, sampleRateHz: 20))
+        let clip = sim.sampleClip(from: 0, to: 2, startDate: isoAnchor)
+
+        let photoDraft = makeDraft(options: .default, samples: clip)
+        let photo = try library.save(draft: photoDraft)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.zipURL(for: photo).path))
+        XCTAssertNotNil(library.thumbnailURL(for: photo))
+        XCTAssertEqual(photo.title, "Unit test photo")
+
+        let videoDraft = CaptureDraft(
+            id: UUID(), title: "Unit test video, with comma", createdAt: isoAnchor.addingTimeInterval(10),
+            kind: .video, source: .device,
+            options: CaptureOptions(recordLocation: true, recordOrientation: false, recordSensors: false, videoEnabled: true, preRollSeconds: 0, postRollSeconds: 0),
+            window: CaptureWindow(start: isoAnchor, shutter: isoAnchor, end: isoAnchor.addingTimeInterval(2)),
+            mediaFileName: "video.mp4", mediaContentType: "video/mp4", mediaData: Data("video-bytes".utf8),
+            mediaDurationSeconds: 2.0, thumbnailJPEG: nil, camera: nil, device: .simulatedLab, simulation: nil, samples: clip
+        )
+        let video = try library.save(draft: videoDraft)
+        XCTAssertEqual(library.records.map { $0.id }, [video.id, photo.id], "newest first")
+        XCTAssertEqual(video.sampleCounts.locations, 41)
+        XCTAssertEqual(video.sampleCounts.sensors, 0)
+        XCTAssertEqual(video.sampleCounts.headings, 0)
+        XCTAssertEqual(library.totalZipBytes, photo.zipByteSize + video.zipByteSize)
+
+        XCTAssertEqual(try library.rename(id: photo.id, title: "  Renamed photo  ").title, "Renamed photo")
+        XCTAssertThrowsError(try library.rename(id: photo.id, title: "   "))
+        XCTAssertThrowsError(try library.rename(id: UUID(), title: "Missing"))
+        let photosDate = Date(timeIntervalSince1970: 1_800_000_000)
+        try library.markExportedToPhotos(id: video.id, date: photosDate)
+        XCTAssertEqual(library.record(withID: video.id)?.exportedToPhotosAt, photosDate)
+
+        let reopened = try CaptureLibrary(rootURL: root)
+        XCTAssertEqual(reopened.records.count, 2)
+        XCTAssertEqual(reopened.record(withID: photo.id)?.title, "Renamed photo")
+        XCTAssertEqual(reopened.record(withID: video.id)?.exportedToPhotosAt, photosDate)
+
+        let exportDate = Date(timeIntervalSince1970: 1_800_000_100)
+        let export = try reopened.exportAll(date: exportDate)
+        XCTAssertEqual(export.captureCount, 2)
+        XCTAssertTrue(export.omittedCaptureIDs.isEmpty)
+        XCTAssertTrue(export.url.lastPathComponent.hasPrefix("FieldCam-Export-"))
+        XCTAssertTrue(export.url.lastPathComponent.hasSuffix(".zip"))
+        let exportData = try Data(contentsOf: export.url)
+        XCTAssertEqual(export.archiveBytes, exportData.count)
+
+        let reader = try ZipArchiveReader(data: exportData)
+        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "export_manifest.json", "catalog.csv", "captures/\(photo.zipFileName)", "captures/\(video.zipFileName)"]))
+        let manifest = try DateCoding.decodeJSON(ExportManifest.self, from: try reader.data(for: "export_manifest.json"))
+        XCTAssertEqual(manifest.exportedAt, exportDate)
+        XCTAssertEqual(manifest.captureCount, 2)
+        XCTAssertEqual(manifest.totalCaptureZipBytes, photo.zipByteSize + video.zipByteSize)
+        XCTAssertEqual(Set(manifest.captures.map { $0.id }), Set([photo.id, video.id]))
+        let catalog = String(decoding: try reader.data(for: "catalog.csv"), as: UTF8.self)
+        XCTAssertTrue(catalog.contains("\"Unit test video, with comma\""))
+        XCTAssertTrue(catalog.contains("Renamed photo"))
+        XCTAssertEqual(catalog.split(separator: "\n").count, 3)
+
+        for record in [photo, video] {
+            let embedded = try reader.data(for: "captures/\(record.zipFileName)")
+            let original = try Data(contentsOf: reopened.zipURL(for: record))
+            XCTAssertEqual(embedded, original)
+            XCTAssertEqual(reopened.record(withID: record.id)?.lastExportedAt, exportDate)
+        }
+
+        // The exported archive can be extracted and each embedded capture opened and verified.
+        let extraction = try makeTempDirectory("export-extract")
+        defer { try? FileManager.default.removeItem(at: extraction) }
+        _ = try reader.extractAll(to: extraction)
+        let embeddedPhoto = try ZipArchiveReader(url: extraction.appendingPathComponent("captures/\(photo.zipFileName)"))
+        let manifestPhoto = try DateCoding.decodeJSON(CaptureManifest.self, from: try embeddedPhoto.data(for: "manifest.json"))
+        XCTAssertEqual(manifestPhoto.id, photo.id)
+        XCTAssertEqual(manifestPhoto.files.count, 11)
+
+        // Deleting removes files and index entries.
+        try reopened.delete(id: photo.id)
+        XCTAssertNil(reopened.record(withID: photo.id))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: reopened.zipURL(for: photo).path))
+        XCTAssertEqual(try CaptureLibrary(rootURL: root).records.map { $0.id }, [video.id])
+    }
+
+    func testLibraryRecoversFromCorruptIndex() throws {
+        let root = try makeTempDirectory("corrupt-index")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("not json".utf8).write(to: root.appendingPathComponent("library.json"))
+        let library = try CaptureLibrary(rootURL: root)
+        XCTAssertTrue(library.records.isEmpty)
+        let backups = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix("library.corrupt-") }
+        XCTAssertEqual(backups.count, 1)
+    }
+
+    func testTitleAndFileComponentFormatting() {
+        let date = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(CaptureNaming.timestampFileComponent(date: date, timeZone: TimeZone(secondsFromGMT: 0)!), "19700101-000000")
+        XCTAssertEqual(DateCoding.iso8601String(from: date), "1970-01-01T00:00:00.000Z")
+        XCTAssertEqual(CaptureSummaryBuilder.normalizeHeading(-10), 350)
+        XCTAssertEqual(CaptureSummaryBuilder.shortestDelta(from: 350, to: 10), 20)
+    }
+}

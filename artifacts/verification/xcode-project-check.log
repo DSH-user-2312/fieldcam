@@ -1,0 +1,27 @@
+PASS one native target - 1 target(s)
+PASS target is an app - com.apple.product-type.application
+PASS target name FieldCam - FieldCam
+PASS 40 source build files - 40
+PASS source build files are unique - 40
+PASS source names match files on disk - app=28 core=12
+PASS 28 app Swift files - 28
+PASS 12 core Swift files - 12
+PASS resources are Assets.xcassets + PrivacyInfo.xcprivacy - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS Info.plist is not copied as a resource - ['Assets.xcassets', 'PrivacyInfo.xcprivacy']
+PASS build phases count is 3 - 3
+PASS pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0; - 4
+PASS pbxproj contains SWIFT_VERSION = 5.0; - 4
+PASS pbxproj contains TARGETED_DEVICE_FAMILY = 1; - 4
+PASS pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app; - 2
+PASS pbxproj contains INFOPLIST_FILE = FieldCam/Resources/Info.plist; - 2
+PASS pbxproj contains GENERATE_INFOPLIST_FILE = NO; - 2
+PASS pbxproj contains CODE_SIGN_STYLE = Automatic; - 2
+PASS pbxproj contains DEVELOPMENT_TEAM = ""; - 2
+PASS shared scheme exists 
+PASS scheme builds/launches FieldCam 
+PASS Info.plist parseable and usage strings present - ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription']
+PASS Info.plist enables Files visibility 
+PASS Info.plist portrait iPhone only - ['UIInterfaceOrientationPortrait']
+PASS privacy manifest not tracking 
+PASS privacy reasons present - {'NSPrivacyAccessedAPICategoryUserDefaults': ['CA92.1'], 'NSPrivacyAccessedAPICategoryFileTimestamp': ['C617.1'], 'NSPrivacyAccessedAPICategoryDiskSpace': ['85F4.1']}
+26/26 project-structure checks passed. JSON: artifacts\verification\xcode-project-check.json

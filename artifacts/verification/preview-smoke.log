@@ -1,0 +1,9 @@
+PASS camera toggles and controls
+PASS photo shutter saves a preview capture
+PASS video record start/stop adds a video capture
+PASS library renders every record and filters/search work
+PASS library select mode
+PASS detail tabs and raw file modal
+PASS settings and simulation lab render
+PASS export-all toast
+ERRORS none

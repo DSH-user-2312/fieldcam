@@ -1,0 +1,5 @@
+Swift syntax parse (not type checking) - 40 files (28 app + 12 core)
+Tool: swiftc from Swift 6.4.4 Windows toolchain
+Command: swiftc -parse <40 files>
+Exit code: 0
+

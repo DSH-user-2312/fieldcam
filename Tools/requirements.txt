@@ -1,0 +1,5 @@
+# Python dependencies for the optional generator/checker tools.
+# The validator, sample-pack export and Xcode project generator use the standard library only.
+Pillow==13.0.0
+numpy==2.5.2
+pbxproj==4.3.3

@@ -1,0 +1,16 @@
+# Swift Package Manager build products
+.build/
+.swiftpm/
+
+# Xcode per-user state and build output
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+
+# Local working notes, logs, downloaded tooling and browser profiles
+.tools/
+node_modules/
+
+# macOS metadata
+.DS_Store

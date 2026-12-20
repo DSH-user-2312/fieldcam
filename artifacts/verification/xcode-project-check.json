@@ -1,0 +1,167 @@
+{
+  "object": "xcode-project-structure",
+  "sourceBuildFiles": 40,
+  "appSwiftFiles": 28,
+  "coreSwiftFiles": 12,
+  "resourceBuildFiles": [
+    "Assets.xcassets",
+    "PrivacyInfo.xcprivacy"
+  ],
+  "checks": [
+    {
+      "name": "one native target",
+      "passed": true,
+      "detail": "1 target(s)"
+    },
+    {
+      "name": "target is an app",
+      "passed": true,
+      "detail": "com.apple.product-type.application"
+    },
+    {
+      "name": "target name FieldCam",
+      "passed": true,
+      "detail": "FieldCam"
+    },
+    {
+      "name": "40 source build files",
+      "passed": true,
+      "detail": 40
+    },
+    {
+      "name": "source build files are unique",
+      "passed": true,
+      "detail": 40
+    },
+    {
+      "name": "source names match files on disk",
+      "passed": true,
+      "detail": "app=28 core=12"
+    },
+    {
+      "name": "28 app Swift files",
+      "passed": true,
+      "detail": 28
+    },
+    {
+      "name": "12 core Swift files",
+      "passed": true,
+      "detail": 12
+    },
+    {
+      "name": "resources are Assets.xcassets + PrivacyInfo.xcprivacy",
+      "passed": true,
+      "detail": [
+        "Assets.xcassets",
+        "PrivacyInfo.xcprivacy"
+      ]
+    },
+    {
+      "name": "Info.plist is not copied as a resource",
+      "passed": true,
+      "detail": [
+        "Assets.xcassets",
+        "PrivacyInfo.xcprivacy"
+      ]
+    },
+    {
+      "name": "build phases count is 3",
+      "passed": true,
+      "detail": 3
+    },
+    {
+      "name": "pbxproj contains IPHONEOS_DEPLOYMENT_TARGET = 17.0;",
+      "passed": true,
+      "detail": 4
+    },
+    {
+      "name": "pbxproj contains SWIFT_VERSION = 5.0;",
+      "passed": true,
+      "detail": 4
+    },
+    {
+      "name": "pbxproj contains TARGETED_DEVICE_FAMILY = 1;",
+      "passed": true,
+      "detail": 4
+    },
+    {
+      "name": "pbxproj contains PRODUCT_BUNDLE_IDENTIFIER = com.fieldcam.app;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains INFOPLIST_FILE = FieldCam/Resources/Info.plist;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains GENERATE_INFOPLIST_FILE = NO;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains CODE_SIGN_STYLE = Automatic;",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "pbxproj contains DEVELOPMENT_TEAM = \"\";",
+      "passed": true,
+      "detail": 2
+    },
+    {
+      "name": "shared scheme exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scheme builds/launches FieldCam",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Info.plist parseable and usage strings present",
+      "passed": true,
+      "detail": [
+        "NSCameraUsageDescription",
+        "NSLocationWhenInUseUsageDescription",
+        "NSMicrophoneUsageDescription",
+        "NSMotionUsageDescription",
+        "NSPhotoLibraryAddUsageDescription"
+      ]
+    },
+    {
+      "name": "Info.plist enables Files visibility",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Info.plist portrait iPhone only",
+      "passed": true,
+      "detail": [
+        "UIInterfaceOrientationPortrait"
+      ]
+    },
+    {
+      "name": "privacy manifest not tracking",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "privacy reasons present",
+      "passed": true,
+      "detail": {
+        "NSPrivacyAccessedAPICategoryUserDefaults": [
+          "CA92.1"
+        ],
+        "NSPrivacyAccessedAPICategoryFileTimestamp": [
+          "C617.1"
+        ],
+        "NSPrivacyAccessedAPICategoryDiskSpace": [
+          "85F4.1"
+        ]
+      }
+    }
+  ],
+  "passed": true
+}
