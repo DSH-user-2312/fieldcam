@@ -315,11 +315,11 @@ Copyright (c) 2026 Minh123lc.
 
 - **Source code** (Swift, Python and shell sources, Xcode project files and build configuration)
   is dual-licensed under your choice of the **MIT License**
-  ([LICENSES/MIT.txt](LICENSES/MIT.txt)) or the **GNU General Public License v3.0**
-  (`GPL-3.0-only`, [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt)).
+  ([LICENSE-MIT](LICENSE-MIT)) or the **GNU General Public License v3.0**
+  (`GPL-3.0-only`, [LICENSE-GPL-3.0](LICENSE-GPL-3.0)).
 - **Documentation, screenshots, demo media, sample captures and other non-code content** are
   licensed under the **Creative Commons Attribution 4.0 International License**
-  ([LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt)).
+  ([LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0)).
 
 Third-party material, if any, remains under its own terms. Keep the copyright and license notices
 when redistributing; for CC BY 4.0 material, credit "FieldCam by Minh123lc" and link to the license.
