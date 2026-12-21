@@ -1,6 +1,6 @@
 Generated FieldCam.xcodeproj
-  Production app Swift sources: 39 (21 shared app + 7 real device + 11 core)
-  Virtual device Swift sources: 42 (21 shared app + 9 virtual device + 12 core)
+  Production app Swift sources: 41 (21 shared app + 7 real device + 13 core)
+  Virtual device Swift sources: 44 (21 shared app + 9 virtual device + 14 core)
   UI test Swift sources: 1 (FieldCamVirtualDeviceUITests.swift)
   Resources: FieldCam/Resources/Assets.xcassets
   Privacy manifest: FieldCam/Resources/PrivacyInfo.xcprivacy

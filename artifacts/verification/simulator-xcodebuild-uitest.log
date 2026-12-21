@@ -7,143 +7,143 @@ Writing result bundle at path:
 --- xcodebuild: WARNING: Using the first of multiple matching destinations:
 { platform:iOS Simulator, arch:arm64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
 { platform:iOS Simulator, arch:x86_64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
-2026-12-21 08:40:50.406571+0000 FieldCamUITests-Runner[17992:54088] [Default] Running tests...
-2026-12-21 08:40:50.420757+0000 FieldCamUITests-Runner[17992:54301] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
-2026-12-21 08:40:50.467406+0000 FieldCamUITests-Runner[17992:54296] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-21 09:55:42.623893+0000 FieldCamUITests-Runner[9296:33773] [Default] Running tests...
+2026-12-21 09:55:42.637398+0000 FieldCamUITests-Runner[9296:34354] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-21 09:55:42.678400+0000 FieldCamUITests-Runner[9296:34350] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
     t =      nans Interface orientation changed to Portrait
-Test Suite 'All tests' started at 2026-12-21 08:40:53.875.
-Test Suite 'FieldCamUITests.xctest' started at 2026-12-21 08:40:53.875.
-Test Suite 'FieldCamVirtualDeviceUITests' started at 2026-12-21 08:40:53.876.
+Test Suite 'All tests' started at 2026-12-21 09:55:45.582.
+Test Suite 'FieldCamUITests.xctest' started at 2026-12-21 09:55:45.582.
+Test Suite 'FieldCamVirtualDeviceUITests' started at 2026-12-21 09:55:45.582.
 Test Case '-[FieldCamUITests.FieldCamVirtualDeviceUITests testVirtualDeviceCaptureFlow]' started.
-    t =     0.00s Start Test at 2026-12-21 08:40:53.877
-    t =     0.35s Set Up
-    t =     0.36s     Open com.fieldcam.app.virtual
-    t =     0.36s         Launch com.fieldcam.app.virtual
-    t =     1.04s             Setting up automation session
-    t =     1.94s             Wait for com.fieldcam.app.virtual to idle
-    t =     3.32s Checking existence of `"camera.modeLine" StaticText`
-    t =     3.39s Find the "camera.modeLine" StaticText
-    t =     3.42s Checking existence of `"hud.streamBadge" StaticText`
-    t =     3.46s Find the "hud.streamBadge" StaticText
-    t =     3.49s Checking existence of `"hud.location" StaticText`
-    t =     3.53s Checking existence of `"hud.heading" StaticText`
-    t =     3.55s Checking existence of `"hud.motion" StaticText`
-    t =     3.58s Find the "hud.location" StaticText
-    t =     3.62s Find the "hud.heading" StaticText
-    t =     3.65s Find the "hud.motion" StaticText
-    t =     3.71s Find the "hud.location" StaticText
-    t =     5.75s Find the "hud.location" StaticText
-    t =     5.96s Added attachment named '01-camera-simulated-feed'
-    t =     5.96s Checking existence of `"camera.shutter" Button`
-    t =     6.00s Tap "camera.shutter" Button
-    t =     6.00s     Wait for com.fieldcam.app.virtual to idle
-    t =     6.01s     Find the "camera.shutter" Button
-    t =     6.04s     Check for interrupting elements affecting "camera.shutter" Button
-    t =     6.11s     Synthesize event
-    t =     6.62s     Wait for com.fieldcam.app.virtual to idle
-    t =     6.65s Waiting 60.0s for StaticText (First Match) to exist
-    t =     7.70s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
-    t =     7.70s         Checking existence of `StaticText (First Match)`
-    t =     7.86s Added attachment named '02-photo-saved'
-    t =     7.86s Checking existence of `"camera.openLibrary" Button`
-    t =     7.90s Tap "camera.openLibrary" Button
-    t =     7.90s     Wait for com.fieldcam.app.virtual to idle
-    t =     7.92s     Find the "camera.openLibrary" Button
-    t =     7.96s     Check for interrupting elements affecting "camera.openLibrary" Button
-    t =     8.01s     Synthesize event
-    t =     8.31s     Wait for com.fieldcam.app.virtual to idle
-    t =     8.44s Waiting 30.0s for "CAPTURE ARCHIVE" StaticText to exist
-    t =     9.45s     Checking `Expect predicate `existsNoRetry == 1` for object "CAPTURE ARCHIVE" StaticText`
-    t =     9.45s         Checking existence of `"CAPTURE ARCHIVE" StaticText`
-    t =     9.52s Waiting 20.0s for "1 capture" StaticText to exist
-    t =    10.57s     Checking `Expect predicate `existsNoRetry == 1` for object "1 capture" StaticText`
-    t =    10.57s         Checking existence of `"1 capture" StaticText`
-    t =    10.72s Added attachment named '03-library'
-    t =    10.72s Checking existence of `"library.captureCard" Button`
-    t =    10.75s Find the "library.captureCard" Button
-    t =    10.80s Find the "library.captureCard" Button
-    t =    10.86s Find the "library.captureCard" Button
-    t =    10.90s Find the "library.captureCard" Button
-    t =    10.95s Tap "library.captureCard" Button
-    t =    10.95s     Wait for com.fieldcam.app.virtual to idle
-    t =    10.95s     Find the "library.captureCard" Button
-    t =    10.98s     Check for interrupting elements affecting "library.captureCard" Button
-    t =    11.01s     Synthesize event
-    t =    11.30s     Wait for com.fieldcam.app.virtual to idle
-    t =    11.77s Waiting 30.0s for "Capture" NavigationBar to exist
-    t =    12.79s     Checking `Expect predicate `existsNoRetry == 1` for object "Capture" NavigationBar`
-    t =    12.79s         Checking existence of `"Capture" NavigationBar`
-    t =    12.94s Waiting 20.0s for "SIMULATED" StaticText to exist
-    t =    13.99s     Checking `Expect predicate `existsNoRetry == 1` for object "SIMULATED" StaticText`
-    t =    14.00s         Checking existence of `"SIMULATED" StaticText`
-    t =    14.19s Added attachment named '04-capture-overview'
-    t =    14.19s Tap Button (Element at index 0)
-    t =    14.19s     Wait for com.fieldcam.app.virtual to idle
-    t =    14.20s     Find the Button (Element at index 0)
-    t =    14.29s     Check for interrupting elements affecting "Library" Button
-    t =    14.37s     Synthesize event
-    t =    14.67s     Wait for com.fieldcam.app.virtual to idle
-    t =    15.03s Waiting 20.0s for "CAPTURE ARCHIVE" StaticText to exist
-    t =    16.08s     Checking `Expect predicate `existsNoRetry == 1` for object "CAPTURE ARCHIVE" StaticText`
-    t =    16.09s         Checking existence of `"CAPTURE ARCHIVE" StaticText`
-    t =    16.12s Waiting 20.0s for "Settings" Button to exist
-    t =    17.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Settings" Button`
-    t =    17.19s         Checking existence of `"Settings" Button`
-    t =    17.22s Tap "Settings" Button
-    t =    17.22s     Wait for com.fieldcam.app.virtual to idle
-    t =    17.22s     Find the "Settings" Button
-    t =    17.25s     Check for interrupting elements affecting "gearshape.fill" Button
-    t =    17.28s     Synthesize event
-    t =    17.58s     Wait for com.fieldcam.app.virtual to idle
-    t =    18.20s Waiting 20.0s for "Settings" NavigationBar to exist
-    t =    19.24s     Checking `Expect predicate `existsNoRetry == 1` for object "Settings" NavigationBar`
-    t =    19.24s         Checking existence of `"Settings" NavigationBar`
-    t =    19.31s Checking existence of `"settings.openSimulationLab" Button`
-    t =    19.37s Checking existence of `"Simulation Lab" StaticText`
-    t =    19.55s Added attachment named '05-settings'
-    t =    19.55s Find the StaticText (First Match)
-    t =    19.68s Swipe up Target Application 'com.fieldcam.app.virtual'
-    t =    19.68s     Wait for com.fieldcam.app.virtual to idle
-    t =    19.68s     Find the Target Application 'com.fieldcam.app.virtual'
-    t =    19.72s     Check for interrupting elements affecting "FieldCam Virtual" Application
-    t =    19.76s     Synthesize event
-    t =    20.19s     Wait for com.fieldcam.app.virtual to idle
-    t =    22.29s Find the "settings.deviceModel" StaticText
-    t =    22.41s Swipe up Target Application 'com.fieldcam.app.virtual'
-    t =    22.41s     Wait for com.fieldcam.app.virtual to idle
-    t =    22.42s     Find the Target Application 'com.fieldcam.app.virtual'
-    t =    22.46s     Check for interrupting elements affecting "FieldCam Virtual" Application
-    t =    22.50s     Synthesize event
-    t =    22.92s     Wait for com.fieldcam.app.virtual to idle
-    t =    25.04s Find the "settings.deviceModel" StaticText
-    t =    25.17s Swipe up Target Application 'com.fieldcam.app.virtual'
-    t =    25.17s     Wait for com.fieldcam.app.virtual to idle
-    t =    25.17s     Find the Target Application 'com.fieldcam.app.virtual'
-    t =    25.21s     Check for interrupting elements affecting "FieldCam Virtual" Application
-    t =    25.25s     Synthesize event
-    t =    25.67s     Wait for com.fieldcam.app.virtual to idle
-    t =    26.35s Find the "settings.deviceModel" StaticText
-    t =    26.49s Find the "settings.deviceModel" StaticText
-    t =    26.66s Find the "settings.deviceModel" StaticText
-    t =    26.81s Find the "settings.deviceModel" StaticText
-    t =    26.97s Find the "settings.deviceModel" StaticText
-    t =    27.12s Waiting 20.0s for "settings.deviceModel" StaticText to exist
-    t =    28.15s     Checking `Expect predicate `existsNoRetry == 1` for object "settings.deviceModel" StaticText`
-    t =    28.15s         Checking existence of `"settings.deviceModel" StaticText`
-    t =    28.27s Find the "settings.deviceModel" StaticText
-    t =    28.55s Added attachment named '06-virtual-device-about'
-    t =    28.56s Tear Down
-    t =    28.56s     Terminate com.fieldcam.app.virtual:18022
-Test Case '-[FieldCamUITests.FieldCamVirtualDeviceUITests testVirtualDeviceCaptureFlow]' passed (29.608 seconds).
-Test Suite 'FieldCamVirtualDeviceUITests' passed at 2026-12-21 08:41:23.484.
-	 Executed 1 test, with 0 failures (0 unexpected) in 29.608 (29.608) seconds
-Test Suite 'FieldCamUITests.xctest' passed at 2026-12-21 08:41:23.485.
-	 Executed 1 test, with 0 failures (0 unexpected) in 29.608 (29.609) seconds
-Test Suite 'All tests' passed at 2026-12-21 08:41:23.485.
-	 Executed 1 test, with 0 failures (0 unexpected) in 29.608 (29.610) seconds
-2026-12-21 08:41:23.910 xcodebuild[17535:52981] [MT] IDETestOperationsObserverDebug: 37.746 elapsed -- Testing started completed.
-2026-12-21 08:41:23.910 xcodebuild[17535:52981] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-12-21 08:41:23.910 xcodebuild[17535:52981] [MT] IDETestOperationsObserverDebug: 37.746 sec, +37.746 sec -- end
+    t =     0.00s Start Test at 2026-12-21 09:55:45.583
+    t =     0.25s Set Up
+    t =     0.26s     Open com.fieldcam.app.virtual
+    t =     0.26s         Launch com.fieldcam.app.virtual
+    t =     1.41s             Setting up automation session
+    t =     2.00s             Wait for com.fieldcam.app.virtual to idle
+    t =     3.27s Checking existence of `"camera.modeLine" StaticText`
+    t =     3.33s Find the "camera.modeLine" StaticText
+    t =     3.35s Checking existence of `"hud.streamBadge" StaticText`
+    t =     3.37s Find the "hud.streamBadge" StaticText
+    t =     3.39s Checking existence of `"hud.location" StaticText`
+    t =     3.41s Checking existence of `"hud.heading" StaticText`
+    t =     3.45s Checking existence of `"hud.motion" StaticText`
+    t =     3.47s Find the "hud.location" StaticText
+    t =     3.49s Find the "hud.heading" StaticText
+    t =     3.53s Find the "hud.motion" StaticText
+    t =     3.57s Find the "hud.location" StaticText
+    t =     5.59s Find the "hud.location" StaticText
+    t =     5.76s Added attachment named '01-camera-simulated-feed'
+    t =     5.76s Checking existence of `"camera.shutter" Button`
+    t =     5.78s Tap "camera.shutter" Button
+    t =     5.78s     Wait for com.fieldcam.app.virtual to idle
+    t =     5.78s     Find the "camera.shutter" Button
+    t =     5.82s     Check for interrupting elements affecting "camera.shutter" Button
+    t =     5.87s     Synthesize event
+    t =     6.28s     Wait for com.fieldcam.app.virtual to idle
+    t =     6.28s Waiting 60.0s for StaticText (First Match) to exist
+    t =     7.33s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     7.33s         Checking existence of `StaticText (First Match)`
+    t =     7.47s Added attachment named '02-photo-saved'
+    t =     7.47s Checking existence of `"camera.openLibrary" Button`
+    t =     7.49s Tap "camera.openLibrary" Button
+    t =     7.49s     Wait for com.fieldcam.app.virtual to idle
+    t =     7.49s     Find the "camera.openLibrary" Button
+    t =     7.53s     Check for interrupting elements affecting "camera.openLibrary" Button
+    t =     7.57s     Synthesize event
+    t =     7.87s     Wait for com.fieldcam.app.virtual to idle
+    t =     7.91s Waiting 30.0s for "CAPTURE ARCHIVE" StaticText to exist
+    t =     8.93s     Checking `Expect predicate `existsNoRetry == 1` for object "CAPTURE ARCHIVE" StaticText`
+    t =     8.93s         Checking existence of `"CAPTURE ARCHIVE" StaticText`
+    t =     8.98s Waiting 20.0s for "1 capture" StaticText to exist
+    t =    10.02s     Checking `Expect predicate `existsNoRetry == 1` for object "1 capture" StaticText`
+    t =    10.02s         Checking existence of `"1 capture" StaticText`
+    t =    10.15s Added attachment named '03-library'
+    t =    10.15s Checking existence of `"library.captureCard" Button`
+    t =    10.18s Find the "library.captureCard" Button
+    t =    10.23s Find the "library.captureCard" Button
+    t =    10.29s Find the "library.captureCard" Button
+    t =    10.33s Find the "library.captureCard" Button
+    t =    10.37s Tap "library.captureCard" Button
+    t =    10.37s     Wait for com.fieldcam.app.virtual to idle
+    t =    10.38s     Find the "library.captureCard" Button
+    t =    10.41s     Check for interrupting elements affecting "library.captureCard" Button
+    t =    10.44s     Synthesize event
+    t =    10.74s     Wait for com.fieldcam.app.virtual to idle
+    t =    11.20s Waiting 30.0s for "Capture" NavigationBar to exist
+    t =    12.22s     Checking `Expect predicate `existsNoRetry == 1` for object "Capture" NavigationBar`
+    t =    12.22s         Checking existence of `"Capture" NavigationBar`
+    t =    12.33s Waiting 20.0s for "SIMULATED" StaticText to exist
+    t =    13.38s     Checking `Expect predicate `existsNoRetry == 1` for object "SIMULATED" StaticText`
+    t =    13.38s         Checking existence of `"SIMULATED" StaticText`
+    t =    13.57s Added attachment named '04-capture-overview'
+    t =    13.57s Tap Button (Element at index 0)
+    t =    13.57s     Wait for com.fieldcam.app.virtual to idle
+    t =    13.57s     Find the Button (Element at index 0)
+    t =    13.67s     Check for interrupting elements affecting "Library" Button
+    t =    13.74s     Synthesize event
+    t =    14.04s     Wait for com.fieldcam.app.virtual to idle
+    t =    14.40s Waiting 20.0s for "CAPTURE ARCHIVE" StaticText to exist
+    t =    15.43s     Checking `Expect predicate `existsNoRetry == 1` for object "CAPTURE ARCHIVE" StaticText`
+    t =    15.43s         Checking existence of `"CAPTURE ARCHIVE" StaticText`
+    t =    15.46s Waiting 20.0s for "Settings" Button to exist
+    t =    16.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Settings" Button`
+    t =    16.50s         Checking existence of `"Settings" Button`
+    t =    16.53s Tap "Settings" Button
+    t =    16.53s     Wait for com.fieldcam.app.virtual to idle
+    t =    16.53s     Find the "Settings" Button
+    t =    16.56s     Check for interrupting elements affecting "gearshape.fill" Button
+    t =    16.59s     Synthesize event
+    t =    16.88s     Wait for com.fieldcam.app.virtual to idle
+    t =    17.49s Waiting 20.0s for "Settings" NavigationBar to exist
+    t =    18.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Settings" NavigationBar`
+    t =    18.54s         Checking existence of `"Settings" NavigationBar`
+    t =    18.61s Checking existence of `"settings.openSimulationLab" Button`
+    t =    18.66s Checking existence of `"Simulation Lab" StaticText`
+    t =    18.84s Added attachment named '05-settings'
+    t =    18.84s Find the StaticText (First Match)
+    t =    18.96s Swipe up Target Application 'com.fieldcam.app.virtual'
+    t =    18.96s     Wait for com.fieldcam.app.virtual to idle
+    t =    18.96s     Find the Target Application 'com.fieldcam.app.virtual'
+    t =    19.00s     Check for interrupting elements affecting "FieldCam Virtual" Application
+    t =    19.04s     Synthesize event
+    t =    19.46s     Wait for com.fieldcam.app.virtual to idle
+    t =    21.58s Find the "settings.deviceModel" StaticText
+    t =    21.67s Swipe up Target Application 'com.fieldcam.app.virtual'
+    t =    21.68s     Wait for com.fieldcam.app.virtual to idle
+    t =    21.68s     Find the Target Application 'com.fieldcam.app.virtual'
+    t =    21.72s     Check for interrupting elements affecting "FieldCam Virtual" Application
+    t =    21.76s     Synthesize event
+    t =    22.18s     Wait for com.fieldcam.app.virtual to idle
+    t =    24.33s Find the "settings.deviceModel" StaticText
+    t =    24.44s Swipe up Target Application 'com.fieldcam.app.virtual'
+    t =    24.44s     Wait for com.fieldcam.app.virtual to idle
+    t =    24.45s     Find the Target Application 'com.fieldcam.app.virtual'
+    t =    24.48s     Check for interrupting elements affecting "FieldCam Virtual" Application
+    t =    24.53s     Synthesize event
+    t =    24.95s     Wait for com.fieldcam.app.virtual to idle
+    t =    25.60s Find the "settings.deviceModel" StaticText
+    t =    25.74s Find the "settings.deviceModel" StaticText
+    t =    25.88s Find the "settings.deviceModel" StaticText
+    t =    26.01s Find the "settings.deviceModel" StaticText
+    t =    26.16s Find the "settings.deviceModel" StaticText
+    t =    26.29s Waiting 20.0s for "settings.deviceModel" StaticText to exist
+    t =    27.33s     Checking `Expect predicate `existsNoRetry == 1` for object "settings.deviceModel" StaticText`
+    t =    27.33s         Checking existence of `"settings.deviceModel" StaticText`
+    t =    27.42s Find the "settings.deviceModel" StaticText
+    t =    27.69s Added attachment named '06-virtual-device-about'
+    t =    27.69s Tear Down
+    t =    27.69s     Terminate com.fieldcam.app.virtual:9902
+Test Case '-[FieldCamUITests.FieldCamVirtualDeviceUITests testVirtualDeviceCaptureFlow]' passed (28.835 seconds).
+Test Suite 'FieldCamVirtualDeviceUITests' passed at 2026-12-21 09:56:14.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 28.835 (28.836) seconds
+Test Suite 'FieldCamUITests.xctest' passed at 2026-12-21 09:56:14.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 28.835 (28.836) seconds
+Test Suite 'All tests' passed at 2026-12-21 09:56:14.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 28.835 (28.837) seconds
+2026-12-21 09:56:14.912 xcodebuild[9274:33507] [MT] IDETestOperationsObserverDebug: 36.334 elapsed -- Testing started completed.
+2026-12-21 09:56:14.913 xcodebuild[9274:33507] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-21 09:56:14.913 xcodebuild[9274:33507] [MT] IDETestOperationsObserverDebug: 36.334 sec, +36.334 sec -- end
 
 Test session results, code coverage, and logs:
 	/Users/runner/work/fieldcam/fieldcam/artifacts/simulator/FieldCamUITests.xcresult

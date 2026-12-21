@@ -2,7 +2,7 @@ PASS app library directory exists - artifacts/simulator/app-container-library
 PASS library.json parseable - artifacts/simulator/app-container-library/library.json
 PASS UI-test simulated capture present - 1 record(s), 1 matching walk/24680
 PASS library record flags all enabled recorders - {'hasLocation': True, 'hasOrientation': True, 'hasSensors': True}
-PASS capture ZIP exists in app library - artifacts/simulator/app-container-library/Captures/BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip
+PASS capture ZIP exists in app library - artifacts/simulator/app-container-library/Captures/2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip
 PASS ZIP CRC test passes 
 PASS ZIP contains README, manifest, metadata and photo media 
 PASS ZIP contains all simulated GPS/heading/motion files 
@@ -10,12 +10,12 @@ PASS manifest is a simulated photo - simulated / photo
 PASS manifest records the UI-test simulated sensor channel - {'scenario': 'walk', 'seed': 24680, 'sampleRateHz': 20}
 PASS manifest shows GPS, orientation and motion recorders enabled - {'postRollSeconds': 0.35, 'preRollSeconds': 1.5, 'recordLocation': True, 'recordOrientation': True, 'recordSensors': True, 'sensorSampleRateHz': 20, 'videoEnabled': False}
 PASS metadata.json records app identity matching the manifest - {'build': '1', 'id': 'com.fieldcam.app.virtual', 'name': 'FieldCam Virtual', 'version': '1.0.0'}
-PASS metadata ZIP identity matches the library record and has a valid export time - {'id': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6', 'fileName': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip', 'capturedAt': '2026-12-21T08:41:00.297Z', 'exportedAt': '2026-12-21T08:41:00.681Z'}
-PASS simulated sensor channel produced all four tables - {'location_rows': 36, 'heading_rows': 36, 'orientation_rows': 36, 'sensor_rows': 36}
+PASS metadata ZIP identity matches the library record and has a valid export time - {'id': '2EB3E361-D876-4DCC-A354-D4EDC4CA55B2', 'fileName': '2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip', 'capturedAt': '2026-12-21T09:55:51.664Z', 'exportedAt': '2026-12-21T09:55:52.040Z'}
+PASS simulated sensor channel produced all four tables - {'location_rows': 35, 'heading_rows': 35, 'orientation_rows': 35, 'sensor_rows': 35}
 PASS GPS rows are finite and stay near the configured simulator base - base 10.7769, 106.7009
-PASS heading rows are finite degrees in [0, 360] - 341.80
-PASS CSV row counts match manifest summaries - {'location': [36, 36], 'heading': [36, 36], 'orientation': [36, 36], 'sensors': [36, 36]}
-PASS library record sample counts match CSV rows - {'headings': 36, 'locations': 36, 'orientations': 36, 'sensors': 36}
-PASS photo bytes and SHA-256 match manifest and library record - 175671 bytes, 50197cdb693d2ee8…
+PASS heading rows are finite degrees in [0, 360] - 350.80
+PASS CSV row counts match manifest summaries - {'location': [35, 35], 'heading': [35, 35], 'orientation': [35, 35], 'sensors': [35, 35]}
+PASS library record sample counts match CSV rows - {'headings': 35, 'locations': 35, 'orientations': 35, 'sensors': 35}
+PASS photo bytes and SHA-256 match manifest and library record - 176365 bytes, 3e5b53a865f1f63f…
 PASS manifest file list covers metadata, media and simulated data tables - ['data/heading.csv', 'data/location.csv', 'data/location.geojson', 'data/location.json', 'data/orientation.csv', 'data/orientation.json', 'data/sensors.csv', 'data/sensors.json', 'data/sensors_summary.json', 'media/photo.jpg', 'metadata.json', 'thumbnail.jpg']
 20/20 simulator capture checks passed. Report: artifacts/simulator/simulator-capture-validation.json

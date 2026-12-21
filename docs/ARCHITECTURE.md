@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 39 Swift sources = 21 shared app + 7 real-device + 11 core (all core
+**Production app target:** 41 Swift sources = 21 shared app + 7 real-device + 13 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 42 Swift sources = 21 shared app + 9 virtual-device + 12 core. It is
+**Virtual device target:** 44 Swift sources = 21 shared app + 9 virtual-device + 14 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -102,7 +102,10 @@ are `@Published` and updated on the main queue.
 - Outputs: `AVCapturePhotoOutput` and `AVCaptureMovieFileOutput`.
 - Session preset: `.photo` in Photo mode, `.hd1920x1080` in Video mode when supported (falls back
   to `.high`). Video connections use video rotation angle 90°, matching the portrait-only app.
-- Video limit: 60 s (`AVCaptureMovieFileOutput.maxRecordedDuration`).
+- Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
+  interruption or storage pressure. The finished file is passed to the capture builder by URL and
+  streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
+  recording while room remains to finalize the archive.
 - Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
   switching and zoom are clamped to the active format and per-lens UI caps.
@@ -128,10 +131,11 @@ the viewfinder with `VirtualCameraPreview` and produces media through `Simulated
 - `photoJPEG(...)` and `thumbnailJPEG(...)`,
 - `renderVideo(to:duration:fps:size:...)`, which renders frames and encodes H.264 through
   `AVAssetWriter`/`AVAssetWriterInputPixelBufferAdaptor` at 540×960, 20 fps (2.4 Mbit/s average
-  target) and returns the MP4 bytes.
+  target) and returns the MP4 file URL. Rendering happens after Stop, so virtual clips grow with
+  duration but this target remains test-focused.
 
 Photos use 1200×1600 JPEGs, thumbnails 360×480. The live virtual preview and the video loop share
-the same renderer so a recording looks like the viewfinder. Virtual clips cap at 30 s. The Windows
+the same renderer so a recording looks like the viewfinder. Virtual clips have no fixed cap. The Windows
 harness and browser preview use the separate offline Python-generated demo media in `DemoMedia/`,
 not this renderer.
 
@@ -150,7 +154,8 @@ that reads these variables.
 ### Orchestration
 
 `CameraViewModel` (`@MainActor`) is the coordinator. It owns the active target's `CameraController`,
-location and motion trackers, a `CaptureSampleStore` with 180 s retention, and the capture
+location and motion trackers, a `CaptureSampleStore` with 180 s retention for live HUD/photo
+telemetry, the disk-backed `CaptureTelemetryRecorder` for an active video, and the capture
 pipeline. `CameraScreen` attaches it on appear, pauses it when the camera tab disappears or the app
 goes to background, resumes on return, and forwards settings changes. Capture produces a
 `CaptureDraft` that is handed to `LibraryStore.save(draft:)`.
@@ -165,25 +170,32 @@ user shutter / record pressed
         ├── target-selected backend: AVCapture photo/video on hardware,
         │   SimulatedSceneRenderer photo/video on the virtual device
         ├── location + heading + attitude + motion samples continuously buffered
+        ├── photo: in-memory clip; video: JSON-Lines logs on disk + temporary movie file
         ├── choose [start, shutter, end] window and wait for post-roll
-        ├── store.clip(from: window.start, to: window.end)
-        ├── CaptureDraft(media, thumbnail, options, window, device, camera, simulation, notes)
+        ├── CaptureDraft(media/file, logs, thumbnail, options, window, device, camera, …)
         ▼
 LibraryStore.save(draft:) ── off-main ──► CaptureLibrary.save(draft:)
         ▼
-CaptureBuilder.build ─► ZIP + manifest + metadata + README + sidecars → tmp/<uuid>.zip
+CaptureBuilder.build ─► stream sidecars/media → ZIP (ZIP64 when needed) + manifest → tmp/<uuid>.zip
         ▼
 move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.json
 ```
 
 - Photo window: shutter minus pre-roll (default 1.5 s) to shutter plus post-roll (default 0.35 s).
   The digital shutter date is the reference; the save waits until the end of the window.
-- Video window: recording start minus pre-roll to recording end plus post-roll. The virtual path
-  is capped at 30 s; hardware at 60 s. The 4 s harness fixture sets both rolls to zero.
-- `CaptureSampleStore` keeps bounded, per-stream sample arrays and clips them to any requested
-  window; `CaptureBuilder` applies the window and toggles once more before writing.
-- `CaptureDraft` carries the media bytes and optional thumbnail; the core returns a `CaptureRecord`
-  and a manifest rather than exposing UI types.
+- Video window: recording start minus pre-roll to recording end plus post-roll, with no fixed
+  duration cap. The 4 s harness fixture sets both rolls to zero. The virtual target also has no
+  fixed cap; it renders at stop.
+- `CaptureSampleStore` keeps bounded, per-stream sample arrays and clips them for photo windows and
+  the live HUD. During video recording, a `CaptureTelemetryRecorder` appends samples to JSON-Lines
+  logs on disk (seeded with the pre-roll) so the whole recording is available without unbounded
+  memory. `CaptureBuilder` / `CaptureSidecarStreamer` apply the window and toggles while converting
+  those logs into the normal sidecar formats.
+- `CaptureDraft` can carry in-memory media (photos/small tests) or a media file URL plus telemetry
+  logs (video). The core returns a `CaptureRecord` and a manifest rather than exposing UI types.
+- A recording can stop early for low storage so the video and telemetry can still be finalized into
+  a ZIP. Tab change, backgrounding or interruption requests stop/finalization, but background
+  finalization has not been runtime-verified.
 - On success the camera shows a toast and opens/hints the new capture; errors surface as alerts and
   do not crash the session.
 
@@ -212,10 +224,14 @@ The same sensor orchestration runs in both targets; only the device backend diff
 
 `CaptureBuilder` is the format authority: it selects members, hashes bytes, writes sidecars, the
 manifest and the `metadata.json` identity card (app name/id/version and ZIP id/name/times), generates
-README, and returns both the archive stats and a compact `CaptureRecord`.
-`ZipArchiveWriter` writes STORE/DEFLATE entries, a central directory and CRC-32 values;
-`ZipArchiveReader` verifies central-directory/local headers, CRC-32 and sizes and guards extraction.
-The file-level schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
+README, and returns both the archive stats and a compact `CaptureRecord`. Small captures use the
+in-memory sidecar path; video can pass a media file URL and telemetry logs, in which case a
+streaming sidecar pass writes the same final files with bounded memory.
+`ZipArchiveWriter` writes STORE/DEFLATE entries, a central directory and CRC-32 values, with ZIP64
+records when an entry or archive would exceed 4 GiB. It can add data or stream a file in chunks.
+`ZipArchiveReader` parses classic and ZIP64 directories, verifies local headers, CRC-32 and sizes,
+and streams stored entries (such as long videos) to disk while guarding extraction. The file-level
+schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 `CaptureLibrary` is the durable store:
 
@@ -224,9 +240,9 @@ The file-level schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - Captures are built in `tmp/` and moved into place; index writes use Foundation atomic writes.
 - The index is newest-first by `createdAt` (UUID breaks ties). A corrupt index is copied to a
   backup and the library recovers empty; records whose archive disappeared are reconciled on load.
-- `exportAll` builds README + `export_manifest.json` + `catalog.csv` and embeds each capture ZIP
-  with method 0 so the archive bytes stay identical; it reports omitted missing archives and marks
-  `lastExportedAt` on included records.
+- `exportAll` builds README + `export_manifest.json` + `catalog.csv` and streams each capture ZIP
+  into the bundle with method 0 so the archive bytes stay identical (ZIP64 automatically for large
+  bundles); it reports omitted missing archives and marks `lastExportedAt` on included records.
 - `rename` is index-and-future-export-only, intentionally leaving already-written archive content
   immutable. Delete removes archive, thumbnail and record; old export bundles are left untouched.
 
@@ -236,8 +252,10 @@ The file-level schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   and the Overview / Location / Heading / Motion / Files tabs.
 - `CaptureDetailModel` loads a capture off-main via `CaptureBundleLoader`: the loader reads
   `manifest.json` with `ZipArchiveReader`, extracts into a private temp directory under
-  `FieldCamView/<uuid>`, decodes the data JSON documents and exposes the media URL. CRC-32 and
-  member sizes are verified by the reader; the viewer does not recompute the manifest SHA-256 list.
+  `FieldCamView/<uuid>`, decodes small data JSON documents and exposes the media URL. Stored media
+  entries are copied in chunks by the reader; CRC-32 and member sizes are verified. Sidecars above
+  50,000 samples or 64 MiB are left on disk and their tabs show manifest summaries plus a notice.
+  The viewer does not recompute the manifest SHA-256 list.
 - Overview shows archive/media/data/window tiles, capture and device/camera details, recorder toggle
   state, simulation provenance when present, summary cards and the media SHA-256. Location uses
   MapKit (`MapPolyline`, start/end annotations), tiles and Charts altitude/speed. Heading uses a
@@ -279,7 +297,9 @@ physics; it is a labelled deterministic test feed.
 ## 10. Threading and failure handling
 
 - UI state, view models and the library store are `@MainActor`; AVFoundation session work is on
-  its serial queue; hashing/ZIP construction and detail loading use detached tasks or async work.
+  its serial queue; hashing, streaming ZIP construction and detail loading use detached tasks or
+  async work. A video's media and telemetry temp files are removed after the library archive is
+  saved.
 - Reader/writer failures carry typed `LocalizedError` cases; builder/library reject invalid media
   names, titles and unsafe ZIP paths instead of sanitizing them silently.
 - The app degrades rather than crashing for a lack of camera hardware, missing permissions,
@@ -295,11 +315,11 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 21 shared app files + 7 real-device files + 11 core files (core
+- Production `FieldCam` target: 21 shared app files + 7 real-device files + 13 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
 - Virtual `FieldCamVirtualDevice` target: the same 21 shared app files + 9 virtual-device files +
-  all 12 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
+  all 14 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally
   empty development team. Both compile `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources.

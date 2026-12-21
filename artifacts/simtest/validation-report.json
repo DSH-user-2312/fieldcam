@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T08:36:40.000Z",
+  "generatedAt": "2026-12-21T09:58:17.000Z",
   "validator": "Tools/validate_artifacts.py (Python stdlib only)",
   "artifacts": "artifacts\\simtest",
   "passed": true,
@@ -38,2672 +38,2672 @@
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: capture ZIP exists",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: capture ZIP exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: ZIP filename is derived from the capture id",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: ZIP filename is derived from the capture id",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: record zipByteSize matches the file",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: record zipByteSize matches the file",
       "passed": true,
-      "detail": "169562 vs 169562"
+      "detail": "169561 vs 169561"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: thumbnail file exists",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: thumbnail filename is derived from the capture id",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: thumbnail file exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: archive entry names are unique",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: thumbnail filename is derived from the capture id",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: archive entry names are unique",
       "passed": true,
       "detail": "8 entries"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: archive entry names are relative and traversal-free",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: archive contains no directory entries",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: only stored/deflate compression is used",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: archive entries are not encrypted",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: every archive entry passes CRC-32 validation",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: every archive entry passes CRC-32 validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README.txt and manifest.json are present",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README.txt and manifest.json are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata.json is present",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata.json is present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata.json parses as JSON",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata.json parses as JSON",
       "passed": true,
       "detail": "dict"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest schemaVersion is 1",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest schemaVersion is 1",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest generator is FieldCam 1.0",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest generator is FieldCam 1.0",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest id matches the library record",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest id matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest and library titles are non-empty",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest and library titles are non-empty",
       "passed": true,
       "detail": "manifest='Simulated walking loop - GPS and sensors off' library='Simulated walking loop - GPS and sensors off'"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest kind matches the library record",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest kind matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest source matches the library record",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest source matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest createdAt is ISO-8601 UTC",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest createdAt is ISO-8601 UTC",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest records all capture options",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest records all capture options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: videoEnabled agrees with the capture kind",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: videoEnabled agrees with the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest window is ordered and parseable",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest window is ordered and parseable",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: any serialized window durationSeconds matches end - start",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: any serialized window durationSeconds matches end - start",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: shutter time lies inside the capture window",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: shutter time lies inside the capture window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: time window available for data checks",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: time window available for data checks",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest file paths are unique",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest file paths are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: every manifest file entry has role, size and 64-hex SHA-256",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: every manifest file entry has role, size and 64-hex SHA-256",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest file list exactly matches archive payload entries",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest file list exactly matches archive payload entries",
       "passed": true,
       "detail": "listed=6 archive=6"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: every member size and SHA-256 matches the manifest",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: every member size and SHA-256 matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest references only archived payload files",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest references only archived payload files",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata app identity matches manifest device fields",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata app identity matches manifest device fields",
       "passed": true,
       "detail": "{'build': '1', 'id': 'com.fieldcam.app', 'name': 'FieldCam', 'version': '1.0.0'}"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata ZIP identity matches the capture",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata ZIP identity matches the capture",
       "passed": true,
-      "detail": "{'id': 'D9ABE137-9B97-46E3-B4B4-14BD100389DA', 'fileName': 'D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip', 'capturedAt': '2026-12-20T09:00:06.350Z'}"
+      "detail": "{'id': 'EA13E864-C249-470A-ABB7-13A7D1A58451', 'fileName': 'EA13E864-C249-470A-ABB7-13A7D1A58451.zip', 'capturedAt': '2026-12-20T09:00:06.350Z'}"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata exportedAt is ISO-8601 and not before capture time",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata exportedAt is ISO-8601 and not before capture time",
       "passed": true,
-      "detail": "2026-12-21T08:36:38.669Z"
+      "detail": "2026-12-21T09:58:15.138Z"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: metadata.json is listed with the metadata role",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: metadata.json is listed with the metadata role",
       "passed": true,
-      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '09ecd595973dc3bf7ad0751335f7823d2bf744b858b0430e7ff10a2802ba5a86'}]"
+      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '2e621e2cafa0175fa8696c5dfab4332e7b9b1da57ef8e663b585b9e870218760'}]"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: declared media file exists in the archive",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: media size and SHA-256 match the manifest",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: declared media file exists in the archive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: media is listed with the media role",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: media size and SHA-256 match the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library media metadata matches the manifest",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: media is listed with the media role",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: media content type matches the capture kind",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library media metadata matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: media is a complete JPEG stream",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: media content type matches the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library duration matches manifest media/window duration",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: media is a complete JPEG stream",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library duration matches manifest media/window duration",
       "passed": true,
       "detail": "1.850000023841858 vs 1.850"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library sample counts agree with manifest recordCounts",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library sample counts agree with manifest recordCounts",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: location files are present exactly when the recordLocation toggle is on",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: location files are present exactly when the recordLocation toggle is on",
       "passed": true,
       "detail": "toggle=False files=0"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: location record count matches file presence",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: location record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library has-location flag matches bundled data",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library has-location flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest location summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest location summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation files are present exactly when the recordOrientation toggle is on",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation files are present exactly when the recordOrientation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation record count matches file presence",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library has-orientation flag matches bundled data",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library has-orientation flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest orientation summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest orientation summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: sensors files are present exactly when the recordSensors toggle is on",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: sensors files are present exactly when the recordSensors toggle is on",
       "passed": true,
       "detail": "toggle=False files=0"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: sensors record count matches file presence",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: sensors record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: library has-sensors flag matches bundled data",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: library has-sensors flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: manifest sensors summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: manifest sensors summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation summary object exists",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation.json captureId matches",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation.json heading count matches",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation.json heading count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation.json orientation count matches",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation.json orientation count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: true headings are in [0, 360)",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: true headings are in [0, 360)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation roll/pitch/yaw fields are finite",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation roll/pitch/yaw fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: posture values are from the documented enum",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: posture values are from the documented enum",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: heading sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: heading sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: heading sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: heading sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: orientation summary counts match",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: orientation summary counts match",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv header matches the documented schema",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv row count matches sample count",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv every row has the expected column count",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/heading.csv numeric fields are finite",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/heading.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: heading.csv count matches heading samples",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: heading.csv count matches heading samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv header matches the documented schema",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv row count matches sample count",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv every row has the expected column count",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: data/orientation.csv numeric fields are finite",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: data/orientation.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README names the capture id and title",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README names the capture id and title",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README declares the correct capture source",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README declares the correct capture source",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README GPS toggle matches options",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README GPS toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README orientation toggle matches options",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README orientation toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - GPS and sensors off #D9ABE137]: README sensor toggle matches options",
+      "name": "[Simulated walking loop - GPS and sensors off #EA13E864]: README sensor toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: capture ZIP exists",
+      "name": "[Simulated walking loop - photo #F5082745]: capture ZIP exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: ZIP filename is derived from the capture id",
+      "name": "[Simulated walking loop - photo #F5082745]: ZIP filename is derived from the capture id",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: record zipByteSize matches the file",
+      "name": "[Simulated walking loop - photo #F5082745]: record zipByteSize matches the file",
       "passed": true,
-      "detail": "199125 vs 199125"
+      "detail": "199120 vs 199120"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: thumbnail file exists",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated walking loop - photo #48EC8D30]: thumbnail filename is derived from the capture id",
+      "name": "[Simulated walking loop - photo #F5082745]: thumbnail file exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: archive entry names are unique",
+      "name": "[Simulated walking loop - photo #F5082745]: thumbnail filename is derived from the capture id",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated walking loop - photo #F5082745]: archive entry names are unique",
       "passed": true,
       "detail": "14 entries"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: archive entry names are relative and traversal-free",
+      "name": "[Simulated walking loop - photo #F5082745]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: archive contains no directory entries",
+      "name": "[Simulated walking loop - photo #F5082745]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: only stored/deflate compression is used",
+      "name": "[Simulated walking loop - photo #F5082745]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: archive entries are not encrypted",
+      "name": "[Simulated walking loop - photo #F5082745]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: every archive entry passes CRC-32 validation",
+      "name": "[Simulated walking loop - photo #F5082745]: every archive entry passes CRC-32 validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README.txt and manifest.json are present",
+      "name": "[Simulated walking loop - photo #F5082745]: README.txt and manifest.json are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata.json is present",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata.json is present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata.json parses as JSON",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata.json parses as JSON",
       "passed": true,
       "detail": "dict"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest schemaVersion is 1",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest schemaVersion is 1",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest generator is FieldCam 1.0",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest generator is FieldCam 1.0",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest id matches the library record",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest id matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest and library titles are non-empty",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest and library titles are non-empty",
       "passed": true,
       "detail": "manifest='Simulated walking loop - photo' library='Simulated walking loop - photo'"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest kind matches the library record",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest kind matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest source matches the library record",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest source matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest createdAt is ISO-8601 UTC",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest createdAt is ISO-8601 UTC",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest records all capture options",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest records all capture options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: videoEnabled agrees with the capture kind",
+      "name": "[Simulated walking loop - photo #F5082745]: videoEnabled agrees with the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest window is ordered and parseable",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest window is ordered and parseable",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: any serialized window durationSeconds matches end - start",
+      "name": "[Simulated walking loop - photo #F5082745]: any serialized window durationSeconds matches end - start",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: shutter time lies inside the capture window",
+      "name": "[Simulated walking loop - photo #F5082745]: shutter time lies inside the capture window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: time window available for data checks",
+      "name": "[Simulated walking loop - photo #F5082745]: time window available for data checks",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest file paths are unique",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest file paths are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: every manifest file entry has role, size and 64-hex SHA-256",
+      "name": "[Simulated walking loop - photo #F5082745]: every manifest file entry has role, size and 64-hex SHA-256",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest file list exactly matches archive payload entries",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest file list exactly matches archive payload entries",
       "passed": true,
       "detail": "listed=12 archive=12"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: every member size and SHA-256 matches the manifest",
+      "name": "[Simulated walking loop - photo #F5082745]: every member size and SHA-256 matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest references only archived payload files",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest references only archived payload files",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata app identity matches manifest device fields",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata app identity matches manifest device fields",
       "passed": true,
       "detail": "{'build': '1', 'id': 'com.fieldcam.app', 'name': 'FieldCam', 'version': '1.0.0'}"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata ZIP identity matches the capture",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata ZIP identity matches the capture",
       "passed": true,
-      "detail": "{'id': '48EC8D30-B902-45B7-95C9-A5E171152A49', 'fileName': '48EC8D30-B902-45B7-95C9-A5E171152A49.zip', 'capturedAt': '2026-12-20T09:00:05.350Z'}"
+      "detail": "{'id': 'F5082745-A9D7-490A-9F93-021F2E6DD4C1', 'fileName': 'F5082745-A9D7-490A-9F93-021F2E6DD4C1.zip', 'capturedAt': '2026-12-20T09:00:05.350Z'}"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata exportedAt is ISO-8601 and not before capture time",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata exportedAt is ISO-8601 and not before capture time",
       "passed": true,
-      "detail": "2026-12-21T08:36:38.228Z"
+      "detail": "2026-12-21T09:58:14.537Z"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: metadata.json is listed with the metadata role",
+      "name": "[Simulated walking loop - photo #F5082745]: metadata.json is listed with the metadata role",
       "passed": true,
-      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '6345cfb07eac1e6b391d3bc161615cd5c8186cff1d6dabaa9fd19e12973175d1'}]"
+      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': 'dc483a37127dac2b7a5182a1b43a2c8a3b567af19cecbd3c7e1c118a7d2d3baa'}]"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: declared media file exists in the archive",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated walking loop - photo #48EC8D30]: media size and SHA-256 match the manifest",
+      "name": "[Simulated walking loop - photo #F5082745]: declared media file exists in the archive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: media is listed with the media role",
+      "name": "[Simulated walking loop - photo #F5082745]: media size and SHA-256 match the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library media metadata matches the manifest",
+      "name": "[Simulated walking loop - photo #F5082745]: media is listed with the media role",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: media content type matches the capture kind",
+      "name": "[Simulated walking loop - photo #F5082745]: library media metadata matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: media is a complete JPEG stream",
+      "name": "[Simulated walking loop - photo #F5082745]: media content type matches the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library duration matches manifest media/window duration",
+      "name": "[Simulated walking loop - photo #F5082745]: media is a complete JPEG stream",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated walking loop - photo #F5082745]: library duration matches manifest media/window duration",
       "passed": true,
       "detail": "1.850000023841858 vs 1.850"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library sample counts agree with manifest recordCounts",
+      "name": "[Simulated walking loop - photo #F5082745]: library sample counts agree with manifest recordCounts",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location files are present exactly when the recordLocation toggle is on",
+      "name": "[Simulated walking loop - photo #F5082745]: location files are present exactly when the recordLocation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location record count matches file presence",
+      "name": "[Simulated walking loop - photo #F5082745]: location record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library has-location flag matches bundled data",
+      "name": "[Simulated walking loop - photo #F5082745]: library has-location flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest location summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest location summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation files are present exactly when the recordOrientation toggle is on",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation files are present exactly when the recordOrientation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation record count matches file presence",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library has-orientation flag matches bundled data",
+      "name": "[Simulated walking loop - photo #F5082745]: library has-orientation flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest orientation summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest orientation summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors files are present exactly when the recordSensors toggle is on",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors files are present exactly when the recordSensors toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors record count matches file presence",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library has-sensors flag matches bundled data",
+      "name": "[Simulated walking loop - photo #F5082745]: library has-sensors flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest sensors summary is present exactly when data is bundled",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest sensors summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location summary object exists",
+      "name": "[Simulated walking loop - photo #F5082745]: location summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation summary object exists",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors summary object exists",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location.json captureId matches",
+      "name": "[Simulated walking loop - photo #F5082745]: location.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location.json count equals the number of samples",
+      "name": "[Simulated walking loop - photo #F5082745]: location.json count equals the number of samples",
       "passed": true,
       "detail": "38 vs 38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location latitudes/longitudes are finite and in range",
+      "name": "[Simulated walking loop - photo #F5082745]: location latitudes/longitudes are finite and in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location speed/course fields are in range",
+      "name": "[Simulated walking loop - photo #F5082745]: location speed/course fields are in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location horizontal accuracy is positive",
+      "name": "[Simulated walking loop - photo #F5082745]: location horizontal accuracy is positive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - photo #F5082745]: location sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: location sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location summary sampleCount matches",
+      "name": "[Simulated walking loop - photo #F5082745]: location summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location summary start/end match the first and last sample",
+      "name": "[Simulated walking loop - photo #F5082745]: location summary start/end match the first and last sample",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: library start/end latitude matches the samples",
+      "name": "[Simulated walking loop - photo #F5082745]: library start/end latitude matches the samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location.geojson is a non-empty FeatureCollection",
+      "name": "[Simulated walking loop - photo #F5082745]: location.geojson is a non-empty FeatureCollection",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location.geojson contains exactly one LineString track",
+      "name": "[Simulated walking loop - photo #F5082745]: location.geojson contains exactly one LineString track",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: location.geojson contains one Point per location sample",
+      "name": "[Simulated walking loop - photo #F5082745]: location.geojson contains one Point per location sample",
       "passed": true,
       "detail": "points=38 samples=38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: GeoJSON track coordinate count matches samples",
+      "name": "[Simulated walking loop - photo #F5082745]: GeoJSON track coordinate count matches samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: GeoJSON track coordinates are valid lon/lat pairs",
+      "name": "[Simulated walking loop - photo #F5082745]: GeoJSON track coordinates are valid lon/lat pairs",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: GeoJSON track captureId matches",
+      "name": "[Simulated walking loop - photo #F5082745]: GeoJSON track captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: GeoJSON sample points have at least lon/lat coordinates",
+      "name": "[Simulated walking loop - photo #F5082745]: GeoJSON sample points have at least lon/lat coordinates",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv header matches the documented schema",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv row count matches sample count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv every row has the expected column count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/location.csv numeric fields are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: data/location.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation.json captureId matches",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation.json heading count matches",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation.json heading count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation.json orientation count matches",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation.json orientation count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: true headings are in [0, 360)",
+      "name": "[Simulated walking loop - photo #F5082745]: true headings are in [0, 360)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation roll/pitch/yaw fields are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation roll/pitch/yaw fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: posture values are from the documented enum",
+      "name": "[Simulated walking loop - photo #F5082745]: posture values are from the documented enum",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: heading sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - photo #F5082745]: heading sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: heading sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: heading sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: orientation summary counts match",
+      "name": "[Simulated walking loop - photo #F5082745]: orientation summary counts match",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv header matches the documented schema",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv row count matches sample count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv every row has the expected column count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/heading.csv numeric fields are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: data/heading.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: heading.csv count matches heading samples",
+      "name": "[Simulated walking loop - photo #F5082745]: heading.csv count matches heading samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv header matches the documented schema",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv row count matches sample count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv every row has the expected column count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/orientation.csv numeric fields are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: data/orientation.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors.json captureId matches",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors.json count matches sample count",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors.json count matches sample count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensor acceleration/rotation/magnetic/pressure values are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: sensor acceleration/rotation/magnetic/pressure values are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: barometric pressure is in a plausible sea-level-adjusted range",
+      "name": "[Simulated walking loop - photo #F5082745]: barometric pressure is in a plausible sea-level-adjusted range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: gravity vector magnitude is approximately 1 g",
+      "name": "[Simulated walking loop - photo #F5082745]: gravity vector magnitude is approximately 1 g",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: magnetic field magnitude is in the plausible 20-80 uT range",
+      "name": "[Simulated walking loop - photo #F5082745]: magnetic field magnitude is in the plausible 20-80 uT range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensor sample timestamps fall inside the manifest window",
+      "name": "[Simulated walking loop - photo #F5082745]: sensor sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensor sample timestamps are nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: sensor sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv header matches the documented schema",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv row count matches sample count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv every row has the expected column count",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: data/sensors.csv numeric fields are finite",
+      "name": "[Simulated walking loop - photo #F5082745]: data/sensors.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: JSON and CSV sensor sample counts agree",
+      "name": "[Simulated walking loop - photo #F5082745]: JSON and CSV sensor sample counts agree",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors_summary.json captureId matches",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors_summary.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: sensors summary sampleCount matches",
+      "name": "[Simulated walking loop - photo #F5082745]: sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: manifest sensors summary sampleCount matches",
+      "name": "[Simulated walking loop - photo #F5082745]: manifest sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README names the capture id and title",
+      "name": "[Simulated walking loop - photo #F5082745]: README names the capture id and title",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README declares the correct capture source",
+      "name": "[Simulated walking loop - photo #F5082745]: README declares the correct capture source",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README GPS toggle matches options",
+      "name": "[Simulated walking loop - photo #F5082745]: README GPS toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README orientation toggle matches options",
+      "name": "[Simulated walking loop - photo #F5082745]: README orientation toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated walking loop - photo #48EC8D30]: README sensor toggle matches options",
+      "name": "[Simulated walking loop - photo #F5082745]: README sensor toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: capture ZIP exists",
+      "name": "[Simulated handheld still - renamed #99E58354]: capture ZIP exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: ZIP filename is derived from the capture id",
+      "name": "[Simulated handheld still - renamed #99E58354]: ZIP filename is derived from the capture id",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: record zipByteSize matches the file",
+      "name": "[Simulated handheld still - renamed #99E58354]: record zipByteSize matches the file",
       "passed": true,
-      "detail": "197589 vs 197589"
+      "detail": "197594 vs 197594"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: thumbnail file exists",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated handheld still - renamed #499C4353]: thumbnail filename is derived from the capture id",
+      "name": "[Simulated handheld still - renamed #99E58354]: thumbnail file exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: archive entry names are unique",
+      "name": "[Simulated handheld still - renamed #99E58354]: thumbnail filename is derived from the capture id",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated handheld still - renamed #99E58354]: archive entry names are unique",
       "passed": true,
       "detail": "14 entries"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: archive entry names are relative and traversal-free",
+      "name": "[Simulated handheld still - renamed #99E58354]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: archive contains no directory entries",
+      "name": "[Simulated handheld still - renamed #99E58354]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: only stored/deflate compression is used",
+      "name": "[Simulated handheld still - renamed #99E58354]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: archive entries are not encrypted",
+      "name": "[Simulated handheld still - renamed #99E58354]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: every archive entry passes CRC-32 validation",
+      "name": "[Simulated handheld still - renamed #99E58354]: every archive entry passes CRC-32 validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README.txt and manifest.json are present",
+      "name": "[Simulated handheld still - renamed #99E58354]: README.txt and manifest.json are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata.json is present",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata.json is present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata.json parses as JSON",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata.json parses as JSON",
       "passed": true,
       "detail": "dict"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest schemaVersion is 1",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest schemaVersion is 1",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest generator is FieldCam 1.0",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest generator is FieldCam 1.0",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest id matches the library record",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest id matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest and library titles are non-empty",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest and library titles are non-empty",
       "passed": true,
       "detail": "manifest='Simulated handheld still - photo' library='Simulated handheld still - renamed'"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest kind matches the library record",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest kind matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest source matches the library record",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest source matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest createdAt is ISO-8601 UTC",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest createdAt is ISO-8601 UTC",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest records all capture options",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest records all capture options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: videoEnabled agrees with the capture kind",
+      "name": "[Simulated handheld still - renamed #99E58354]: videoEnabled agrees with the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest window is ordered and parseable",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest window is ordered and parseable",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: any serialized window durationSeconds matches end - start",
+      "name": "[Simulated handheld still - renamed #99E58354]: any serialized window durationSeconds matches end - start",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: shutter time lies inside the capture window",
+      "name": "[Simulated handheld still - renamed #99E58354]: shutter time lies inside the capture window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: time window available for data checks",
+      "name": "[Simulated handheld still - renamed #99E58354]: time window available for data checks",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest file paths are unique",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest file paths are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: every manifest file entry has role, size and 64-hex SHA-256",
+      "name": "[Simulated handheld still - renamed #99E58354]: every manifest file entry has role, size and 64-hex SHA-256",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest file list exactly matches archive payload entries",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest file list exactly matches archive payload entries",
       "passed": true,
       "detail": "listed=12 archive=12"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: every member size and SHA-256 matches the manifest",
+      "name": "[Simulated handheld still - renamed #99E58354]: every member size and SHA-256 matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest references only archived payload files",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest references only archived payload files",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata app identity matches manifest device fields",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata app identity matches manifest device fields",
       "passed": true,
       "detail": "{'build': '1', 'id': 'com.fieldcam.app', 'name': 'FieldCam', 'version': '1.0.0'}"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata ZIP identity matches the capture",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata ZIP identity matches the capture",
       "passed": true,
-      "detail": "{'id': '499C4353-325C-4D23-85C5-6FFF0D5CDE56', 'fileName': '499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip', 'capturedAt': '2026-12-20T09:00:04.350Z'}"
+      "detail": "{'id': '99E58354-1FE5-435D-AF0E-B2E2D84DEF52', 'fileName': '99E58354-1FE5-435D-AF0E-B2E2D84DEF52.zip', 'capturedAt': '2026-12-20T09:00:04.350Z'}"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata exportedAt is ISO-8601 and not before capture time",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata exportedAt is ISO-8601 and not before capture time",
       "passed": true,
-      "detail": "2026-12-21T08:36:39.568Z"
+      "detail": "2026-12-21T09:58:16.217Z"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: metadata.json is listed with the metadata role",
+      "name": "[Simulated handheld still - renamed #99E58354]: metadata.json is listed with the metadata role",
       "passed": true,
-      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '183d9f057ed31194273d0997ffb4735f5c62a03c9fd0e6ca7ff436433b55de54'}]"
+      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': 'b8ac4f482d352fb8acd1af9180956673f6b7143b155f48cd78a485bd5241d1d9'}]"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: declared media file exists in the archive",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated handheld still - renamed #499C4353]: media size and SHA-256 match the manifest",
+      "name": "[Simulated handheld still - renamed #99E58354]: declared media file exists in the archive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: media is listed with the media role",
+      "name": "[Simulated handheld still - renamed #99E58354]: media size and SHA-256 match the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library media metadata matches the manifest",
+      "name": "[Simulated handheld still - renamed #99E58354]: media is listed with the media role",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: media content type matches the capture kind",
+      "name": "[Simulated handheld still - renamed #99E58354]: library media metadata matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: media is a complete JPEG stream",
+      "name": "[Simulated handheld still - renamed #99E58354]: media content type matches the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library duration matches manifest media/window duration",
+      "name": "[Simulated handheld still - renamed #99E58354]: media is a complete JPEG stream",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated handheld still - renamed #99E58354]: library duration matches manifest media/window duration",
       "passed": true,
       "detail": "1.850000023841858 vs 1.850"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library sample counts agree with manifest recordCounts",
+      "name": "[Simulated handheld still - renamed #99E58354]: library sample counts agree with manifest recordCounts",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location files are present exactly when the recordLocation toggle is on",
+      "name": "[Simulated handheld still - renamed #99E58354]: location files are present exactly when the recordLocation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location record count matches file presence",
+      "name": "[Simulated handheld still - renamed #99E58354]: location record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library has-location flag matches bundled data",
+      "name": "[Simulated handheld still - renamed #99E58354]: library has-location flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest location summary is present exactly when data is bundled",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest location summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation files are present exactly when the recordOrientation toggle is on",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation files are present exactly when the recordOrientation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation record count matches file presence",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library has-orientation flag matches bundled data",
+      "name": "[Simulated handheld still - renamed #99E58354]: library has-orientation flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest orientation summary is present exactly when data is bundled",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest orientation summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors files are present exactly when the recordSensors toggle is on",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors files are present exactly when the recordSensors toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors record count matches file presence",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library has-sensors flag matches bundled data",
+      "name": "[Simulated handheld still - renamed #99E58354]: library has-sensors flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest sensors summary is present exactly when data is bundled",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest sensors summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location summary object exists",
+      "name": "[Simulated handheld still - renamed #99E58354]: location summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation summary object exists",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors summary object exists",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location.json captureId matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: location.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location.json count equals the number of samples",
+      "name": "[Simulated handheld still - renamed #99E58354]: location.json count equals the number of samples",
       "passed": true,
       "detail": "38 vs 38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location latitudes/longitudes are finite and in range",
+      "name": "[Simulated handheld still - renamed #99E58354]: location latitudes/longitudes are finite and in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location speed/course fields are in range",
+      "name": "[Simulated handheld still - renamed #99E58354]: location speed/course fields are in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location horizontal accuracy is positive",
+      "name": "[Simulated handheld still - renamed #99E58354]: location horizontal accuracy is positive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location sample timestamps fall inside the manifest window",
+      "name": "[Simulated handheld still - renamed #99E58354]: location sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location sample timestamps are nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: location sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location summary sampleCount matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: location summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location summary start/end match the first and last sample",
+      "name": "[Simulated handheld still - renamed #99E58354]: location summary start/end match the first and last sample",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: library start/end latitude matches the samples",
+      "name": "[Simulated handheld still - renamed #99E58354]: library start/end latitude matches the samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location.geojson is a non-empty FeatureCollection",
+      "name": "[Simulated handheld still - renamed #99E58354]: location.geojson is a non-empty FeatureCollection",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location.geojson contains exactly one LineString track",
+      "name": "[Simulated handheld still - renamed #99E58354]: location.geojson contains exactly one LineString track",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: location.geojson contains one Point per location sample",
+      "name": "[Simulated handheld still - renamed #99E58354]: location.geojson contains one Point per location sample",
       "passed": true,
       "detail": "points=38 samples=38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: GeoJSON track coordinate count matches samples",
+      "name": "[Simulated handheld still - renamed #99E58354]: GeoJSON track coordinate count matches samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: GeoJSON track coordinates are valid lon/lat pairs",
+      "name": "[Simulated handheld still - renamed #99E58354]: GeoJSON track coordinates are valid lon/lat pairs",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: GeoJSON track captureId matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: GeoJSON track captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: GeoJSON sample points have at least lon/lat coordinates",
+      "name": "[Simulated handheld still - renamed #99E58354]: GeoJSON sample points have at least lon/lat coordinates",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv header matches the documented schema",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv row count matches sample count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv every row has the expected column count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/location.csv numeric fields are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/location.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation.json captureId matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation.json heading count matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation.json heading count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation.json orientation count matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation.json orientation count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: true headings are in [0, 360)",
+      "name": "[Simulated handheld still - renamed #99E58354]: true headings are in [0, 360)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation roll/pitch/yaw fields are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation roll/pitch/yaw fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: posture values are from the documented enum",
+      "name": "[Simulated handheld still - renamed #99E58354]: posture values are from the documented enum",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: heading sample timestamps fall inside the manifest window",
+      "name": "[Simulated handheld still - renamed #99E58354]: heading sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: heading sample timestamps are nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: heading sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation sample timestamps fall inside the manifest window",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation sample timestamps are nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: orientation summary counts match",
+      "name": "[Simulated handheld still - renamed #99E58354]: orientation summary counts match",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv header matches the documented schema",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv row count matches sample count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv every row has the expected column count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/heading.csv numeric fields are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/heading.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: heading.csv count matches heading samples",
+      "name": "[Simulated handheld still - renamed #99E58354]: heading.csv count matches heading samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv header matches the documented schema",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv row count matches sample count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv every row has the expected column count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/orientation.csv numeric fields are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/orientation.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors.json captureId matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors.json count matches sample count",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors.json count matches sample count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensor acceleration/rotation/magnetic/pressure values are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensor acceleration/rotation/magnetic/pressure values are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: barometric pressure is in a plausible sea-level-adjusted range",
+      "name": "[Simulated handheld still - renamed #99E58354]: barometric pressure is in a plausible sea-level-adjusted range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: gravity vector magnitude is approximately 1 g",
+      "name": "[Simulated handheld still - renamed #99E58354]: gravity vector magnitude is approximately 1 g",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: magnetic field magnitude is in the plausible 20-80 uT range",
+      "name": "[Simulated handheld still - renamed #99E58354]: magnetic field magnitude is in the plausible 20-80 uT range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensor sample timestamps fall inside the manifest window",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensor sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensor sample timestamps are nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensor sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv header matches the documented schema",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv row count matches sample count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv row count matches sample count",
       "passed": true,
       "detail": "rows=38 expected=38"
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv every row has the expected column count",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: data/sensors.csv numeric fields are finite",
+      "name": "[Simulated handheld still - renamed #99E58354]: data/sensors.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: JSON and CSV sensor sample counts agree",
+      "name": "[Simulated handheld still - renamed #99E58354]: JSON and CSV sensor sample counts agree",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors_summary.json captureId matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors_summary.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: sensors summary sampleCount matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: manifest sensors summary sampleCount matches",
+      "name": "[Simulated handheld still - renamed #99E58354]: manifest sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README names the capture id and title",
+      "name": "[Simulated handheld still - renamed #99E58354]: README names the capture id and title",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README declares the correct capture source",
+      "name": "[Simulated handheld still - renamed #99E58354]: README declares the correct capture source",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README GPS toggle matches options",
+      "name": "[Simulated handheld still - renamed #99E58354]: README GPS toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README orientation toggle matches options",
+      "name": "[Simulated handheld still - renamed #99E58354]: README orientation toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated handheld still - renamed #499C4353]: README sensor toggle matches options",
+      "name": "[Simulated handheld still - renamed #99E58354]: README sensor toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: capture ZIP exists",
+      "name": "[Simulated city drive - video #8B2A40F0]: capture ZIP exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: ZIP filename is derived from the capture id",
+      "name": "[Simulated city drive - video #8B2A40F0]: ZIP filename is derived from the capture id",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: record zipByteSize matches the file",
+      "name": "[Simulated city drive - video #8B2A40F0]: record zipByteSize matches the file",
       "passed": true,
-      "detail": "199182 vs 199182"
+      "detail": "199196 vs 199196"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: thumbnail file exists",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated city drive - video #15B4D2A9]: thumbnail filename is derived from the capture id",
+      "name": "[Simulated city drive - video #8B2A40F0]: thumbnail file exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: archive entry names are unique",
+      "name": "[Simulated city drive - video #8B2A40F0]: thumbnail filename is derived from the capture id",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated city drive - video #8B2A40F0]: archive entry names are unique",
       "passed": true,
       "detail": "14 entries"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: archive entry names are relative and traversal-free",
+      "name": "[Simulated city drive - video #8B2A40F0]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: archive contains no directory entries",
+      "name": "[Simulated city drive - video #8B2A40F0]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: only stored/deflate compression is used",
+      "name": "[Simulated city drive - video #8B2A40F0]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: archive entries are not encrypted",
+      "name": "[Simulated city drive - video #8B2A40F0]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: every archive entry passes CRC-32 validation",
+      "name": "[Simulated city drive - video #8B2A40F0]: every archive entry passes CRC-32 validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README.txt and manifest.json are present",
+      "name": "[Simulated city drive - video #8B2A40F0]: README.txt and manifest.json are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata.json is present",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata.json is present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata.json parses as JSON",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata.json parses as JSON",
       "passed": true,
       "detail": "dict"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest schemaVersion is 1",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest schemaVersion is 1",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest generator is FieldCam 1.0",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest generator is FieldCam 1.0",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest id matches the library record",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest id matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest and library titles are non-empty",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest and library titles are non-empty",
       "passed": true,
       "detail": "manifest='Simulated city drive - video' library='Simulated city drive - video'"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest kind matches the library record",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest kind matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest source matches the library record",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest source matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest createdAt is ISO-8601 UTC",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest createdAt is ISO-8601 UTC",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest records all capture options",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest records all capture options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: videoEnabled agrees with the capture kind",
+      "name": "[Simulated city drive - video #8B2A40F0]: videoEnabled agrees with the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest window is ordered and parseable",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest window is ordered and parseable",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: any serialized window durationSeconds matches end - start",
+      "name": "[Simulated city drive - video #8B2A40F0]: any serialized window durationSeconds matches end - start",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: shutter time lies inside the capture window",
+      "name": "[Simulated city drive - video #8B2A40F0]: shutter time lies inside the capture window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: time window available for data checks",
+      "name": "[Simulated city drive - video #8B2A40F0]: time window available for data checks",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest file paths are unique",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest file paths are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: every manifest file entry has role, size and 64-hex SHA-256",
+      "name": "[Simulated city drive - video #8B2A40F0]: every manifest file entry has role, size and 64-hex SHA-256",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest file list exactly matches archive payload entries",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest file list exactly matches archive payload entries",
       "passed": true,
       "detail": "listed=12 archive=12"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: every member size and SHA-256 matches the manifest",
+      "name": "[Simulated city drive - video #8B2A40F0]: every member size and SHA-256 matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest references only archived payload files",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest references only archived payload files",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata app identity matches manifest device fields",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata app identity matches manifest device fields",
       "passed": true,
       "detail": "{'build': '1', 'id': 'com.fieldcam.app', 'name': 'FieldCam', 'version': '1.0.0'}"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata ZIP identity matches the capture",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata ZIP identity matches the capture",
       "passed": true,
-      "detail": "{'id': '15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6', 'fileName': '15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip', 'capturedAt': '2026-12-20T09:00:04.000Z'}"
+      "detail": "{'id': '8B2A40F0-919E-49C0-A3AF-43C27DF5BD36', 'fileName': '8B2A40F0-919E-49C0-A3AF-43C27DF5BD36.zip', 'capturedAt': '2026-12-20T09:00:04.000Z'}"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata exportedAt is ISO-8601 and not before capture time",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata exportedAt is ISO-8601 and not before capture time",
       "passed": true,
-      "detail": "2026-12-21T08:36:38.922Z"
+      "detail": "2026-12-21T09:58:15.487Z"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: metadata.json is listed with the metadata role",
+      "name": "[Simulated city drive - video #8B2A40F0]: metadata.json is listed with the metadata role",
       "passed": true,
-      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '7ac0066c7842d1ea3b73a2049f48e5ef41e7576ba093f63a90fa6e6ed8065883'}]"
+      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': 'c802934f5c2d4d4afa2824f6d99d47db2172bf279be616ef8bc564d8b6c95699'}]"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: declared media file exists in the archive",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated city drive - video #15B4D2A9]: media size and SHA-256 match the manifest",
+      "name": "[Simulated city drive - video #8B2A40F0]: declared media file exists in the archive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: media is listed with the media role",
+      "name": "[Simulated city drive - video #8B2A40F0]: media size and SHA-256 match the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library media metadata matches the manifest",
+      "name": "[Simulated city drive - video #8B2A40F0]: media is listed with the media role",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: media content type matches the capture kind",
+      "name": "[Simulated city drive - video #8B2A40F0]: library media metadata matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: media starts with an ISO-BMFF ftyp box",
+      "name": "[Simulated city drive - video #8B2A40F0]: media content type matches the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library duration matches manifest media/window duration",
+      "name": "[Simulated city drive - video #8B2A40F0]: media starts with an ISO-BMFF ftyp box",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated city drive - video #8B2A40F0]: library duration matches manifest media/window duration",
       "passed": true,
       "detail": "4 vs 4.000"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library sample counts agree with manifest recordCounts",
+      "name": "[Simulated city drive - video #8B2A40F0]: library sample counts agree with manifest recordCounts",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location files are present exactly when the recordLocation toggle is on",
+      "name": "[Simulated city drive - video #8B2A40F0]: location files are present exactly when the recordLocation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location record count matches file presence",
+      "name": "[Simulated city drive - video #8B2A40F0]: location record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library has-location flag matches bundled data",
+      "name": "[Simulated city drive - video #8B2A40F0]: library has-location flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest location summary is present exactly when data is bundled",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest location summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation files are present exactly when the recordOrientation toggle is on",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation files are present exactly when the recordOrientation toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation record count matches file presence",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library has-orientation flag matches bundled data",
+      "name": "[Simulated city drive - video #8B2A40F0]: library has-orientation flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest orientation summary is present exactly when data is bundled",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest orientation summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors files are present exactly when the recordSensors toggle is on",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors files are present exactly when the recordSensors toggle is on",
       "passed": true,
       "detail": "toggle=True files=3"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors record count matches file presence",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library has-sensors flag matches bundled data",
+      "name": "[Simulated city drive - video #8B2A40F0]: library has-sensors flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest sensors summary is present exactly when data is bundled",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest sensors summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location summary object exists",
+      "name": "[Simulated city drive - video #8B2A40F0]: location summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation summary object exists",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors summary object exists",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors summary object exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location.json captureId matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: location.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location.json count equals the number of samples",
+      "name": "[Simulated city drive - video #8B2A40F0]: location.json count equals the number of samples",
       "passed": true,
       "detail": "81 vs 81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location latitudes/longitudes are finite and in range",
+      "name": "[Simulated city drive - video #8B2A40F0]: location latitudes/longitudes are finite and in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location speed/course fields are in range",
+      "name": "[Simulated city drive - video #8B2A40F0]: location speed/course fields are in range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location horizontal accuracy is positive",
+      "name": "[Simulated city drive - video #8B2A40F0]: location horizontal accuracy is positive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location sample timestamps fall inside the manifest window",
+      "name": "[Simulated city drive - video #8B2A40F0]: location sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location sample timestamps are nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: location sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location summary sampleCount matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: location summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location summary start/end match the first and last sample",
+      "name": "[Simulated city drive - video #8B2A40F0]: location summary start/end match the first and last sample",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: library start/end latitude matches the samples",
+      "name": "[Simulated city drive - video #8B2A40F0]: library start/end latitude matches the samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location.geojson is a non-empty FeatureCollection",
+      "name": "[Simulated city drive - video #8B2A40F0]: location.geojson is a non-empty FeatureCollection",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location.geojson contains exactly one LineString track",
+      "name": "[Simulated city drive - video #8B2A40F0]: location.geojson contains exactly one LineString track",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: location.geojson contains one Point per location sample",
+      "name": "[Simulated city drive - video #8B2A40F0]: location.geojson contains one Point per location sample",
       "passed": true,
       "detail": "points=81 samples=81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: GeoJSON track coordinate count matches samples",
+      "name": "[Simulated city drive - video #8B2A40F0]: GeoJSON track coordinate count matches samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: GeoJSON track coordinates are valid lon/lat pairs",
+      "name": "[Simulated city drive - video #8B2A40F0]: GeoJSON track coordinates are valid lon/lat pairs",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: GeoJSON track captureId matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: GeoJSON track captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: GeoJSON sample points have at least lon/lat coordinates",
+      "name": "[Simulated city drive - video #8B2A40F0]: GeoJSON sample points have at least lon/lat coordinates",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv header matches the documented schema",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv row count matches sample count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv row count matches sample count",
       "passed": true,
       "detail": "rows=81 expected=81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv every row has the expected column count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/location.csv numeric fields are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/location.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation.json captureId matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation.json heading count matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation.json heading count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation.json orientation count matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation.json orientation count matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: true headings are in [0, 360)",
+      "name": "[Simulated city drive - video #8B2A40F0]: true headings are in [0, 360)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation roll/pitch/yaw fields are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation roll/pitch/yaw fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: posture values are from the documented enum",
+      "name": "[Simulated city drive - video #8B2A40F0]: posture values are from the documented enum",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: heading sample timestamps fall inside the manifest window",
+      "name": "[Simulated city drive - video #8B2A40F0]: heading sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: heading sample timestamps are nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: heading sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation sample timestamps fall inside the manifest window",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation sample timestamps are nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: orientation summary counts match",
+      "name": "[Simulated city drive - video #8B2A40F0]: orientation summary counts match",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv header matches the documented schema",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv row count matches sample count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv row count matches sample count",
       "passed": true,
       "detail": "rows=81 expected=81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv every row has the expected column count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/heading.csv numeric fields are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/heading.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: heading.csv count matches heading samples",
+      "name": "[Simulated city drive - video #8B2A40F0]: heading.csv count matches heading samples",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv header matches the documented schema",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv row count matches sample count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv row count matches sample count",
       "passed": true,
       "detail": "rows=81 expected=81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv every row has the expected column count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/orientation.csv numeric fields are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/orientation.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors.json captureId matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors.json count matches sample count",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors.json count matches sample count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensor acceleration/rotation/magnetic/pressure values are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensor acceleration/rotation/magnetic/pressure values are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: barometric pressure is in a plausible sea-level-adjusted range",
+      "name": "[Simulated city drive - video #8B2A40F0]: barometric pressure is in a plausible sea-level-adjusted range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: gravity vector magnitude is approximately 1 g",
+      "name": "[Simulated city drive - video #8B2A40F0]: gravity vector magnitude is approximately 1 g",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: magnetic field magnitude is in the plausible 20-80 uT range",
+      "name": "[Simulated city drive - video #8B2A40F0]: magnetic field magnitude is in the plausible 20-80 uT range",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensor sample timestamps fall inside the manifest window",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensor sample timestamps fall inside the manifest window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensor sample timestamps are nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensor sample timestamps are nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv header matches the documented schema",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv row count matches sample count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv row count matches sample count",
       "passed": true,
       "detail": "rows=81 expected=81"
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv every row has the expected column count",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv every row has the expected column count",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv timestamps are parseable and nondecreasing",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv timestamps are parseable and nondecreasing",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv rows fall inside the manifest window (start inclusive, end exclusive-ish)",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: data/sensors.csv numeric fields are finite",
+      "name": "[Simulated city drive - video #8B2A40F0]: data/sensors.csv numeric fields are finite",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: JSON and CSV sensor sample counts agree",
+      "name": "[Simulated city drive - video #8B2A40F0]: JSON and CSV sensor sample counts agree",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors_summary.json captureId matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors_summary.json captureId matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: sensors summary sampleCount matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: manifest sensors summary sampleCount matches",
+      "name": "[Simulated city drive - video #8B2A40F0]: manifest sensors summary sampleCount matches",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README names the capture id and title",
+      "name": "[Simulated city drive - video #8B2A40F0]: README names the capture id and title",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README declares the correct capture source",
+      "name": "[Simulated city drive - video #8B2A40F0]: README declares the correct capture source",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README GPS toggle matches options",
+      "name": "[Simulated city drive - video #8B2A40F0]: README GPS toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README orientation toggle matches options",
+      "name": "[Simulated city drive - video #8B2A40F0]: README orientation toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated city drive - video #15B4D2A9]: README sensor toggle matches options",
+      "name": "[Simulated city drive - video #8B2A40F0]: README sensor toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: capture ZIP exists",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: capture ZIP exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: ZIP filename is derived from the capture id",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: ZIP filename is derived from the capture id",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: record zipByteSize matches the file",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: record zipByteSize matches the file",
       "passed": true,
-      "detail": "161228 vs 161228"
+      "detail": "161234 vs 161234"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: thumbnail file exists",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: thumbnail filename is derived from the capture id",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: thumbnail file exists",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: archive entry names are unique",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: thumbnail filename is derived from the capture id",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: archive entry names are unique",
       "passed": true,
       "detail": "5 entries"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: archive entry names are relative and traversal-free",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: archive contains no directory entries",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: only stored/deflate compression is used",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: archive entries are not encrypted",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: every archive entry passes CRC-32 validation",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: every archive entry passes CRC-32 validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README.txt and manifest.json are present",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README.txt and manifest.json are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata.json is present",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata.json is present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata.json parses as JSON",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata.json parses as JSON",
       "passed": true,
       "detail": "dict"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest schemaVersion is 1",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest schemaVersion is 1",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest generator is FieldCam 1.0",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest generator is FieldCam 1.0",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest id matches the library record",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest id matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest and library titles are non-empty",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest and library titles are non-empty",
       "passed": true,
       "detail": "manifest='Simulated camera-only photo - all data toggles off' library='Simulated camera-only photo - all data toggles off'"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest kind matches the library record",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest kind matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest source matches the library record",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest source matches the library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest createdAt is ISO-8601 UTC",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest createdAt is ISO-8601 UTC",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest records all capture options",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest records all capture options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: videoEnabled agrees with the capture kind",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: videoEnabled agrees with the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest window is ordered and parseable",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest window is ordered and parseable",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: any serialized window durationSeconds matches end - start",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: any serialized window durationSeconds matches end - start",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: shutter time lies inside the capture window",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: shutter time lies inside the capture window",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: time window available for data checks",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: time window available for data checks",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest file paths are unique",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest file paths are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: every manifest file entry has role, size and 64-hex SHA-256",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: every manifest file entry has role, size and 64-hex SHA-256",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest file list exactly matches archive payload entries",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest file list exactly matches archive payload entries",
       "passed": true,
       "detail": "listed=3 archive=3"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: every member size and SHA-256 matches the manifest",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: every member size and SHA-256 matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest references only archived payload files",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest references only archived payload files",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata app identity matches manifest device fields",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata app identity matches manifest device fields",
       "passed": true,
       "detail": "{'build': '1', 'id': 'com.fieldcam.app', 'name': 'FieldCam', 'version': '1.0.0'}"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata ZIP identity matches the capture",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata ZIP identity matches the capture",
       "passed": true,
-      "detail": "{'id': 'D2CED126-ECBC-4BBC-A6C8-1395DFA7619B', 'fileName': 'D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip', 'capturedAt': '2026-12-20T09:00:02.000Z'}"
+      "detail": "{'id': 'C7D30923-D570-4765-AC73-F012A3F441D8', 'fileName': 'C7D30923-D570-4765-AC73-F012A3F441D8.zip', 'capturedAt': '2026-12-20T09:00:02.000Z'}"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata exportedAt is ISO-8601 and not before capture time",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata exportedAt is ISO-8601 and not before capture time",
       "passed": true,
-      "detail": "2026-12-21T08:36:39.984Z"
+      "detail": "2026-12-21T09:58:16.594Z"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: metadata.json is listed with the metadata role",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: metadata.json is listed with the metadata role",
       "passed": true,
-      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '00ea9dc78c5846e59e9c929a5af5f5e625dd76e4e459943c0c50842be0d84a88'}]"
+      "detail": "[{'byteSize': 364, 'contentType': 'application/json', 'path': 'metadata.json', 'role': 'metadata', 'sha256': '425efa821948b08f984373c1d0273baa6bbb814a369e25bff9466675f520c0b3'}]"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: declared media file exists in the archive",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: media size and SHA-256 match the manifest",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: declared media file exists in the archive",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: media is listed with the media role",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: media size and SHA-256 match the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library media metadata matches the manifest",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: media is listed with the media role",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: media content type matches the capture kind",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library media metadata matches the manifest",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: media is a complete JPEG stream",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: media content type matches the capture kind",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library duration matches manifest media/window duration",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: media is a complete JPEG stream",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library duration matches manifest media/window duration",
       "passed": true,
       "detail": "0 vs 0.000"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library sample counts agree with manifest recordCounts",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library sample counts agree with manifest recordCounts",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: location files are present exactly when the recordLocation toggle is on",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: location files are present exactly when the recordLocation toggle is on",
       "passed": true,
       "detail": "toggle=False files=0"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: location record count matches file presence",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: location record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library has-location flag matches bundled data",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library has-location flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest location summary is present exactly when data is bundled",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest location summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: orientation files are present exactly when the recordOrientation toggle is on",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: orientation files are present exactly when the recordOrientation toggle is on",
       "passed": true,
       "detail": "toggle=False files=0"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: orientation record count matches file presence",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: orientation record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library has-orientation flag matches bundled data",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library has-orientation flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest orientation summary is present exactly when data is bundled",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest orientation summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: sensors files are present exactly when the recordSensors toggle is on",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: sensors files are present exactly when the recordSensors toggle is on",
       "passed": true,
       "detail": "toggle=False files=0"
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: sensors record count matches file presence",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: sensors record count matches file presence",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: library has-sensors flag matches bundled data",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: library has-sensors flag matches bundled data",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: manifest sensors summary is present exactly when data is bundled",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: manifest sensors summary is present exactly when data is bundled",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README names the capture id and title",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README names the capture id and title",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README declares the correct capture source",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README declares the correct capture source",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README GPS toggle matches options",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README GPS toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README orientation toggle matches options",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README orientation toggle matches options",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[Simulated camera-only photo - all data toggles off #D2CED126]: README sensor toggle matches options",
+      "name": "[Simulated camera-only photo - all data toggles off #C7D30923]: README sensor toggle matches options",
       "passed": true,
       "detail": ""
     },
@@ -2718,117 +2718,117 @@
       "detail": "count=1"
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export filename follows FieldCam-Export-YYYYMMDD-HHmmss.zip",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export filename follows FieldCam-Export-YYYYMMDD-HHmmss.zip",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: archive entry names are unique",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: archive entry names are unique",
       "passed": true,
       "detail": "8 entries"
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: archive entry names are relative and traversal-free",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: archive entry names are relative and traversal-free",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: archive contains no directory entries",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: archive contains no directory entries",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: only stored/deflate compression is used",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: only stored/deflate compression is used",
       "passed": true,
       "detail": "methods=0,8"
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: archive entries are not encrypted",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: archive entries are not encrypted",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export ZIP passes CRC validation",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export ZIP passes CRC validation",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: README, export manifest and catalog are present",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: README, export manifest and catalog are present",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest identity is valid",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest identity is valid",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest archiveName matches the filename",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest archiveName matches the filename",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest count matches the library",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest count matches the library",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: exportedAt is ISO-8601",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: exportedAt is ISO-8601",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: archive contains every library capture and nothing extra",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: archive contains every library capture and nothing extra",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export has exactly README, manifest, catalog and captures",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export has exactly README, manifest, catalog and captures",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: every embedded capture ZIP is byte-identical to the library copy",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: every embedded capture ZIP is byte-identical to the library copy",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest metadata matches every library record",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest metadata matches every library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest total bytes matches the embedded captures",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest total bytes matches the embedded captures",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export manifest capture ids are unique",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export manifest capture ids are unique",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: catalog header matches the documented schema",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: catalog header matches the documented schema",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: catalog row count matches the library",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: catalog row count matches the library",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: every catalog row matches its library record",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: every catalog row matches its library record",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export README states the capture count and header",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export README states the capture count and header",
       "passed": true,
       "detail": ""
     },
     {
-      "name": "[export FieldCam-Export-20261221-153640.zip]: export README references the archive name and export time",
+      "name": "[export FieldCam-Export-20261221-165816.zip]: export README references the archive name and export time",
       "passed": true,
       "detail": ""
     },

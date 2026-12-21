@@ -1,6 +1,6 @@
 Building for debugging...
 [Using on-disk description]
-Build complete! (0.86 secs)
+Build complete! (1.05 secs)
 warning: unable to create symbolic link at D:\image\fieldcam\FieldCamCore\.build\debug: encountered an I/O error (code: 512) while reading D:\image\fieldcam\FieldCamCore\.build\debug
 [PASS] SHA-256('abc') matches FIPS 180-4 vector - ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 [PASS] SHA-256('') matches FIPS 180-4 vector - e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -28,11 +28,11 @@ warning: unable to create symbolic link at D:\image\fieldcam\FieldCamCore\.build
 [PASS] Store window [4,5] s yields 21 samples per stream - counts=21/21/21/21
 [PASS] Summary builder produces location/orientation/sensor summaries
 [PASS] Summary statistics are finite and positive - dist=2.77m headingTravel=13.8deg peakAccel=0.255g
-Saved Simulated walking loop - photo -> 48EC8D30-B902-45B7-95C9-A5E171152A49.zip (199125 bytes)
-Saved Simulated walking loop - GPS and sensors off -> D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip (169562 bytes)
-Saved Simulated city drive - video -> 15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip (199182 bytes)
-Saved Simulated handheld still - photo -> 499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip (197589 bytes)
-Saved Simulated camera-only photo - all data toggles off -> D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip (161228 bytes)
+Saved Simulated walking loop - photo -> F5082745-A9D7-490A-9F93-021F2E6DD4C1.zip (199120 bytes)
+Saved Simulated walking loop - GPS and sensors off -> EA13E864-C249-470A-ABB7-13A7D1A58451.zip (169561 bytes)
+Saved Simulated city drive - video -> 8B2A40F0-919E-49C0-A3AF-43C27DF5BD36.zip (199196 bytes)
+Saved Simulated handheld still - photo -> 99E58354-1FE5-435D-AF0E-B2E2D84DEF52.zip (197594 bytes)
+Saved Simulated camera-only photo - all data toggles off -> C7D30923-D570-4765-AC73-F012A3F441D8.zip (161234 bytes)
 [PASS] Library lists 5 captures newest first - count=5
 [PASS] Rename updates the persisted title
 [PASS] Blank title is rejected
@@ -40,8 +40,8 @@ Saved Simulated camera-only photo - all data toggles off -> D2CED126-ECBC-4BBC-A
 [PASS] Library index survives reopening
 [PASS] Delete removes archive, thumbnail and index entry
 [PASS] Export-all contains catalog and all capture archives - entries=8
-[PASS] Export-all archive size matches result - bytes=930647
-[PASS] Export manifest lists 5 captures and total bytes - total=926686
+[PASS] Export-all archive size matches result - bytes=930683
+[PASS] Export manifest lists 5 captures and total bytes - total=926705
 [PASS] Catalog includes the renamed capture
 [PASS] Embedded capture archives are byte-identical to originals
 [PASS] Last-export timestamps are recorded

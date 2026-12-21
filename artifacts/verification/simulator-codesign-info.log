@@ -4,12 +4,12 @@ Identifier=com.fieldcam.app
 Format=app bundle with Mach-O thin (arm64)
 CodeDirectory v=20400 size=521 flags=0x2(adhoc) hashes=10+3 location=embedded
 Hash type=sha256 size=32
-CandidateCDHash sha256=237184ffd1f994213790822d3143695b2ee114c6
-CandidateCDHashFull sha256=237184ffd1f994213790822d3143695b2ee114c64029b3acefb91916d53046b7
+CandidateCDHash sha256=344ee7d98eebf485ee9f35f7f2d89edad4821739
+CandidateCDHashFull sha256=344ee7d98eebf485ee9f35f7f2d89edad4821739e53307710f60c543efac3108
 Hash choices=sha256
-CMSDigest=237184ffd1f994213790822d3143695b2ee114c64029b3acefb91916d53046b7
+CMSDigest=344ee7d98eebf485ee9f35f7f2d89edad4821739e53307710f60c543efac3108
 CMSDigestType=2
-CDHash=237184ffd1f994213790822d3143695b2ee114c6
+CDHash=344ee7d98eebf485ee9f35f7f2d89edad4821739
 Signature=adhoc
 Info.plist entries=37
 TeamIdentifier=not set
@@ -24,12 +24,12 @@ Identifier=com.fieldcam.app.virtual
 Format=app bundle with Mach-O thin (arm64)
 CodeDirectory v=20400 size=529 flags=0x2(adhoc) hashes=10+3 location=embedded
 Hash type=sha256 size=32
-CandidateCDHash sha256=90aa862b2df7b2616b8b8be34d4ded0a2c8b8cdb
-CandidateCDHashFull sha256=90aa862b2df7b2616b8b8be34d4ded0a2c8b8cdba86407f7259dfb5e691f0abb
+CandidateCDHash sha256=5a2c53daa150d6c3425bf46be6a79e1a866c1e22
+CandidateCDHashFull sha256=5a2c53daa150d6c3425bf46be6a79e1a866c1e2276f0e96f383129a89149aebe
 Hash choices=sha256
-CMSDigest=90aa862b2df7b2616b8b8be34d4ded0a2c8b8cdba86407f7259dfb5e691f0abb
+CMSDigest=5a2c53daa150d6c3425bf46be6a79e1a866c1e2276f0e96f383129a89149aebe
 CMSDigestType=2
-CDHash=90aa862b2df7b2616b8b8be34d4ded0a2c8b8cdb
+CDHash=5a2c53daa150d6c3425bf46be6a79e1a866c1e22
 Signature=adhoc
 Info.plist entries=37
 TeamIdentifier=not set

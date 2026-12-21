@@ -2,7 +2,7 @@
   "captures" : [
     {
       "archiveEntryCount" : 14,
-      "checksum" : "dbac5aff4cb21b4666b77941a889da233156546320eea2e606313a67ec389bfd",
+      "checksum" : "46ecdfc0cddbe5285d3b49a2255825f2951ec8fba7fac39ee7df635ea065c54d",
       "counts" : {
         "headings" : 38,
         "locations" : 38,
@@ -25,7 +25,7 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "48EC8D30-B902-45B7-95C9-A5E171152A49",
+      "id" : "F5082745-A9D7-490A-9F93-021F2E6DD4C1",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
@@ -46,12 +46,12 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated walking loop - photo",
-      "zipBytes" : 199125,
-      "zipFile" : "library/Captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip"
+      "zipBytes" : 199120,
+      "zipFile" : "library/Captures/F5082745-A9D7-490A-9F93-021F2E6DD4C1.zip"
     },
     {
       "archiveEntryCount" : 8,
-      "checksum" : "479348ddc9a01c9e539303cd1c8f65ee030ff56967b645eb5f2675234d19c96c",
+      "checksum" : "4b49314c8736f69da61329f2c4a1ddb4e54c9ab2146e08a461ab3cf0238565cf",
       "counts" : {
         "headings" : 38,
         "locations" : 0,
@@ -68,7 +68,7 @@
         "data/orientation.csv",
         "data/heading.csv"
       ],
-      "id" : "D9ABE137-9B97-46E3-B4B4-14BD100389DA",
+      "id" : "EA13E864-C249-470A-ABB7-13A7D1A58451",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
@@ -83,12 +83,12 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated walking loop - GPS and sensors off",
-      "zipBytes" : 169562,
-      "zipFile" : "library/Captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip"
+      "zipBytes" : 169561,
+      "zipFile" : "library/Captures/EA13E864-C249-470A-ABB7-13A7D1A58451.zip"
     },
     {
       "archiveEntryCount" : 14,
-      "checksum" : "7f7c14c57f8b14c4fce6dd16cb723e897ae07d88e239b2fc6d50f0627015c471",
+      "checksum" : "4f38aecf0cb8a0961f1a0d249bc2b84f25db3b01675dc5e829fbeaced1d6c788",
       "counts" : {
         "headings" : 81,
         "locations" : 81,
@@ -111,7 +111,7 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6",
+      "id" : "8B2A40F0-919E-49C0-A3AF-43C27DF5BD36",
       "kind" : "video",
       "passed" : true,
       "roles" : [
@@ -132,12 +132,12 @@
       "seed" : 20261227,
       "source" : "simulated",
       "title" : "Simulated city drive - video",
-      "zipBytes" : 199182,
-      "zipFile" : "library/Captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip"
+      "zipBytes" : 199196,
+      "zipFile" : "library/Captures/8B2A40F0-919E-49C0-A3AF-43C27DF5BD36.zip"
     },
     {
       "archiveEntryCount" : 14,
-      "checksum" : "a51d8331b0a0314600bf168c45d88c25e3f4cb55142e94c6623dbf224e8a4176",
+      "checksum" : "0fc200a0e57ad67ae5c2ff216f84181aa0fb401b263edc87f79f43e7d4f7396b",
       "counts" : {
         "headings" : 38,
         "locations" : 38,
@@ -160,7 +160,7 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "499C4353-325C-4D23-85C5-6FFF0D5CDE56",
+      "id" : "99E58354-1FE5-435D-AF0E-B2E2D84DEF52",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
@@ -181,12 +181,12 @@
       "seed" : 20261233,
       "source" : "simulated",
       "title" : "Simulated handheld still - photo",
-      "zipBytes" : 197589,
-      "zipFile" : "library/Captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip"
+      "zipBytes" : 197594,
+      "zipFile" : "library/Captures/99E58354-1FE5-435D-AF0E-B2E2D84DEF52.zip"
     },
     {
       "archiveEntryCount" : 5,
-      "checksum" : "3e151f1530a56e4bb14809edc209bf6b8465436e7b71ac5ec3d3a3f1e7a1981f",
+      "checksum" : "cda6b2c7db4c355890356f518f554a0e1f0e3ee58af586360ecf84ef99561b59",
       "counts" : {
         "headings" : 0,
         "locations" : 0,
@@ -200,7 +200,7 @@
         "media/photo.jpg",
         "thumbnail.jpg"
       ],
-      "id" : "D2CED126-ECBC-4BBC-A6C8-1395DFA7619B",
+      "id" : "C7D30923-D570-4765-AC73-F012A3F441D8",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
@@ -212,8 +212,8 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated camera-only photo - all data toggles off",
-      "zipBytes" : 161228,
-      "zipFile" : "library/Captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip"
+      "zipBytes" : 161234,
+      "zipFile" : "library/Captures/C7D30923-D570-4765-AC73-F012A3F441D8.zip"
     }
   ],
   "checks" : [
@@ -1073,12 +1073,12 @@
       "passed" : true
     },
     {
-      "detail" : "bytes=930647",
+      "detail" : "bytes=930683",
       "name" : "Export-all archive size matches result",
       "passed" : true
     },
     {
-      "detail" : "total=926686",
+      "detail" : "total=926705",
       "name" : "Export manifest lists 5 captures and total bytes",
       "passed" : true
     },
@@ -1099,22 +1099,22 @@
     }
   ],
   "exportAll" : {
-    "bytes" : 930647,
+    "bytes" : 930683,
     "captureCount" : 5,
     "entryCount" : 8,
     "entryPaths" : [
       "README.txt",
       "export_manifest.json",
       "catalog.csv",
-      "captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip",
-      "captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip",
-      "captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip",
-      "captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip",
-      "captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip"
+      "captures/EA13E864-C249-470A-ABB7-13A7D1A58451.zip",
+      "captures/F5082745-A9D7-490A-9F93-021F2E6DD4C1.zip",
+      "captures/99E58354-1FE5-435D-AF0E-B2E2D84DEF52.zip",
+      "captures/8B2A40F0-919E-49C0-A3AF-43C27DF5BD36.zip",
+      "captures/C7D30923-D570-4765-AC73-F012A3F441D8.zip"
     ],
-    "zipFile" : "library/Exports/FieldCam-Export-20261221-153640.zip"
+    "zipFile" : "library/Exports/FieldCam-Export-20261221-165816.zip"
   },
-  "generatedAt" : "2026-12-21T08:36:40.470Z",
+  "generatedAt" : "2026-12-21T09:58:16.974Z",
   "passed" : true,
   "simulatorVersion" : "1.0"
 }

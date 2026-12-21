@@ -11,13 +11,13 @@ PASS production app target has source/framework/resource phases - ['PBXFramework
 PASS virtual app target has source/framework/resource phases - ['PBXFrameworksBuildPhase', 'PBXResourcesBuildPhase', 'PBXSourcesBuildPhase']
 PASS production app target build phases count is 3 - 3
 PASS virtual app target build phases count is 3 - 3
-PASS production source build files match shared + real + core (minus SensorSimulator) - 39 files
-PASS production source build files are unique - 39
+PASS production source build files match shared + real + core (minus SensorSimulator) - 41 files
+PASS production source build files are unique - 41
 PASS production excludes the virtual-device backend
 PASS production excludes the simulator engine
 PASS production includes the real-device backend - ['FieldCam/Devices/Real/CameraController.swift', 'FieldCam/Devices/Real/CameraPreviewView.swift', 'FieldCam/Devices/Real/CaptureOrigin.swift', 'FieldCam/Devices/Real/DeviceInfoProvider.swift', 'FieldCam/Devices/Real/LocationTracker.swift', 'FieldCam/Devices/Real/MotionTracker.swift', 'FieldCam/Devices/Real/PermissionsCenter.swift']
-PASS virtual app source build files match shared + virtual + all core - 42 files
-PASS virtual app source build files are unique - 42
+PASS virtual app source build files match shared + virtual + all core - 44 files
+PASS virtual app source build files are unique - 44
 PASS virtual app excludes the real-device backend
 PASS virtual app includes the virtual-device backend - ['FieldCam/Devices/Virtual/SimulatedSceneRenderer.swift', 'FieldCam/Devices/Virtual/VirtualCameraController.swift', 'FieldCam/Devices/Virtual/VirtualCameraPreview.swift', 'FieldCam/Devices/Virtual/VirtualCaptureOrigin.swift', 'FieldCam/Devices/Virtual/VirtualDeviceConfiguration.swift', 'FieldCam/Devices/Virtual/VirtualDeviceInfoProvider.swift', 'FieldCam/Devices/Virtual/VirtualLocationTracker.swift', 'FieldCam/Devices/Virtual/VirtualMotionTracker.swift', 'FieldCam/Devices/Virtual/VirtualPermissionsCenter.swift']
 PASS virtual app includes the simulator engine - ['FieldCamCore/Sources/FieldCamCore/SensorSimulator.swift']

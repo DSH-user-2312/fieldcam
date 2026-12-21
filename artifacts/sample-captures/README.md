@@ -17,11 +17,11 @@ Nothing here is a real-world measurement or a recording from an iPhone.
 
 | # | Title | Kind | Scenario | GPS | Orientation | Sensors | Size | Archive |
 |---:|---|---|---|---|---|---|---:|---|
-| 0 | Simulated walking loop - GPS and sensors off | Photo | walk | off | on | off | 165.6 KiB | `Captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip` |
-| 1 | Simulated walking loop - photo | Photo | walk | on | on | on | 194.5 KiB | `Captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip` |
-| 2 | Simulated handheld still - renamed | Photo | still | on | on | on | 193.0 KiB | `Captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip` |
-| 3 | Simulated city drive - video | Video | drive | on | on | on | 194.5 KiB | `Captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip` |
-| 4 | Simulated camera-only photo - all data toggles off | Photo | walk | off | off | off | 157.4 KiB | `Captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip` |
+| 0 | Simulated walking loop - GPS and sensors off | Photo | walk | off | on | off | 165.6 KiB | `Captures/EA13E864-C249-470A-ABB7-13A7D1A58451.zip` |
+| 1 | Simulated walking loop - photo | Photo | walk | on | on | on | 194.5 KiB | `Captures/F5082745-A9D7-490A-9F93-021F2E6DD4C1.zip` |
+| 2 | Simulated handheld still - renamed | Photo | still | on | on | on | 193.0 KiB | `Captures/99E58354-1FE5-435D-AF0E-B2E2D84DEF52.zip` |
+| 3 | Simulated city drive - video | Video | drive | on | on | on | 194.5 KiB | `Captures/8B2A40F0-919E-49C0-A3AF-43C27DF5BD36.zip` |
+| 4 | Simulated camera-only photo - all data toggles off | Photo | walk | off | off | off | 157.5 KiB | `Captures/C7D30923-D570-4765-AC73-F012A3F441D8.zip` |
 
 Sample/count metadata (locations, headings, orientations, motion samples):
 
@@ -33,8 +33,8 @@ Sample/count metadata (locations, headings, orientations, motion samples):
 
 ## Export-all bundle
 
-- File: `Exports/FieldCam-Export-20261221-153640.zip`
-- Byte size: 930,647 bytes (908.8 KiB)
+- File: `Exports/FieldCam-Export-20261221-165816.zip`
+- Byte size: 930,683 bytes (908.9 KiB)
 - Captures included: 5
 - ZIP entries: 8 (README, export_manifest.json, catalog.csv, and one `captures/<uuid>.zip` per capture)
 

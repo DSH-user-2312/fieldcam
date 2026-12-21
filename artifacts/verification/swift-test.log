@@ -1,92 +1,119 @@
 Building for debugging...
 [Computing dependencies]
-Build complete! (1.04 secs)
+[1 / 13] FieldCamCore
+[4 / 16] FieldCamCore
+[9 / 21] fieldcam-simtest-product
+[11 / 23] FieldCamCoreTests-product
+[13 / 25] FieldCamCoreTests-product
+[14 / 26] FieldCamCore
+[15 / 28] fieldcam-simtest-product
+[15 / 28] FieldCamCore
+[16 / 28] FieldCamCore
+[18 / 28] fieldcam-simtest-product
+[20 / 29] fieldcam-simtest-product
+[21 / 29] fieldcam-simtest-product
+[22 / 29] fieldcam-simtest-product
+[23 / 30] FieldCamCoreTests-product
+[26 / 31] FieldCamCoreTests-product
+[28 / 34] FieldCamCoreTests-test-runner
+[30 / 36] FieldCamCoreTests-test-runner
+[32 / 34] FieldCamCoreTests-test-runner
+[35 / 35] FieldCamCoreTests-test-runner
+Build complete! (11.51 secs)
 warning: unable to create symbolic link at D:\image\fieldcam\FieldCamCore\.build\debug: encountered an I/O error (code: 512) while reading D:\image\fieldcam\FieldCamCore\.build\debug
-Test Suite 'All tests' started at 2026-12-21 15:37:00.735
+Test Suite 'All tests' started at 2026-12-21 16:57:56.175
 
-Test Suite 'Debug-windows-x86_64.xctest' started at 2026-12-21 15:37:00.738
+Test Suite 'Debug-windows-x86_64.xctest' started at 2026-12-21 16:57:56.177
 
-Test Suite 'FieldCamCoreTests' started at 2026-12-21 15:37:00.738
+Test Suite 'FieldCamCoreTests' started at 2026-12-21 16:57:56.177
 
-Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' started at 2026-12-21 15:37:00.738
+Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' started at 2026-12-21 16:57:56.177
 
-Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' passed (0.024 seconds)
+Test Case 'FieldCamCoreTests.testBuilderAllTogglesOffAndValidation' passed (0.022 seconds)
 
-Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' started at 2026-12-21 15:37:00.761
+Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' started at 2026-12-21 16:57:56.199
 
-Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' passed (0.174 seconds)
+Test Case 'FieldCamCoreTests.testBuilderGatesTogglesAndClampsWindow' passed (0.052 seconds)
 
-Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' started at 2026-12-21 15:37:00.935
+Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' started at 2026-12-21 16:57:56.252
 
-Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' passed (0.423 seconds)
+Test Case 'FieldCamCoreTests.testBuilderStoresVideoAndAllData' passed (0.369 seconds)
 
-Test Case 'FieldCamCoreTests.testCRC32CheckValue' started at 2026-12-21 15:37:01.358
+Test Case 'FieldCamCoreTests.testBuilderStreamsFileMediaAndTelemetry' started at 2026-12-21 16:57:56.621
 
-Test Case 'FieldCamCoreTests.testCRC32CheckValue' passed (0.11 seconds)
+Test Case 'FieldCamCoreTests.testBuilderStreamsFileMediaAndTelemetry' passed (1.116 seconds)
 
-Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' started at 2026-12-21 15:37:01.469
+Test Case 'FieldCamCoreTests.testCRC32CheckValue' started at 2026-12-21 16:57:57.737
 
-Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' passed (0.011 seconds)
+Test Case 'FieldCamCoreTests.testCRC32CheckValue' passed (0.0 seconds)
 
-Test Case 'FieldCamCoreTests.testDeviceInfoDecodesLegacyManifestWithoutAppIdentity' started at 2026-12-21 15:37:01.480
+Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' started at 2026-12-21 16:57:57.737
+
+Test Case 'FieldCamCoreTests.testDeflateInflateRoundTrips' passed (0.008 seconds)
+
+Test Case 'FieldCamCoreTests.testDeviceInfoDecodesLegacyManifestWithoutAppIdentity' started at 2026-12-21 16:57:57.745
 
 Test Case 'FieldCamCoreTests.testDeviceInfoDecodesLegacyManifestWithoutAppIdentity' passed (0.0 seconds)
 
-Test Case 'FieldCamCoreTests.testInflateRejectsTruncatedStream' started at 2026-12-21 15:37:01.480
+Test Case 'FieldCamCoreTests.testInflateRejectsTruncatedStream' started at 2026-12-21 16:57:57.745
 
 Test Case 'FieldCamCoreTests.testInflateRejectsTruncatedStream' passed (0.0 seconds)
 
-Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' started at 2026-12-21 15:37:01.481
+Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' started at 2026-12-21 16:57:57.745
 
-Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' passed (0.339 seconds)
+Test Case 'FieldCamCoreTests.testLibraryLifecycleAndExportAll' passed (0.331 seconds)
 
-Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' started at 2026-12-21 15:37:01.819
+Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' started at 2026-12-21 16:57:58.076
 
-Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' passed (0.009 seconds)
+Test Case 'FieldCamCoreTests.testLibraryRecoversFromCorruptIndex' passed (0.119 seconds)
 
-Test Case 'FieldCamCoreTests.testPostureClassifier' started at 2026-12-21 15:37:01.828
+Test Case 'FieldCamCoreTests.testPostureClassifier' started at 2026-12-21 16:57:58.195
 
 Test Case 'FieldCamCoreTests.testPostureClassifier' passed (0.0 seconds)
 
-Test Case 'FieldCamCoreTests.testSHA256Vectors' started at 2026-12-21 15:37:01.829
+Test Case 'FieldCamCoreTests.testSHA256Vectors' started at 2026-12-21 16:57:58.195
 
-Test Case 'FieldCamCoreTests.testSHA256Vectors' passed (0.0 seconds)
+Test Case 'FieldCamCoreTests.testSHA256Vectors' passed (0.001 seconds)
 
-Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' started at 2026-12-21 15:37:01.829
+Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' started at 2026-12-21 16:57:58.196
 
-Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' passed (0.01 seconds)
+Test Case 'FieldCamCoreTests.testSampleStoreWindowingAndPruning' passed (0.018 seconds)
 
-Test Case 'FieldCamCoreTests.testScenarioDifferentiation' started at 2026-12-21 15:37:01.839
+Test Case 'FieldCamCoreTests.testScenarioDifferentiation' started at 2026-12-21 16:57:58.213
 
 Test Case 'FieldCamCoreTests.testScenarioDifferentiation' passed (0.002 seconds)
 
-Test Case 'FieldCamCoreTests.testSimulatorDeterminismAndRanges' started at 2026-12-21 15:37:01.841
+Test Case 'FieldCamCoreTests.testSimulatorDeterminismAndRanges' started at 2026-12-21 16:57:58.216
 
 Test Case 'FieldCamCoreTests.testSimulatorDeterminismAndRanges' passed (0.001 seconds)
 
-Test Case 'FieldCamCoreTests.testTitleAndFileComponentFormatting' started at 2026-12-21 15:37:01.842
+Test Case 'FieldCamCoreTests.testTitleAndFileComponentFormatting' started at 2026-12-21 16:57:58.216
 
 Test Case 'FieldCamCoreTests.testTitleAndFileComponentFormatting' passed (0.0 seconds)
 
-Test Case 'FieldCamCoreTests.testZipRejectsInvalidAndDuplicatePaths' started at 2026-12-21 15:37:01.842
+Test Case 'FieldCamCoreTests.testZip64WriterAndStreamingFileEntryRoundTrip' started at 2026-12-21 16:57:58.217
+
+Test Case 'FieldCamCoreTests.testZip64WriterAndStreamingFileEntryRoundTrip' passed (0.236 seconds)
+
+Test Case 'FieldCamCoreTests.testZipRejectsInvalidAndDuplicatePaths' started at 2026-12-21 16:57:58.453
 
 Test Case 'FieldCamCoreTests.testZipRejectsInvalidAndDuplicatePaths' passed (0.004 seconds)
 
-Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' started at 2026-12-21 15:37:01.846
+Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' started at 2026-12-21 16:57:58.457
 
-Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' passed (0.023 seconds)
+Test Case 'FieldCamCoreTests.testZipRoundTripAcrossMethods' passed (0.015 seconds)
 
-Test Suite 'FieldCamCoreTests' passed at 2026-12-21 15:37:01.868
+Test Suite 'FieldCamCoreTests' passed at 2026-12-21 16:57:58.472
 
-	 Executed 17 tests, with 0 failures (0 unexpected) in 1.13 (1.13) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 2.294 (2.294) seconds
 
-Test Suite 'Debug-windows-x86_64.xctest' passed at 2026-12-21 15:37:01.868
+Test Suite 'Debug-windows-x86_64.xctest' passed at 2026-12-21 16:57:58.472
 
-	 Executed 17 tests, with 0 failures (0 unexpected) in 1.13 (1.13) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 2.294 (2.294) seconds
 
-Test Suite 'All tests' passed at 2026-12-21 15:37:01.868
+Test Suite 'All tests' passed at 2026-12-21 16:57:58.472
 
-	 Executed 17 tests, with 0 failures (0 unexpected) in 1.13 (1.13) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 2.294 (2.294) seconds
 
 ◊ Test run started.
 

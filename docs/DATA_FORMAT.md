@@ -17,7 +17,8 @@ This document describes schema version 1 as produced by the Swift implementation
 - **Angles** for course/headings are degrees clockwise from true north; yaw is normalized to
   `0..<360`. Roll and pitch are signed attitude angles in degrees.
 - **Integrity**: SHA-256 is lowercase hex. ZIP entries use CRC-32 and stored (method 0) or deflate
-  (method 8) compression; entries are never encrypted.
+  (method 8) compression; entries are never encrypted. Captures use classic ZIP records normally and
+  ZIP64 records when an entry or the archive would exceed 4 GiB.
 - **Naming**: archive and thumbnail filenames derive from the lowercase/uppercase UUID string as
   produced by Foundation (`<UUID>.zip`, `<UUID>.jpg`).
 
@@ -53,6 +54,11 @@ Notes:
 - The main media and thumbnail are written with ZIP method 0 (stored) to avoid paying CPU
   compression again for already-compressed JPEG/H.264 data. Text/JSON/CSV members use
   `automatic` compression: deflate when it makes the member smaller, otherwise store.
+- Photos and the CLI harness use the in-memory builder path. App video passes the temporary movie
+  file URL and on-disk JSON-Lines sensor logs to `CaptureBuilder`; a streaming sidecar pass writes
+  the same archive members while keeping memory bounded. The temporary movie and logs are removed
+  after the ZIP has been stored; the archive is the durable capture. Long videos have no fixed
+  duration limit, but finalization requires free space for the archive in addition to the raw movie.
 - Capture builder applies the toggles and window again defensively. Disabled recorders, and samples
   outside `window.start ... window.end` (with a 1 ms inclusive tolerance), are dropped before
   hashing or writing.
@@ -127,8 +133,10 @@ Top-level fields (schema version 1):
 - A summary section is absent when its recorder produced no samples. Disabling a recorder removes the
   files and summary, even if the sample store held data from that recorder.
 
-JSON is encoded with sorted keys; most human-facing sidecars are pretty-printed with a trailing
-newline. `sensors.json` is intentionally compact.
+JSON is encoded with sorted keys. Sidecars produced by the in-memory builder are pretty-printed with
+a trailing newline (except intentionally compact `sensors.json`); streaming video sidecars are
+compact but semantically identical and parse to the same documents. Media entries are byte-for-byte
+the recorded file; their manifest SHA-256/byte size match the stored media.
 
 ### `metadata.json`
 

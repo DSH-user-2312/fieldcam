@@ -32,7 +32,7 @@
     {
       "name": "capture ZIP exists in app library",
       "passed": true,
-      "detail": "artifacts/simulator/app-container-library/Captures/BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip"
+      "detail": "artifacts/simulator/app-container-library/Captures/2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip"
     },
     {
       "name": "ZIP CRC test passes",
@@ -72,12 +72,12 @@
     {
       "name": "metadata ZIP identity matches the library record and has a valid export time",
       "passed": true,
-      "detail": "{'id': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6', 'fileName': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip', 'capturedAt': '2026-12-21T08:41:00.297Z', 'exportedAt': '2026-12-21T08:41:00.681Z'}"
+      "detail": "{'id': '2EB3E361-D876-4DCC-A354-D4EDC4CA55B2', 'fileName': '2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip', 'capturedAt': '2026-12-21T09:55:51.664Z', 'exportedAt': '2026-12-21T09:55:52.040Z'}"
     },
     {
       "name": "simulated sensor channel produced all four tables",
       "passed": true,
-      "detail": "{'location_rows': 36, 'heading_rows': 36, 'orientation_rows': 36, 'sensor_rows': 36}"
+      "detail": "{'location_rows': 35, 'heading_rows': 35, 'orientation_rows': 35, 'sensor_rows': 35}"
     },
     {
       "name": "GPS rows are finite and stay near the configured simulator base",
@@ -87,22 +87,22 @@
     {
       "name": "heading rows are finite degrees in [0, 360]",
       "passed": true,
-      "detail": "341.80"
+      "detail": "350.80"
     },
     {
       "name": "CSV row counts match manifest summaries",
       "passed": true,
-      "detail": "{'location': [36, 36], 'heading': [36, 36], 'orientation': [36, 36], 'sensors': [36, 36]}"
+      "detail": "{'location': [35, 35], 'heading': [35, 35], 'orientation': [35, 35], 'sensors': [35, 35]}"
     },
     {
       "name": "library record sample counts match CSV rows",
       "passed": true,
-      "detail": "{'headings': 36, 'locations': 36, 'orientations': 36, 'sensors': 36}"
+      "detail": "{'headings': 35, 'locations': 35, 'orientations': 35, 'sensors': 35}"
     },
     {
       "name": "photo bytes and SHA-256 match manifest and library record",
       "passed": true,
-      "detail": "175671 bytes, 50197cdb693d2ee8\u2026"
+      "detail": "176365 bytes, 3e5b53a865f1f63f\u2026"
     },
     {
       "name": "manifest file list covers metadata, media and simulated data tables",
@@ -111,17 +111,17 @@
     }
   ],
   "capture": {
-    "id": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6",
-    "title": "Photo 2026-12-21 08:41:00",
-    "createdAt": "2026-12-21T08:41:00.297Z",
-    "zipFileName": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip",
-    "zipByteSize": 236326
+    "id": "2EB3E361-D876-4DCC-A354-D4EDC4CA55B2",
+    "title": "Photo 2026-12-21 09:55:51",
+    "createdAt": "2026-12-21T09:55:51.664Z",
+    "zipFileName": "2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip",
+    "zipByteSize": 237997
   },
   "archivedCaptureZIP": "artifacts/simulator/FieldCam-simulated-walk-capture.zip",
   "manifest": {
     "source": "simulated",
     "kind": "photo",
-    "createdAt": "2026-12-21T08:41:00.297Z",
+    "createdAt": "2026-12-21T09:55:51.664Z",
     "simulation": {
       "baseAltitudeMeters": 12,
       "baseLatitude": 10.7769,
@@ -162,18 +162,18 @@
     },
     "schemaVersion": 1,
     "zip": {
-      "capturedAt": "2026-12-21T08:41:00.297Z",
-      "exportedAt": "2026-12-21T08:41:00.681Z",
-      "fileName": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip",
-      "id": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6"
+      "capturedAt": "2026-12-21T09:55:51.664Z",
+      "exportedAt": "2026-12-21T09:55:52.040Z",
+      "fileName": "2EB3E361-D876-4DCC-A354-D4EDC4CA55B2.zip",
+      "id": "2EB3E361-D876-4DCC-A354-D4EDC4CA55B2"
     }
   },
   "rowCounts": {
-    "location_rows": 36,
-    "heading_rows": 36,
-    "orientation_rows": 36,
-    "sensor_rows": 36
+    "location_rows": 35,
+    "heading_rows": 35,
+    "orientation_rows": 35,
+    "sensor_rows": 35
   },
-  "mediaSHA256": "50197cdb693d2ee89aea470a5d683278400999b3b3e7dc794ba0d5da258723f3",
+  "mediaSHA256": "3e5b53a865f1f63fe2988a81f92f4e887a762fe733938730c857b869e64d20fa",
   "passed": true
 }
