@@ -198,8 +198,7 @@ struct CameraScreen: View {
                 if model.isRecording || model.isFinalizing {
                     RecordingStatusPill(
                         isRecording: model.isRecording,
-                        elapsed: model.recordingElapsed,
-                        maxDuration: model.maxRecordingDuration
+                        elapsed: model.recordingElapsed
                     )
                 } else if model.isCapturing || model.isStartingRecording {
                     HStack(spacing: 6) {
@@ -330,7 +329,6 @@ struct CameraScreen: View {
                     isVideoMode: model.videoEnabled,
                     isRecording: model.isRecording,
                     isBusy: model.isCapturing || model.isFinalizing || model.isStartingRecording,
-                    progress: model.maxRecordingDuration > 0 ? model.recordingElapsed / model.maxRecordingDuration : 0,
                     zoomLabel: AppFormat.zoom(model.zoomReadout)
                 ) {
                     model.shutterTapped()
@@ -480,20 +478,18 @@ struct ShutterButton: View {
     let isVideoMode: Bool
     let isRecording: Bool
     let isBusy: Bool
-    let progress: Double
     let zoomLabel: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             ZStack {
-                if isVideoMode {
+                if isVideoMode && isRecording {
                     Circle()
-                        .trim(from: 0, to: max(0.001, min(1.0, progress)))
-                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                        .stroke(Theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [4, 7]))
                         .frame(width: 94, height: 94)
-                        .opacity(isRecording ? 1 : 0.0)
+                        .rotationEffect(.degrees(isRecording ? 360 : 0))
+                        .animation(.linear(duration: 8).repeatForever(autoreverses: false), value: isRecording)
                 }
                 Circle()
                     .stroke(Color.white.opacity(0.95), lineWidth: 4)
@@ -697,7 +693,6 @@ struct LiveDataHUD: View {
 struct RecordingStatusPill: View {
     let isRecording: Bool
     let elapsed: TimeInterval
-    let maxDuration: TimeInterval
     @State private var pulse = false
 
     var body: some View {
@@ -711,11 +706,6 @@ struct RecordingStatusPill: View {
             Text(isRecording ? "REC \(AppFormat.clock(elapsed))" : "SAVING CLIP…")
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
-            if isRecording {
-                Text("/ \(AppFormat.duration(maxDuration))")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.62))
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

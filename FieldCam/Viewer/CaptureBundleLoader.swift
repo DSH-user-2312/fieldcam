@@ -22,10 +22,19 @@ struct LoadedCapture: Sendable {
     let orientationSamples: [OrientationSample]
     let sensorSamples: [SensorSample]
     let zipURL: URL
+    /// Very large captures keep their charts/rows out of memory; the manifest and raw files still load.
+    let locationDataOmitted: Bool
+    let orientationDataOmitted: Bool
+    let sensorDataOmitted: Bool
 }
 
 enum CaptureBundleLoader {
-    /// Opens a capture ZIP, verifies CRC-32/sizes via ZipArchiveReader, extracts it to a temp folder and decodes all data files.
+    /// Above these limits the viewer keeps sidecar data on disk and shows manifest summaries instead.
+    static let maximumLoadedSamples = 50_000
+    static let maximumLoadedSidecarBytes = 64 * 1024 * 1024
+
+    /// Opens a capture ZIP, verifies CRC-32/sizes via ZipArchiveReader, extracts it to a temp folder and decodes
+    /// the data files that are small enough for charts. Large files remain available in the Files tab.
     static func load(zipURL: URL) throws -> LoadedCapture {
         let reader = try ZipArchiveReader(url: zipURL)
         guard reader.contains("manifest.json") else { throw CaptureBundleLoaderError.missingManifest }
@@ -46,22 +55,49 @@ enum CaptureBundleLoader {
             throw CaptureBundleLoaderError.missingMedia(manifest.media.path)
         }
 
+        func sidecarCanLoad(_ path: String, sampleCount: Int) -> Bool {
+            guard sampleCount <= maximumLoadedSamples else { return false }
+            let url = directory.appendingPathComponent(path)
+            guard let attributes = try? fm.attributesOfItem(atPath: url.path),
+                  let bytes = (attributes[.size] as? NSNumber)?.intValue else { return false }
+            return bytes <= maximumLoadedSidecarBytes
+        }
+
         var locationSamples: [LocationSample] = []
+        var locationDataOmitted = false
         if reader.contains("data/location.json") {
-            locationSamples = try DateCoding.decodeJSON(LocationDataDocument.self, from: try reader.data(for: "data/location.json")).samples
+            let count = manifest.summary.location?.sampleCount ?? 0
+            if sidecarCanLoad("data/location.json", sampleCount: count) {
+                locationSamples = try DateCoding.decodeJSON(LocationDataDocument.self, from: try reader.data(for: "data/location.json")).samples
+            } else {
+                locationDataOmitted = true
+            }
         }
 
         var headingSamples: [HeadingSample] = []
         var orientationSamples: [OrientationSample] = []
+        var orientationDataOmitted = false
         if reader.contains("data/orientation.json") {
-            let document = try DateCoding.decodeJSON(OrientationDataDocument.self, from: try reader.data(for: "data/orientation.json"))
-            headingSamples = document.headingSamples
-            orientationSamples = document.orientationSamples
+            let summary = manifest.summary.orientation
+            let count = (summary?.headingSampleCount ?? 0) + (summary?.orientationSampleCount ?? 0)
+            if sidecarCanLoad("data/orientation.json", sampleCount: count) {
+                let document = try DateCoding.decodeJSON(OrientationDataDocument.self, from: try reader.data(for: "data/orientation.json"))
+                headingSamples = document.headingSamples
+                orientationSamples = document.orientationSamples
+            } else {
+                orientationDataOmitted = true
+            }
         }
 
         var sensorSamples: [SensorSample] = []
+        var sensorDataOmitted = false
         if reader.contains("data/sensors.json") {
-            sensorSamples = try DateCoding.decodeJSON(SensorDataDocument.self, from: try reader.data(for: "data/sensors.json")).samples
+            let count = manifest.summary.sensors?.sampleCount ?? 0
+            if sidecarCanLoad("data/sensors.json", sampleCount: count) {
+                sensorSamples = try DateCoding.decodeJSON(SensorDataDocument.self, from: try reader.data(for: "data/sensors.json")).samples
+            } else {
+                sensorDataOmitted = true
+            }
         }
 
         return LoadedCapture(
@@ -72,7 +108,10 @@ enum CaptureBundleLoader {
             headingSamples: headingSamples,
             orientationSamples: orientationSamples,
             sensorSamples: sensorSamples,
-            zipURL: zipURL
+            zipURL: zipURL,
+            locationDataOmitted: locationDataOmitted,
+            orientationDataOmitted: orientationDataOmitted,
+            sensorDataOmitted: sensorDataOmitted
         )
     }
 }

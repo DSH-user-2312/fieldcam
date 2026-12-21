@@ -15,12 +15,69 @@ public enum CaptureBuilderError: Error, LocalizedError {
 }
 
 /// Assembles the complete capture bundle (media + sidecar data + manifest + README) into one ZIP archive.
+/// Small captures use in-memory data; long videos can pass a file-backed media URL and telemetry logs,
+/// which are streamed to the ZIP with constant memory.
 public enum CaptureBuilder {
     public static let schemaVersion = 1
     public static let generatorName = "FieldCam 1.0"
 
+    private struct Entry {
+        var path: String
+        var role: String
+        var contentType: String
+        var recordCount: Int?
+        var compression: ZipCompression
+        var data: Data?
+        var fileURL: URL?
+        var digest: FileDigest?
+        var fileInfo: CaptureFile
+    }
+
+    private static func dataEntry(
+        path: String,
+        role: String,
+        contentType: String,
+        data: Data,
+        recordCount: Int?,
+        compression: ZipCompression = .automatic
+    ) -> Entry {
+        Entry(
+            path: path, role: role, contentType: contentType, recordCount: recordCount,
+            compression: compression, data: data, fileURL: nil, digest: nil,
+            fileInfo: CaptureFile(
+                path: path, role: role, contentType: contentType,
+                byteSize: data.count, sha256: SHA256.hexDigest(data), recordCount: recordCount
+            )
+        )
+    }
+
+    private static func fileEntry(
+        path: String,
+        role: String,
+        contentType: String,
+        fileURL: URL,
+        digest: FileDigest,
+        recordCount: Int?,
+        compression: ZipCompression
+    ) -> Entry {
+        Entry(
+            path: path, role: role, contentType: contentType, recordCount: recordCount,
+            compression: compression, data: nil, fileURL: fileURL, digest: digest,
+            fileInfo: CaptureFile(
+                path: path, role: role, contentType: contentType,
+                byteSize: digest.byteSize, sha256: digest.sha256, recordCount: recordCount
+            )
+        )
+    }
+
+    private static func preparedEntry(_ file: PreparedCaptureFile) -> Entry {
+        fileEntry(
+            path: file.path, role: file.role, contentType: file.contentType, fileURL: file.fileURL,
+            digest: file.digest, recordCount: file.recordCount, compression: file.compression
+        )
+    }
+
     public static func build(draft: CaptureDraft, zipURL: URL, exportedAt: Date = Date()) throws -> CaptureBuildResult {
-        guard !draft.mediaData.isEmpty else { throw CaptureBuilderError.emptyMedia }
         let date = draft.createdAt
         let mediaName = try sanitizedMediaName(draft.mediaFileName, kind: draft.kind)
         let mediaPath = "media/\(mediaName)"
@@ -28,34 +85,6 @@ public enum CaptureBuilder {
         var options = draft.options
         options.videoEnabled = (draft.kind == .video)
         let kind = draft.kind
-        let lowerBound = draft.window.start.addingTimeInterval(-0.001)
-        let upperBound = draft.window.end.addingTimeInterval(0.001)
-
-        // Toggle gating and window clamping happen here so disabled or out-of-window data can never leak into an archive.
-        let locations = options.recordLocation
-            ? draft.samples.locations.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
-            : []
-        let headings = options.recordOrientation
-            ? draft.samples.headings.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
-            : []
-        let orientations = options.recordOrientation
-            ? draft.samples.orientations.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
-            : []
-        let sensors = options.recordSensors
-            ? draft.samples.sensors.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
-            : []
-
-        let summary = CaptureSummaryBuilder.summary(locations: locations, headings: headings, orientations: orientations, sensors: sensors)
-
-        // Entry list: every member is hashed and then written into the archive.
-        struct Entry {
-            var path: String
-            var role: String
-            var contentType: String
-            var data: Data
-            var recordCount: Int?
-            var compression: ZipCompression
-        }
 
         let metadata = CaptureMetadata(
             schemaVersion: schemaVersion,
@@ -73,64 +102,110 @@ public enum CaptureBuilder {
             )
         )
         let metadataData = try DateCoding.encodeJSON(metadata, prettyPrinted: true)
+
         var entries: [Entry] = [
-            Entry(path: "metadata.json", role: "metadata", contentType: "application/json", data: metadataData, recordCount: nil, compression: .automatic)
+            dataEntry(path: "metadata.json", role: "metadata", contentType: "application/json", data: metadataData, recordCount: nil)
         ]
-        entries.append(Entry(
-            path: mediaPath, role: "media", contentType: draft.mediaContentType, data: draft.mediaData,
-            recordCount: nil, compression: .store
-        ))
+
+        // Media: prefer a recorded file and stream it; photos and small test captures use Data.
+        if let mediaFileURL = draft.mediaFileURL {
+            let digest = try FileDigestReader.compute(fileURL: mediaFileURL)
+            guard digest.byteSize > 0 else { throw CaptureBuilderError.emptyMedia }
+            entries.append(fileEntry(
+                path: mediaPath, role: "media", contentType: draft.mediaContentType,
+                fileURL: mediaFileURL, digest: digest, recordCount: nil, compression: .store
+            ))
+        } else {
+            guard !draft.mediaData.isEmpty else { throw CaptureBuilderError.emptyMedia }
+            entries.append(dataEntry(
+                path: mediaPath, role: "media", contentType: draft.mediaContentType,
+                data: draft.mediaData, recordCount: nil, compression: .store
+            ))
+        }
 
         if let thumbnail = draft.thumbnailJPEG, !thumbnail.isEmpty {
-            entries.append(Entry(path: "thumbnail.jpg", role: "thumbnail", contentType: "image/jpeg", data: thumbnail, recordCount: nil, compression: .store))
+            entries.append(dataEntry(
+                path: "thumbnail.jpg", role: "thumbnail", contentType: "image/jpeg",
+                data: thumbnail, recordCount: nil, compression: .store
+            ))
         }
 
-        if !locations.isEmpty {
-            let doc = LocationDataDocument(captureId: draft.id, samples: locations)
-            entries.append(Entry(path: "data/location.json", role: "location-json", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: locations.count, compression: .automatic))
-            entries.append(Entry(path: "data/location.csv", role: "location-csv", contentType: "text/csv", data: CaptureCSV.locationCSV(locations), recordCount: locations.count, compression: .automatic))
-            entries.append(Entry(path: "data/location.geojson", role: "location-geojson", contentType: "application/geo+json", data: try LocationGeoJSON.data(captureId: draft.id, samples: locations), recordCount: locations.count, compression: .automatic))
-        }
+        let workspace = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FieldCam-build-\(draft.id.uuidString)-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: workspace) }
 
-        if options.recordOrientation && (!headings.isEmpty || !orientations.isEmpty) {
-            let doc = OrientationDataDocument(captureId: draft.id, headingSamples: headings, orientationSamples: orientations)
-            entries.append(Entry(path: "data/orientation.json", role: "orientation-json", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: headings.count + orientations.count, compression: .automatic))
-            entries.append(Entry(path: "data/orientation.csv", role: "orientation-csv", contentType: "text/csv", data: CaptureCSV.orientationCSV(orientations), recordCount: orientations.count, compression: .automatic))
-            if !headings.isEmpty {
-                entries.append(Entry(path: "data/heading.csv", role: "heading-csv", contentType: "text/csv", data: CaptureCSV.headingCSV(headings), recordCount: headings.count, compression: .automatic))
-            }
-        }
+        let summary: CaptureDataSummary
+        let counts: CaptureSampleCounts
 
-        if !sensors.isEmpty {
-            let sensorDoc = SensorDataDocument(captureId: draft.id, samples: sensors)
-            entries.append(Entry(path: "data/sensors.json", role: "sensors-json", contentType: "application/json", data: try DateCoding.encodeJSON(sensorDoc, prettyPrinted: false), recordCount: sensors.count, compression: .automatic))
-            entries.append(Entry(path: "data/sensors.csv", role: "sensors-csv", contentType: "text/csv", data: CaptureCSV.sensorCSV(sensors, captureStart: draft.window.start), recordCount: sensors.count, compression: .automatic))
-            if let sensorSummary = summary.sensors {
-                let doc = SensorSummaryDocument(captureId: draft.id, summary: sensorSummary)
-                entries.append(Entry(path: "data/sensors_summary.json", role: "sensors-summary", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: sensors.count, compression: .automatic))
-            }
-        }
-
-        let fileInfos = entries.map { entry in
-            CaptureFile(
-                path: entry.path,
-                role: entry.role,
-                contentType: entry.contentType,
-                byteSize: entry.data.count,
-                sha256: SHA256.hexDigest(entry.data),
-                recordCount: entry.recordCount
+        if let telemetryLog = draft.telemetryLog {
+            let sidecars = try CaptureSidecarStreamer.build(
+                captureId: draft.id,
+                options: options,
+                window: draft.window,
+                log: telemetryLog,
+                outputDirectory: workspace
             )
+            summary = sidecars.summary
+            counts = sidecars.counts
+            for file in sidecars.files { entries.append(preparedEntry(file)) }
+        } else {
+            let lowerBound = draft.window.start.addingTimeInterval(-0.001)
+            let upperBound = draft.window.end.addingTimeInterval(0.001)
+            // Toggle gating and window clamping happen here so disabled or out-of-window data can never leak into an archive.
+            let locations = options.recordLocation
+                ? draft.samples.locations.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
+                : []
+            let headings = options.recordOrientation
+                ? draft.samples.headings.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
+                : []
+            let orientations = options.recordOrientation
+                ? draft.samples.orientations.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
+                : []
+            let sensors = options.recordSensors
+                ? draft.samples.sensors.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
+                : []
+            summary = CaptureSummaryBuilder.summary(locations: locations, headings: headings, orientations: orientations, sensors: sensors)
+            counts = CaptureSampleCounts(locations: locations.count, headings: headings.count, orientations: orientations.count, sensors: sensors.count)
+
+            if !locations.isEmpty {
+                let doc = LocationDataDocument(captureId: draft.id, samples: locations)
+                entries.append(dataEntry(path: "data/location.json", role: "location-json", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: locations.count))
+                entries.append(dataEntry(path: "data/location.csv", role: "location-csv", contentType: "text/csv", data: CaptureCSV.locationCSV(locations), recordCount: locations.count))
+                entries.append(dataEntry(path: "data/location.geojson", role: "location-geojson", contentType: "application/geo+json", data: try LocationGeoJSON.data(captureId: draft.id, samples: locations), recordCount: locations.count))
+            }
+            if options.recordOrientation && (!headings.isEmpty || !orientations.isEmpty) {
+                let doc = OrientationDataDocument(captureId: draft.id, headingSamples: headings, orientationSamples: orientations)
+                entries.append(dataEntry(path: "data/orientation.json", role: "orientation-json", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: headings.count + orientations.count))
+                entries.append(dataEntry(path: "data/orientation.csv", role: "orientation-csv", contentType: "text/csv", data: CaptureCSV.orientationCSV(orientations), recordCount: orientations.count))
+                if !headings.isEmpty {
+                    entries.append(dataEntry(path: "data/heading.csv", role: "heading-csv", contentType: "text/csv", data: CaptureCSV.headingCSV(headings), recordCount: headings.count))
+                }
+            }
+            if !sensors.isEmpty {
+                let sensorDoc = SensorDataDocument(captureId: draft.id, samples: sensors)
+                entries.append(dataEntry(path: "data/sensors.json", role: "sensors-json", contentType: "application/json", data: try DateCoding.encodeJSON(sensorDoc, prettyPrinted: false), recordCount: sensors.count))
+                entries.append(dataEntry(path: "data/sensors.csv", role: "sensors-csv", contentType: "text/csv", data: CaptureCSV.sensorCSV(sensors, captureStart: draft.window.start), recordCount: sensors.count))
+                if let sensorSummary = summary.sensors {
+                    let doc = SensorSummaryDocument(captureId: draft.id, summary: sensorSummary)
+                    entries.append(dataEntry(path: "data/sensors_summary.json", role: "sensors-summary", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: sensors.count))
+                }
+            }
         }
+
+        let fileInfos = entries.map { $0.fileInfo }
 
         let title = (draft.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
             ? draft.title!.trimmingCharacters(in: .whitespacesAndNewlines)
             : CaptureNaming.defaultTitle(kind: kind, date: date, timeZone: .current)
 
+        guard let mediaEntry = entries.first(where: { $0.role == "media" }) else {
+            throw CaptureBuilderError.emptyMedia
+        }
         let mediaInfo = MediaInfo(
             path: mediaPath,
             contentType: draft.mediaContentType,
-            byteSize: draft.mediaData.count,
-            sha256: SHA256.hexDigest(draft.mediaData),
+            byteSize: mediaEntry.fileInfo.byteSize,
+            sha256: mediaEntry.fileInfo.sha256,
             durationSeconds: draft.mediaDurationSeconds,
             pixelWidth: draft.mediaPixelWidth,
             pixelHeight: draft.mediaPixelHeight
@@ -157,14 +232,23 @@ public enum CaptureBuilder {
             summary: summary
         )
 
-        let readme = makeReadme(manifest: manifest, counts: CaptureSampleCounts(locations: locations.count, headings: headings.count, orientations: orientations.count, sensors: sensors.count))
+        let readme = makeReadme(manifest: manifest, counts: counts)
         let manifestData = try DateCoding.encodeJSON(manifest, prettyPrinted: true)
 
         let writer = try ZipArchiveWriter(outputURL: zipURL)
         try writer.addEntry(path: "README.txt", data: readme, modificationDate: date, compression: .automatic)
         try writer.addEntry(path: "manifest.json", data: manifestData, modificationDate: date, compression: .automatic)
         for entry in entries {
-            try writer.addEntry(path: entry.path, data: entry.data, modificationDate: date, compression: entry.compression)
+            if let fileURL = entry.fileURL, let digest = entry.digest {
+                try writer.addEntry(
+                    path: entry.path, fileURL: fileURL, modificationDate: date,
+                    compression: entry.compression, digest: digest
+                )
+            } else if let data = entry.data {
+                try writer.addEntry(path: entry.path, data: data, modificationDate: date, compression: entry.compression)
+            } else {
+                throw CaptureBuilderError.emptyMedia
+            }
         }
         let archive = try writer.finish()
 
@@ -176,21 +260,16 @@ public enum CaptureBuilder {
             kind: kind,
             source: draft.source,
             durationSeconds: draft.mediaDurationSeconds ?? draft.window.durationSeconds,
-            sampleCounts: CaptureSampleCounts(
-                locations: locations.count,
-                headings: headings.count,
-                orientations: orientations.count,
-                sensors: sensors.count
-            ),
+            sampleCounts: counts,
             zipFileName: zipURL.lastPathComponent,
             zipByteSize: Int64(archive.archiveBytes),
             mediaPath: mediaPath,
             mediaContentType: draft.mediaContentType,
             mediaSHA256: mediaInfo.sha256,
             thumbnailFileName: thumbnailFileInfo != nil ? "\(draft.id.uuidString).jpg" : nil,
-            hasLocation: !locations.isEmpty,
-            hasOrientation: !headings.isEmpty || !orientations.isEmpty,
-            hasSensors: !sensors.isEmpty,
+            hasLocation: counts.locations > 0,
+            hasOrientation: counts.headings > 0 || counts.orientations > 0,
+            hasSensors: counts.sensors > 0,
             startLatitude: locationSummary?.start.latitude,
             startLongitude: locationSummary?.start.longitude,
             endLatitude: locationSummary?.end.latitude,

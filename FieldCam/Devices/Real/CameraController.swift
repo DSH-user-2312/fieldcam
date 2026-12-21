@@ -7,8 +7,6 @@ import SwiftUI
 /// AVFoundation camera pipeline: photo capture, 1080p movie recording with optional audio,
 /// lens switching, zoom, focus/exposure, flash and torch.
 final class CameraController: NSObject, ObservableObject {
-    static let maximumVideoDuration: TimeInterval = 60
-
     let session = AVCaptureSession()
 
     /// Production preview surface backed by AVCaptureVideoPreviewLayer.
@@ -33,6 +31,13 @@ final class CameraController: NSObject, ObservableObject {
     private var recordingOutputURL: URL?
     private var recordingStartDate: Date?
     private var recordingHasAudio = false
+
+    /// Approximate bytes written by the active recording (used to stop before the volume fills).
+    var recordingFileSizeBytes: Int64 {
+        guard let url = recordingOutputURL else { return 0 }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+    }
 
     // UI-facing state (main thread).
     @Published private(set) var authorizationStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
@@ -184,7 +189,6 @@ final class CameraController: NSObject, ObservableObject {
         if !session.outputs.contains(movieOutput), session.canAddOutput(movieOutput) {
             session.addOutput(movieOutput)
         }
-        movieOutput.maxRecordedDuration = CMTime(seconds: Self.maximumVideoDuration, preferredTimescale: 600)
 
         do {
             let input = try AVCaptureDeviceInput(device: device)
@@ -534,18 +538,22 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
 
             let result: Result<VideoCaptureOutput, Error>
             if succeeded {
-                if let data = try? Data(contentsOf: outputFileURL, options: .mappedIfSafe), !data.isEmpty {
+                let attributes = try? FileManager.default.attributesOfItem(atPath: outputFileURL.path)
+                let byteSize = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+                if byteSize > 0 {
                     let elapsed = start.map { Date().timeIntervalSince($0) } ?? 0
-                    let duration = max(0.2, min(elapsed, CameraController.maximumVideoDuration))
+                    let duration = max(0.2, elapsed)
                     let thumbnail = CameraController.makeVideoThumbnail(url: outputFileURL, duration: duration)
-                    result = .success(VideoCaptureOutput(data: data, duration: duration, hasAudio: hasAudio, capturedAt: Date(), thumbnailJPEG: thumbnail))
+                    result = .success(VideoCaptureOutput(fileURL: outputFileURL, duration: duration, hasAudio: hasAudio, capturedAt: Date(), thumbnailJPEG: thumbnail))
                 } else {
                     result = .failure(CameraControllerError.recordingFailed("The recorded video could not be read."))
                 }
             } else {
                 result = .failure(CameraControllerError.recordingFailed(error?.localizedDescription ?? "Video recording failed."))
             }
-            try? FileManager.default.removeItem(at: outputFileURL)
+            if case .failure = result {
+                try? FileManager.default.removeItem(at: outputFileURL)
+            }
 
             self.onMain {
                 self.isRecording = false

@@ -19,6 +19,10 @@
 			isa = PBXBuildFile;
 			fileRef = 26826DBB0F8C7543E1E1E6BE;
 		};
+		071C4682494E0DEDDE62CFB3 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 37B9C42CE54B7633CAA1E780;
+		};
 		097BBFC67A4D58F4ECDE4B1E /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 3E185C32BDB45E02CA38137A;
@@ -171,6 +175,10 @@
 			isa = PBXBuildFile;
 			fileRef = A7D4406A05D3F64E79068D70;
 		};
+		730324AA22E85C18DA6494C9 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 031EB6DDD5ABF74D2885AADA;
+		};
 		74FE4BD03AAC991DD55D8E6F /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 3912A9F1A1DDCD54852708B0;
@@ -279,6 +287,10 @@
 			isa = PBXBuildFile;
 			fileRef = D33F33E0CEFC2BFB135E8696;
 		};
+		C65FAF3BDB7E73F66A3AA1CB /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 37B9C42CE54B7633CAA1E780;
+		};
 		C6BE63160441171EBE93F1F0 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 2436FC30436F0F286BA3B36F;
@@ -302,6 +314,10 @@
 		D13DF25174C04C9B5075FB3D /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 16075D004355D242208676F4;
+		};
+		E233B270987F407769E247B3 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 031EB6DDD5ABF74D2885AADA;
 		};
 		E41D8D090C3FDD4369C21E83 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
@@ -364,6 +380,12 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		031EB6DDD5ABF74D2885AADA /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CaptureSidecarStreamer.swift;
+			sourceTree = "<group>";
+		};
 		049415D37176FE911F9A80FB /* PBXFileReference */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -453,6 +475,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = CaptureDetailModel.swift;
+			sourceTree = "<group>";
+		};
+		37B9C42CE54B7633CAA1E780 /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CaptureTelemetry.swift;
 			sourceTree = "<group>";
 		};
 		3912A9F1A1DDCD54852708B0 /* PBXFileReference */ = {
@@ -848,6 +876,8 @@
 				A7D4406A05D3F64E79068D70,
 				3E185C32BDB45E02CA38137A,
 				D0ED46D35D84CEE566B75865,
+				031EB6DDD5ABF74D2885AADA,
+				37B9C42CE54B7633CAA1E780,
 				B74BF0D0054BCB73F1CCD895,
 				68528BB22C8DFEEA45C2F087,
 				26826DBB0F8C7543E1E1E6BE,
@@ -1081,6 +1111,8 @@
 				E41D8D090C3FDD4369C21E83,
 				097BBFC67A4D58F4ECDE4B1E,
 				7F9A90CE221C012412EAE6B6,
+				730324AA22E85C18DA6494C9,
+				071C4682494E0DEDDE62CFB3,
 				2E97DE0D7D7236F17878FD55,
 				15066EE3DC2853DC051409D9,
 				F6A2CC59369EA5C944ABA02B,
@@ -1129,6 +1161,8 @@
 				6F26054D51DE6EB3D2131160,
 				451CFBBF394B665BD1D78572,
 				28A5C2AEA02F479F5074AFB8,
+				E233B270987F407769E247B3,
+				C65FAF3BDB7E73F66A3AA1CB,
 				196E4D3D78931B9AE12CE49F,
 				7B206E8583AD60E9B37138EC,
 				070DC254F5B78053C0CE579D,

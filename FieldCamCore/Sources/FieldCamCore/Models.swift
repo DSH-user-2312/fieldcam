@@ -819,7 +819,13 @@ public struct CaptureDraft: Sendable {
     public var window: CaptureWindow
     public var mediaFileName: String
     public var mediaContentType: String
+    /// In-memory media for photos and small/test captures. Ignored when `mediaFileURL` is set.
     public var mediaData: Data
+    /// Recorded video already on disk. When set, the builder streams it into the ZIP instead of buffering it.
+    public var mediaFileURL: URL?
+    /// Disk-backed sample logs for a long video. When set, the builder streams sidecars from these logs
+    /// and ignores `samples`.
+    public var telemetryLog: CaptureTelemetryLog?
     public var mediaDurationSeconds: Double?
     public var mediaPixelWidth: Int?
     public var mediaPixelHeight: Int?
@@ -841,6 +847,8 @@ public struct CaptureDraft: Sendable {
         mediaFileName: String,
         mediaContentType: String,
         mediaData: Data,
+        mediaFileURL: URL? = nil,
+        telemetryLog: CaptureTelemetryLog? = nil,
         mediaDurationSeconds: Double? = nil,
         mediaPixelWidth: Int? = nil,
         mediaPixelHeight: Int? = nil,
@@ -861,6 +869,8 @@ public struct CaptureDraft: Sendable {
         self.mediaFileName = mediaFileName
         self.mediaContentType = mediaContentType
         self.mediaData = mediaData
+        self.mediaFileURL = mediaFileURL
+        self.telemetryLog = telemetryLog
         self.mediaDurationSeconds = mediaDurationSeconds
         self.mediaPixelWidth = mediaPixelWidth
         self.mediaPixelHeight = mediaPixelHeight

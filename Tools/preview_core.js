@@ -297,10 +297,6 @@ function updateLive() {
   }
   var exp = document.getElementById('exposureValue');
   if (exp) exp.textContent = fmtSigned(state.camera.exposureBias, 1) + ' EV';
-  if (state.camera.recording) {
-    var fill = document.getElementById('recTrack');
-    if (fill) fill.style.width = clamp((Date.now() - state.camera.recStart) / 30000 * 100, 0, 100) + '%';
-  }
 }
 
 /* ---------- toast + modal ---------- */
@@ -484,7 +480,7 @@ function cameraHTML() {
     html += '</div>';
   }
   if (rec) {
-    html += '<div class="rec-pill"><span class="dot"></span>REC <span id="recTime">' + fmtClock((Date.now() - state.camera.recStart) / 1000) + '</span><span style="color:rgba(255,255,255,.55)">/ 0:30</span></div>';
+    html += '<div class="rec-pill"><span class="dot"></span>REC <span id="recTime">' + fmtClock((Date.now() - state.camera.recStart) / 1000) + '</span></div>';
   } else {
     html += '<div class="cam-center"><div class="status-pill"><span class="dot" style="background:var(--success)"></span>SIMULATED CAMERA</div></div>';
   }
@@ -738,7 +734,7 @@ function settingsHTML() {
   html += '<div class="divider"></div><div class="rate-box"><div class="field-row" style="margin-bottom:7px"><div class="fw" style="font-size:13px">Sensor sample rate</div><div class="fv">' + fmtFixed(s.rate, 0) + ' Hz</div></div>' +
     '<div class="chip-row">' + [10, 20, 50].map(function (r) { return '<button class="chip' + (Number(s.rate) === r ? ' active' : '') + '" onclick="setRate(' + r + ')">' + r + ' Hz</button>'; }).join('') + '</div>' +
     '<div class="tiny ratesub">Motion samples are captured at this rate while the camera tab is active. 20 Hz is a good balance. Pre-roll 1.5 s and post-roll 0.35 s are included around each capture.</div></div>';
-  html += '<div class="hintbox">' + icon('info') + '<span>The camera always launches in Photo mode (the default camera mode). Video is a session toggle on the camera screen: turn it on to record a 1080p clip up to 60 seconds, then it resets to Photo on the next launch.</span></div></div>';
+  html += '<div class="hintbox">' + icon('info') + '<span>The camera always launches in Photo mode (the default camera mode). Video is a session toggle on the camera screen: turn it on to record until you tap Stop or storage runs out, then it resets to Photo on the next launch.</span></div></div>';
 
   html += '<div class="card"><div class="section-head"><div><div class="eyebrow">Camera controls</div><div class="sub">Defaults for the viewfinder controls on the Camera tab.</div></div></div>';
   html += settingRow('grid', 'var(--teal)', 'Rule-of-thirds grid', 'Overlay composition guides on the viewfinder.', s.grid, 'grid', false);

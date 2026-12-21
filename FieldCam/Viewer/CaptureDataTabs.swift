@@ -18,8 +18,22 @@ struct LocationTabView: View {
         let distanceUnit = distance >= 1000 ? "km" : "m"
 
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeading(title: "GPS track", subtitle: "\(items.count) fixes in the capture data window")
-            if items.isEmpty {
+            SectionHeading(title: "GPS track", subtitle: "\(summary?.sampleCount ?? items.count) fixes in the capture data window")
+            if loaded.locationDataOmitted {
+                LargeCaptureDataNotice(
+                    title: "GPS charts not loaded",
+                    detail: "This is a long capture, so its location samples stay on disk to keep the viewer responsive. The manifest summary is shown below; open the Files tab to preview or share the raw JSON/CSV, or export the capture ZIP."
+                )
+                if let summary {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        StatTile(icon: "ruler", title: "DISTANCE", value: summary.distanceMeters >= 1000 ? String(format: "%.2f", summary.distanceMeters / 1000) : String(format: "%.1f", summary.distanceMeters), unit: summary.distanceMeters >= 1000 ? "km" : "m", tint: Theme.teal)
+                        StatTile(icon: "speedometer", title: "MAX SPEED", value: String(format: "%.2f", summary.maxSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
+                        StatTile(icon: "arrow.right.circle.fill", title: "MEAN SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.sky)
+                        StatTile(icon: "mappin.and.ellipse", title: "FIXES", value: "\(summary.sampleCount)", tint: Theme.violet)
+                    }
+                    SummaryCard(title: "Track summary", icon: "map.fill", tint: Theme.teal, rows: trackRows(from: summary))
+                }
+            } else if items.isEmpty {
                 EmptyStateView(
                     icon: "location.slash.fill",
                     title: "No GPS samples",
@@ -51,6 +65,20 @@ struct LocationTabView: View {
                 SummaryCard(title: "Track summary", icon: "map.fill", tint: Theme.teal, rows: trackRows(items: items))
             }
         }
+    }
+
+    private func trackRows(from summary: LocationSummary) -> [(String, String)] {
+        let first = summary.start
+        let last = summary.end
+        var rows: [(String, String)] = []
+        rows.append(("Start coordinate", "\(AppFormat.coordinate(first.latitude, isLatitude: true)), \(AppFormat.coordinate(first.longitude, isLatitude: false))"))
+        rows.append(("End coordinate", "\(AppFormat.coordinate(last.latitude, isLatitude: true)), \(AppFormat.coordinate(last.longitude, isLatitude: false))"))
+        rows.append(("Distance", String(format: "%.3f m", summary.distanceMeters)))
+        rows.append(("Latitude range", String(format: "%.6f … %.6f", summary.minLatitude, summary.maxLatitude)))
+        rows.append(("Longitude range", String(format: "%.6f … %.6f", summary.minLongitude, summary.maxLongitude)))
+        rows.append(("Mean speed", String(format: "%.2f m/s", summary.meanSpeedMetersPerSecond)))
+        rows.append(("Max speed", String(format: "%.2f m/s", summary.maxSpeedMetersPerSecond)))
+        return rows
     }
 
     private func trackRows(items: [LocationSample]) -> [(String, String)] {
@@ -120,7 +148,30 @@ struct HeadingTabView: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeading(title: "Orientation & bearing", subtitle: "Compass heading, roll, pitch and physical posture")
 
-            if ori.isEmpty && headingSamples.isEmpty {
+            if loaded.orientationDataOmitted {
+                LargeCaptureDataNotice(
+                    title: "Orientation charts not loaded",
+                    detail: "This is a long capture, so its heading and attitude samples stay on disk to keep the viewer responsive. The manifest summary is shown below; open the Files tab to preview or share the raw data, or export the capture ZIP."
+                )
+                if let sum {
+                    CompassDialView(heading: sum.endHeadingDegrees ?? 0)
+                        .padding(.top, 4)
+                    HStack(spacing: 8) {
+                        AttitudeReadout(title: "ROLL", value: AppFormat.signed(sum.rollMeanDegrees, decimals: 1), unit: "°")
+                        AttitudeReadout(title: "PITCH", value: AppFormat.fixed(sum.pitchMeanDegrees, decimals: 1), unit: "°")
+                        AttitudeReadout(title: "POSTURE", value: sum.dominantPosture.displayName)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .cardStyle()
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        StatTile(icon: "arrow.triangle.turn.up.right.circle.fill", title: "HEADING TRAVEL", value: String(format: "%.0f", sum.headingTravelDegrees), unit: "°", tint: Theme.sky)
+                        StatTile(icon: "rotate.3d", title: "ROLL SWING", value: String(format: "%.1f", sum.rollPeakToPeakDegrees), unit: "°", tint: Theme.accent)
+                        StatTile(icon: "rotate.3d.fill", title: "PITCH SWING", value: String(format: "%.1f", sum.pitchPeakToPeakDegrees), unit: "°", tint: Theme.teal)
+                        StatTile(icon: "number", title: "ATTITUDE SAMPLES", value: "\(sum.orientationSampleCount)", tint: Theme.violet)
+                    }
+                    SummaryCard(title: "Bearing summary", icon: "location.north.fill", tint: Theme.sky, rows: bearingRows)
+                }
+            } else if ori.isEmpty && headingSamples.isEmpty {
                 EmptyStateView(
                     icon: "safari.fill",
                     title: "No orientation samples",
@@ -247,9 +298,24 @@ struct MotionTabView: View {
         let sum = summary
 
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeading(title: "Motion & environment", subtitle: "\(items.count) samples at \(AppFormat.fixed(sum?.effectiveSampleRateHz ?? 0, decimals: 1)) Hz effective rate")
+            SectionHeading(title: "Motion & environment", subtitle: "\(sum?.sampleCount ?? items.count) samples at \(AppFormat.fixed(sum?.effectiveSampleRateHz ?? 0, decimals: 1)) Hz effective rate")
 
-            if items.isEmpty {
+            if loaded.sensorDataOmitted {
+                LargeCaptureDataNotice(
+                    title: "Motion charts not loaded",
+                    detail: "This is a long capture, so its motion samples stay on disk to keep the viewer responsive. The manifest summary is shown below; open the Files tab to preview or share the raw JSON/CSV, or export the capture ZIP."
+                )
+                if let sum {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        StatTile(icon: "bolt.fill", title: "PEAK ACCEL", value: String(format: "%.3f", sum.accelerationMagnitudePeakG), unit: "g", tint: Theme.accent)
+                        StatTile(icon: "waveform.path.ecg", title: "RMS ACCEL", value: String(format: "%.3f", sum.accelerationMagnitudeRMSG), unit: "g", tint: Theme.teal)
+                        StatTile(icon: "arrow.triangle.2.circlepath", title: "PEAK ROTATION", value: String(format: "%.2f", sum.rotationRateMagnitudePeakRadS), unit: "rad/s", tint: Theme.sky)
+                        StatTile(icon: "gyroscope", title: "MEAN FIELD", value: String(format: "%.1f", sum.magneticFieldMagnitudeMeanMicrotesla), unit: "µT", tint: Theme.violet)
+                    }
+                    SummaryCard(title: "Sensor summary", icon: "waveform.path.ecg", tint: Theme.violet, rows: sensorRows(sum: sum, items: items, displayedCount: sum.sampleCount))
+                    SummaryCard(title: "Channel statistics", icon: "tablecells", tint: Theme.teal, rows: channelRows(sum: sum))
+                }
+            } else if items.isEmpty {
                 EmptyStateView(
                     icon: "waveform.path.ecg",
                     title: "No sensor samples",
@@ -329,9 +395,9 @@ struct MotionTabView: View {
         }
     }
 
-    private func sensorRows(sum: SensorSummary?, items: [SensorSample]) -> [(String, String)] {
+    private func sensorRows(sum: SensorSummary?, items: [SensorSample], displayedCount: Int? = nil) -> [(String, String)] {
         var rows: [(String, String)] = []
-        rows.append(("Sample count", "\(items.count)"))
+        rows.append(("Sample count", "\(displayedCount ?? items.count)"))
         if let sum {
             rows.append(("Duration (sensor span)", String(format: "%.3f s", sum.durationSeconds)))
             rows.append(("Effective sample rate", String(format: "%.2f Hz", sum.effectiveSampleRateHz)))
@@ -384,5 +450,30 @@ struct MotionTabView: View {
         guard stats.count > 0 else { return "—" }
         let format = "min %.\(decimals)f · max %.\(decimals)f · mean %.\(decimals)f"
         return String(format: format, stats.min, stats.max, stats.mean)
+    }
+}
+
+struct LargeCaptureDataNotice: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "externaldrive.fill.badge.xmark")
+                    .foregroundStyle(Theme.accent)
+                Text(title)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            Text(detail)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
     }
 }

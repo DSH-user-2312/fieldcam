@@ -357,8 +357,7 @@ public final class CaptureLibrary {
 
             for record in available {
                 let zipURL = zipURL(for: record)
-                let data = try Data(contentsOf: zipURL, options: .mappedIfSafe)
-                try writer.addEntry(path: "captures/\(record.zipFileName)", data: data, modificationDate: record.createdAt, compression: .store)
+                try writer.addEntry(path: "captures/\(record.zipFileName)", fileURL: zipURL, modificationDate: record.createdAt, compression: .store)
             }
             let summary = try writer.finish()
             if fm.fileExists(atPath: outputURL.path) { try fm.removeItem(at: outputURL) }

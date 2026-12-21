@@ -8,57 +8,63 @@ public enum CaptureCSV {
     public static let orientationHeader = "timestamp_iso,timestamp_unix,roll_deg,pitch_deg,yaw_deg,true_heading_deg,magnetic_heading_deg,heading_accuracy_deg,posture"
     public static let sensorHeader = "timestamp_iso,timestamp_unix,elapsed_s,user_accel_x_g,user_accel_y_g,user_accel_z_g,gravity_x_g,gravity_y_g,gravity_z_g,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,mag_x_uT,mag_y_uT,mag_z_uT,mag_accuracy,attitude_roll_deg,attitude_pitch_deg,attitude_yaw_deg,pressure_hPa,relative_altitude_m"
 
+    public static func locationRow(_ s: LocationSample) -> String {
+        [
+            DateCoding.iso8601String(from: s.timestamp),
+            NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
+            NumberText.fixed(s.latitude, decimals: 7),
+            NumberText.fixed(s.longitude, decimals: 7),
+            NumberText.fixed(s.altitude, decimals: 2),
+            NumberText.fixed(s.horizontalAccuracy, decimals: 2),
+            NumberText.fixed(s.verticalAccuracy, decimals: 2),
+            NumberText.fixed(s.speed, decimals: 3),
+            NumberText.fixed(s.course, decimals: 2),
+            NumberText.int(s.floor)
+        ].joined(separator: ",")
+    }
+
     public static func locationCSV(_ samples: [LocationSample]) -> Data {
         var lines = [locationHeader]
         lines.reserveCapacity(samples.count + 1)
-        for s in samples {
-            lines.append([
-                DateCoding.iso8601String(from: s.timestamp),
-                NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
-                NumberText.fixed(s.latitude, decimals: 7),
-                NumberText.fixed(s.longitude, decimals: 7),
-                NumberText.fixed(s.altitude, decimals: 2),
-                NumberText.fixed(s.horizontalAccuracy, decimals: 2),
-                NumberText.fixed(s.verticalAccuracy, decimals: 2),
-                NumberText.fixed(s.speed, decimals: 3),
-                NumberText.fixed(s.course, decimals: 2),
-                NumberText.int(s.floor)
-            ].joined(separator: ","))
-        }
+        for s in samples { lines.append(locationRow(s)) }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
+    public static func headingRow(_ s: HeadingSample) -> String {
+        [
+            DateCoding.iso8601String(from: s.timestamp),
+            NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
+            NumberText.optional(s.trueHeading, decimals: 2),
+            NumberText.fixed(s.magneticHeading, decimals: 2),
+            NumberText.fixed(s.accuracy, decimals: 2)
+        ].joined(separator: ",")
     }
 
     public static func headingCSV(_ samples: [HeadingSample]) -> Data {
         var lines = [headingHeader]
         lines.reserveCapacity(samples.count + 1)
-        for s in samples {
-            lines.append([
-                DateCoding.iso8601String(from: s.timestamp),
-                NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
-                NumberText.optional(s.trueHeading, decimals: 2),
-                NumberText.fixed(s.magneticHeading, decimals: 2),
-                NumberText.fixed(s.accuracy, decimals: 2)
-            ].joined(separator: ","))
-        }
+        for s in samples { lines.append(headingRow(s)) }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
+    public static func orientationRow(_ s: OrientationSample) -> String {
+        [
+            DateCoding.iso8601String(from: s.timestamp),
+            NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
+            NumberText.fixed(s.rollDegrees, decimals: 3),
+            NumberText.fixed(s.pitchDegrees, decimals: 3),
+            NumberText.fixed(s.yawDegrees, decimals: 2),
+            NumberText.optional(s.trueHeadingDegrees, decimals: 2),
+            NumberText.optional(s.magneticHeadingDegrees, decimals: 2),
+            NumberText.optional(s.headingAccuracyDegrees, decimals: 2),
+            s.posture.rawValue
+        ].joined(separator: ",")
     }
 
     public static func orientationCSV(_ samples: [OrientationSample]) -> Data {
         var lines = [orientationHeader]
         lines.reserveCapacity(samples.count + 1)
-        for s in samples {
-            lines.append([
-                DateCoding.iso8601String(from: s.timestamp),
-                NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
-                NumberText.fixed(s.rollDegrees, decimals: 3),
-                NumberText.fixed(s.pitchDegrees, decimals: 3),
-                NumberText.fixed(s.yawDegrees, decimals: 2),
-                NumberText.optional(s.trueHeadingDegrees, decimals: 2),
-                NumberText.optional(s.magneticHeadingDegrees, decimals: 2),
-                NumberText.optional(s.headingAccuracyDegrees, decimals: 2),
-                s.posture.rawValue
-            ].joined(separator: ","))
-        }
+        for s in samples { lines.append(orientationRow(s)) }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
     }
 
@@ -75,34 +81,36 @@ public enum CaptureCSV {
         return headingCSV(synthetic)
     }
 
+    public static func sensorRow(_ s: SensorSample, captureStart: Date) -> String {
+        [
+            DateCoding.iso8601String(from: s.timestamp),
+            NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
+            NumberText.fixed(s.timestamp.timeIntervalSince(captureStart), decimals: 3),
+            NumberText.fixed(s.userAccelerationXG, decimals: 5),
+            NumberText.fixed(s.userAccelerationYG, decimals: 5),
+            NumberText.fixed(s.userAccelerationZG, decimals: 5),
+            NumberText.fixed(s.gravityXG, decimals: 5),
+            NumberText.fixed(s.gravityYG, decimals: 5),
+            NumberText.fixed(s.gravityZG, decimals: 5),
+            NumberText.fixed(s.rotationRateXRadS, decimals: 5),
+            NumberText.fixed(s.rotationRateYRadS, decimals: 5),
+            NumberText.fixed(s.rotationRateZRadS, decimals: 5),
+            NumberText.fixed(s.magneticFieldXMicrotesla, decimals: 3),
+            NumberText.fixed(s.magneticFieldYMicrotesla, decimals: 3),
+            NumberText.fixed(s.magneticFieldZMicrotesla, decimals: 3),
+            String(s.magneticFieldAccuracy),
+            NumberText.fixed(s.attitudeRollDegrees, decimals: 3),
+            NumberText.fixed(s.attitudePitchDegrees, decimals: 3),
+            NumberText.fixed(s.attitudeYawDegrees, decimals: 3),
+            NumberText.optional(s.pressureHectopascals, decimals: 3),
+            NumberText.optional(s.relativeAltitudeMeters, decimals: 3)
+        ].joined(separator: ",")
+    }
+
     public static func sensorCSV(_ samples: [SensorSample], captureStart: Date) -> Data {
         var lines = [sensorHeader]
         lines.reserveCapacity(samples.count + 1)
-        for s in samples {
-            lines.append([
-                DateCoding.iso8601String(from: s.timestamp),
-                NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
-                NumberText.fixed(s.timestamp.timeIntervalSince(captureStart), decimals: 3),
-                NumberText.fixed(s.userAccelerationXG, decimals: 5),
-                NumberText.fixed(s.userAccelerationYG, decimals: 5),
-                NumberText.fixed(s.userAccelerationZG, decimals: 5),
-                NumberText.fixed(s.gravityXG, decimals: 5),
-                NumberText.fixed(s.gravityYG, decimals: 5),
-                NumberText.fixed(s.gravityZG, decimals: 5),
-                NumberText.fixed(s.rotationRateXRadS, decimals: 5),
-                NumberText.fixed(s.rotationRateYRadS, decimals: 5),
-                NumberText.fixed(s.rotationRateZRadS, decimals: 5),
-                NumberText.fixed(s.magneticFieldXMicrotesla, decimals: 3),
-                NumberText.fixed(s.magneticFieldYMicrotesla, decimals: 3),
-                NumberText.fixed(s.magneticFieldZMicrotesla, decimals: 3),
-                String(s.magneticFieldAccuracy),
-                NumberText.fixed(s.attitudeRollDegrees, decimals: 3),
-                NumberText.fixed(s.attitudePitchDegrees, decimals: 3),
-                NumberText.fixed(s.attitudeYawDegrees, decimals: 3),
-                NumberText.optional(s.pressureHectopascals, decimals: 3),
-                NumberText.optional(s.relativeAltitudeMeters, decimals: 3)
-            ].joined(separator: ","))
-        }
+        for s in samples { lines.append(sensorRow(s, captureStart: captureStart)) }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
     }
 }

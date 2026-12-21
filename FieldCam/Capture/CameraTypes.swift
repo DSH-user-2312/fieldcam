@@ -32,7 +32,9 @@ struct PhotoCaptureOutput {
 }
 
 struct VideoCaptureOutput {
-    let data: Data
+    /// The finished movie on disk. The capture pipeline streams it into the ZIP and the caller removes it
+    /// after the archive has been saved.
+    let fileURL: URL
     let duration: TimeInterval
     let hasAudio: Bool
     let capturedAt: Date
@@ -43,7 +45,7 @@ struct VideoCaptureOutput {
     let pixelHeight: Int
 
     init(
-        data: Data,
+        fileURL: URL,
         duration: TimeInterval,
         hasAudio: Bool,
         capturedAt: Date,
@@ -53,7 +55,7 @@ struct VideoCaptureOutput {
         pixelWidth: Int = 1080,
         pixelHeight: Int = 1920
     ) {
-        self.data = data
+        self.fileURL = fileURL
         self.duration = duration
         self.hasAudio = hasAudio
         self.capturedAt = capturedAt

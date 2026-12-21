@@ -8,8 +8,6 @@ import SwiftUI
 /// It mirrors the production CameraController API (permissions, start/stop, lens/zoom controls,
 /// photo output and movie output) but synthesizes all media through SimulatedSceneRenderer.
 final class CameraController: NSObject, ObservableObject {
-    static let maximumVideoDuration: TimeInterval = 30
-
     private let device = VirtualDeviceConfiguration.shared
 
     // UI-facing state.
@@ -41,7 +39,12 @@ final class CameraController: NSObject, ObservableObject {
     private var exposureBias: Double = 0
     private var focusPoint: CGPoint?
     private var recordingStartDate: Date?
-    private var recordingTimer: Timer?
+
+    /// Virtual recordings are rendered after Stop; this estimates the encoded size while recording.
+    var recordingFileSizeBytes: Int64 {
+        guard let start = recordingStartDate else { return 0 }
+        return Int64(max(0, Date().timeIntervalSince(start)) * 300_000)
+    }
 
     // MARK: Preview
 
@@ -208,11 +211,6 @@ final class CameraController: NSObject, ObservableObject {
         }
         recordingStartDate = Date()
         isRecording = true
-        let timer = Timer(timeInterval: Self.maximumVideoDuration, repeats: false) { [weak self] _ in
-            self?.finishVideoRecording()
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        recordingTimer = timer
         completion(nil)
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.isRecording else { return }
@@ -227,14 +225,12 @@ final class CameraController: NSObject, ObservableObject {
     private func finishVideoRecording() {
         guard let start = recordingStartDate else { return }
         recordingStartDate = nil
-        recordingTimer?.invalidate()
-        recordingTimer = nil
         isRecording = false
 
         let end = Date()
         let options = VirtualDeviceConfiguration.shared
         let config = options.simulation
-        let duration = max(0.2, min(end.timeIntervalSince(start), Self.maximumVideoDuration))
+        let duration = max(0.2, end.timeIntervalSince(start))
         let startElapsed = max(0, start.timeIntervalSince(device.bootDate))
         let zoom = displayZoom
         let capturePosition = position
@@ -251,7 +247,7 @@ final class CameraController: NSObject, ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             do {
-                let data = try await SimulatedSceneRenderer.renderVideo(
+                let fileURL = try await SimulatedSceneRenderer.renderVideo(
                     to: tempURL,
                     duration: duration,
                     startDate: start,
@@ -262,9 +258,8 @@ final class CameraController: NSObject, ObservableObject {
                     latitude: config.baseLatitude,
                     longitude: config.baseLongitude
                 )
-                try? FileManager.default.removeItem(at: tempURL)
                 let output = VideoCaptureOutput(
-                    data: data,
+                    fileURL: fileURL,
                     duration: duration,
                     hasAudio: false,
                     capturedAt: Date(),

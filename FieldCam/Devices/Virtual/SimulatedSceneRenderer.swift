@@ -117,7 +117,7 @@ enum SimulatedSceneRenderer {
         latitude: Double = defaultLatitude,
         longitude: Double = defaultLongitude,
         progress: ((Double) -> Void)? = nil
-    ) async throws -> Data {
+    ) async throws -> URL {
         let fm = FileManager.default
         try? fm.removeItem(at: url)
         let frameRate = max(5, Int(fps))
@@ -225,9 +225,10 @@ enum SimulatedSceneRenderer {
             guard writer.status == .completed else {
                 throw SimulatedVideoError.encodingFailed(writer.error?.localizedDescription ?? "The writer did not complete.")
             }
-            let data = try Data(contentsOf: url, options: .mappedIfSafe)
-            guard !data.isEmpty else { throw SimulatedVideoError.emptyOutput }
-            return data
+            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+            let byteSize = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+            guard byteSize > 0 else { throw SimulatedVideoError.emptyOutput }
+            return url
         } catch {
             try? fm.removeItem(at: url)
             throw error

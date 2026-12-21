@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import AVKit
+import Foundation
 
 enum DetailTab: String, Identifiable {
     case overview
@@ -830,8 +831,10 @@ struct RawFileSheet: View {
                 guard isText, !didLoad else { return }
                 let url = selection.fileURL
                 let loaded = await Task.detached(priority: .userInitiated) { () -> String? in
-                    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
-                    return String(decoding: data.prefix(180_000), as: UTF8.self)
+                    guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+                    defer { try? handle.close() }
+                    let data = (try? handle.read(upToCount: 180_000)) ?? Data()
+                    return String(decoding: data, as: UTF8.self)
                 }.value
                 text = loaded ?? "This file could not be decoded as UTF-8 text."
                 didLoad = true

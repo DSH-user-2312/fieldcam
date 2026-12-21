@@ -347,6 +347,149 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertThrowsError(try CaptureBuilder.build(draft: badName, zipURL: dir.appendingPathComponent("bad.zip")))
     }
 
+    func testBuilderStreamsFileMediaAndTelemetry() throws {
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 42, sampleRateHz: 20))
+        let anchor = isoAnchor
+        let clip = sim.sampleClip(from: 0, to: 6, startDate: anchor)
+        let options = CaptureOptions(recordLocation: true, recordOrientation: true, recordSensors: true, videoEnabled: true, sensorSampleRateHz: 20, preRollSeconds: 1.5, postRollSeconds: 0.35)
+        let dir = try makeTempDirectory("streaming-builder")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let media = Data((0..<200_000).map { UInt8(($0 * 31 + 7) & 0xFF) })
+        let mediaURL = dir.appendingPathComponent("source.mp4")
+        try media.write(to: mediaURL)
+
+        var streamDraft = makeDraft(
+            kind: .video, options: options, samples: clip, media: media,
+            start: anchor.addingTimeInterval(0.5), end: anchor.addingTimeInterval(4.35)
+        )
+        let legacyDraft = streamDraft
+        let telemetryDir = dir.appendingPathComponent("telemetry", isDirectory: true)
+        let recorder = try CaptureTelemetryRecorder(directoryURL: telemetryDir, id: streamDraft.id)
+        recorder.append(clip)
+        let telemetryLog = try recorder.finish()
+        XCTAssertEqual(telemetryLog.allFileURLs.filter { FileManager.default.fileExists(atPath: $0.path) }.count, 4)
+
+        streamDraft.mediaData = Data()
+        streamDraft.mediaFileURL = mediaURL
+        streamDraft.telemetryLog = telemetryLog
+        streamDraft.samples = CaptureSampleClip()
+
+        let legacyZip = dir.appendingPathComponent("legacy.zip")
+        let streamZip = dir.appendingPathComponent("stream.zip")
+        let legacy = try CaptureBuilder.build(draft: legacyDraft, zipURL: legacyZip)
+        let streamed = try CaptureBuilder.build(draft: streamDraft, zipURL: streamZip)
+
+        let streamedLocation = try XCTUnwrap(streamed.manifest.summary.location)
+        let legacyLocation = try XCTUnwrap(legacy.manifest.summary.location)
+        XCTAssertEqual(streamedLocation.sampleCount, legacyLocation.sampleCount)
+        XCTAssertEqual(streamedLocation.minLatitude, legacyLocation.minLatitude)
+        XCTAssertEqual(streamedLocation.maxLatitude, legacyLocation.maxLatitude)
+        XCTAssertEqual(streamedLocation.minLongitude, legacyLocation.minLongitude)
+        XCTAssertEqual(streamedLocation.maxLongitude, legacyLocation.maxLongitude)
+        XCTAssertEqual(streamedLocation.distanceMeters, legacyLocation.distanceMeters, accuracy: 1e-9)
+        XCTAssertEqual(streamedLocation.maxSpeedMetersPerSecond, legacyLocation.maxSpeedMetersPerSecond)
+        XCTAssertEqual(streamedLocation.meanSpeedMetersPerSecond, legacyLocation.meanSpeedMetersPerSecond, accuracy: 1e-12)
+        XCTAssertEqual(streamedLocation.start.latitude, legacyLocation.start.latitude)
+        XCTAssertEqual(streamedLocation.start.longitude, legacyLocation.start.longitude)
+        XCTAssertEqual(streamedLocation.end.latitude, legacyLocation.end.latitude)
+        XCTAssertEqual(streamedLocation.end.longitude, legacyLocation.end.longitude)
+        XCTAssertEqual(streamedLocation.start.timestamp.timeIntervalSince1970, legacyLocation.start.timestamp.timeIntervalSince1970, accuracy: 1e-6)
+        XCTAssertEqual(streamedLocation.end.timestamp.timeIntervalSince1970, legacyLocation.end.timestamp.timeIntervalSince1970, accuracy: 1e-6)
+        XCTAssertEqual(streamed.manifest.summary.orientation, legacy.manifest.summary.orientation, "orientation summary")
+        XCTAssertEqual(streamed.manifest.summary.sensors, legacy.manifest.summary.sensors, "sensor summary")
+        XCTAssertEqual(streamed.record.sampleCounts, legacy.record.sampleCounts)
+        XCTAssertEqual(streamed.record.sampleCounts.locations, 78)
+        XCTAssertEqual(streamed.manifest.files.map { $0.role }, legacy.manifest.files.map { $0.role })
+        XCTAssertEqual(streamed.manifest.media, legacy.manifest.media)
+        XCTAssertEqual(streamed.manifest.media.sha256, SHA256.hexDigest(media))
+        XCTAssertEqual(streamed.manifest.media.byteSize, media.count)
+
+        let oldReader = try ZipArchiveReader(url: legacyZip)
+        let newReader = try ZipArchiveReader(url: streamZip)
+        let oldFiles = Dictionary(uniqueKeysWithValues: legacy.manifest.files.map { ($0.path, $0) })
+        for file in streamed.manifest.files {
+            let reference = try XCTUnwrap(oldFiles[file.path])
+            switch file.path {
+            case "metadata.json":
+                continue
+            case "data/location.json", "data/orientation.json", "data/sensors.json", "data/location.geojson":
+                continue
+            default:
+                XCTAssertEqual(file.sha256, reference.sha256, "streamed sidecar differs: \(file.path)")
+                XCTAssertEqual(file.byteSize, reference.byteSize, "streamed sidecar size differs: \(file.path)")
+            }
+        }
+
+        let locationA = try DateCoding.decodeJSON(LocationDataDocument.self, from: try oldReader.data(for: "data/location.json"))
+        let locationB = try DateCoding.decodeJSON(LocationDataDocument.self, from: try newReader.data(for: "data/location.json"))
+        XCTAssertEqual(locationB, locationA)
+        let orientationA = try DateCoding.decodeJSON(OrientationDataDocument.self, from: try oldReader.data(for: "data/orientation.json"))
+        let orientationB = try DateCoding.decodeJSON(OrientationDataDocument.self, from: try newReader.data(for: "data/orientation.json"))
+        XCTAssertEqual(orientationB, orientationA)
+        let sensorsA = try DateCoding.decodeJSON(SensorDataDocument.self, from: try oldReader.data(for: "data/sensors.json"))
+        let sensorsB = try DateCoding.decodeJSON(SensorDataDocument.self, from: try newReader.data(for: "data/sensors.json"))
+        XCTAssertEqual(sensorsB, sensorsA)
+
+        let geoA = try XCTUnwrap(JSONSerialization.jsonObject(with: try oldReader.data(for: "data/location.geojson")) as? [String: Any])
+        let geoB = try XCTUnwrap(JSONSerialization.jsonObject(with: try newReader.data(for: "data/location.geojson")) as? [String: Any])
+        let featuresA = try XCTUnwrap(geoA["features"] as? [[String: Any]])
+        let featuresB = try XCTUnwrap(geoB["features"] as? [[String: Any]])
+        XCTAssertEqual(featuresB.count, featuresA.count)
+        func trackCoordinates(_ features: [[String: Any]]) -> [[Double]]? {
+            guard let track = features.first(where: { ($0["geometry"] as? [String: Any])?["type"] as? String == "LineString" }) else { return nil }
+            return (track["geometry"] as? [String: Any])?["coordinates"] as? [[Double]]
+        }
+        XCTAssertEqual(trackCoordinates(featuresB), trackCoordinates(featuresA))
+        func pointJSON(_ features: [[String: Any]]) throws -> Set<String> {
+            let points = features.filter { ($0["geometry"] as? [String: Any])?["type"] as? String == "Point" }
+            let data = try points.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
+            return Set(data.map { String(decoding: $0, as: UTF8.self) })
+        }
+        XCTAssertEqual(try pointJSON(featuresB), try pointJSON(featuresA))
+
+        // Streaming must not rely on any in-memory sample arrays.
+        XCTAssertTrue(streamDraft.samples.locations.isEmpty)
+    }
+
+    func testZip64WriterAndStreamingFileEntryRoundTrip() throws {
+        let dir = try makeTempDirectory("zip64")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var state: UInt64 = 0x123456789ABCDEF
+        var payload = Data()
+        for _ in 0..<300_000 {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            payload.append(UInt8((state >> 33) & 0xFF))
+        }
+        let fileURL = dir.appendingPathComponent("payload.bin")
+        try payload.write(to: fileURL)
+        let digest = try FileDigestReader.compute(fileURL: fileURL)
+        XCTAssertEqual(digest.byteSize, payload.count)
+        XCTAssertEqual(digest.crc32, CRC32.checksum(payload))
+        XCTAssertEqual(digest.sha256, SHA256.hexDigest(payload))
+
+        let zipURL = dir.appendingPathComponent("zip64.zip")
+        let writer = try ZipArchiveWriter(outputURL: zipURL, forceZip64: true)
+        let text = Data("zip64 streaming round trip".utf8)
+        _ = try writer.addEntry(path: "small.txt", data: text)
+        let fileInfo = try writer.addEntry(path: "media/payload.bin", fileURL: fileURL, compression: .store, digest: digest)
+        XCTAssertEqual(fileInfo.method, 0)
+        XCTAssertEqual(fileInfo.uncompressedSize, payload.count)
+        XCTAssertEqual(fileInfo.compressedSize, payload.count)
+        let summary = try writer.finish()
+        XCTAssertEqual(summary.entryCount, 2)
+
+        let raw = try Data(contentsOf: zipURL)
+        XCTAssertNotNil(raw.range(of: Data([0x50, 0x4B, 0x06, 0x06]))) // ZIP64 end-of-central-directory
+        XCTAssertNotNil(raw.range(of: Data([0x50, 0x4B, 0x06, 0x07]))) // ZIP64 locator
+        let reader = try ZipArchiveReader(url: zipURL)
+        XCTAssertEqual(try reader.data(for: "small.txt"), text)
+        XCTAssertEqual(try reader.data(for: "media/payload.bin"), payload)
+        let extract = try makeTempDirectory("zip64-extract")
+        defer { try? FileManager.default.removeItem(at: extract) }
+        _ = try reader.extractAll(to: extract)
+        XCTAssertEqual(try Data(contentsOf: extract.appendingPathComponent("media/payload.bin")), payload)
+    }
+
     func testDeviceInfoDecodesLegacyManifestWithoutAppIdentity() throws {
         let legacyJSON = "{\"model\":\"iPhone\",\"systemName\":\"iOS\",\"systemVersion\":\"18.5\",\"appVersion\":\"1.0.0\",\"appBuild\":\"1\",\"localeIdentifier\":\"en_US\",\"timeZoneIdentifier\":\"UTC\"}"
         let decoded = try DateCoding.decodeJSON(DeviceInfo.self, from: Data(legacyJSON.utf8))

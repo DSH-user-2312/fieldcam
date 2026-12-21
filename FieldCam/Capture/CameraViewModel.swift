@@ -17,6 +17,8 @@ final class CameraViewModel: ObservableObject {
     private let locationTracker = LocationTracker()
     private let motionTracker = MotionTracker()
     private let sampleStore = CaptureSampleStore(retentionSeconds: 180)
+    /// Disk-backed sample log for the active video recording. The live buffer above stays bounded.
+    private var telemetryRecorder: CaptureTelemetryRecorder?
 
     private var app: AppEnvironment?
     private var isAttached = false
@@ -47,7 +49,6 @@ final class CameraViewModel: ObservableObject {
     @Published var zoomChips: [Double] = [1.0, 2.0, 3.0]
     @Published var cameraPosition: CameraPosition = .back
     @Published var cameraLens: CameraLens = .wide
-    @Published var maxRecordingDuration: TimeInterval = CameraController.maximumVideoDuration
 
     // MARK: Private runtime state
 
@@ -59,6 +60,7 @@ final class CameraViewModel: ObservableObject {
     private var activeRecordingCameraInfo: CameraInfo?
     private(set) var isStartingRecording = false
     private var pendingPauseAfterRecording = false
+    private var storageTickCounter = 0
 
     private var pendingPhotoShutterDate: Date?
     private var pendingPhotoCameraInfo: CameraInfo?
@@ -148,6 +150,7 @@ final class CameraViewModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.sampleStore.ingest(location: sample)
+                self.telemetryRecorder?.append(location: sample)
                 self.refreshLive()
             }
         }
@@ -155,6 +158,7 @@ final class CameraViewModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.sampleStore.ingest(heading: sample)
+                self.telemetryRecorder?.append(heading: sample)
                 self.refreshLive()
             }
         }
@@ -173,7 +177,6 @@ final class CameraViewModel: ObservableObject {
         cameraAuthStatus = camera.authorizationStatus
         cameraUnavailable = false
         cameraReady = false
-        maxRecordingDuration = CameraController.maximumVideoDuration
         camera.start()
         applySensors()
         camera.setVideoMode(videoEnabled)
@@ -223,6 +226,7 @@ final class CameraViewModel: ObservableObject {
 
     private func handleMotionSample(_ sample: SensorSample) {
         sampleStore.ingest(sensor: sample)
+        telemetryRecorder?.append(sensor: sample)
         let heading = sampleStore.latestHeading
         let posture = PostureClassifier.posture(from: sample)
         let orientation = OrientationSample(
@@ -236,6 +240,7 @@ final class CameraViewModel: ObservableObject {
             posture: posture
         )
         sampleStore.ingest(orientation: orientation)
+        telemetryRecorder?.append(orientation: orientation)
         refreshLive()
     }
 
@@ -530,7 +535,6 @@ final class CameraViewModel: ObservableObject {
         let settings = currentSettings
         let options = settings.captureOptions(videoEnabled: true)
         activeRecordingOptions = options
-        maxRecordingDuration = CameraController.maximumVideoDuration
         haptic(.medium)
         activeRecordingCameraInfo = currentCameraInfo(flash: flashMode)
         isStartingRecording = true
@@ -553,6 +557,29 @@ final class CameraViewModel: ObservableObject {
         isRecording = true
         recordingElapsed = 0
         startRecordingTimer()
+        startTelemetryRecorder(start: start)
+    }
+
+    private func startTelemetryRecorder(start: Date) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FieldCam-telemetry-\(UUID().uuidString)", isDirectory: true)
+        do {
+            let recorder = try CaptureTelemetryRecorder(directoryURL: directory, id: UUID())
+            let preRoll = max(0, activeRecordingOptions?.preRollSeconds ?? 0)
+            let seed = sampleStore.clip(from: start.addingTimeInterval(-preRoll), to: Date())
+            recorder.append(seed)
+            telemetryRecorder = recorder
+        } catch {
+            alertMessage = "Could not start telemetry logging: \(error.localizedDescription)"
+            if isRecording { stopRecording() }
+        }
+    }
+
+    private func discardTelemetryRecorder() {
+        guard let recorder = telemetryRecorder else { return }
+        telemetryRecorder = nil
+        _ = try? recorder.finish()
+        try? FileManager.default.removeItem(at: recorder.log.directoryURL)
     }
 
     private func videoDidStart() {
@@ -569,12 +596,44 @@ final class CameraViewModel: ObservableObject {
         timer.tolerance = 0.02
         RunLoop.main.add(timer, forMode: .common)
         recordingTimer = timer
+        storageTickCounter = 0
         recordingTick()
     }
 
     private func recordingTick() {
         guard isRecording, let start = activeRecordingStart else { return }
         recordingElapsed = max(0, Date().timeIntervalSince(start))
+        storageTickCounter += 1
+        if storageTickCounter % 10 == 0 {
+            checkRecordingStorage()
+        }
+    }
+
+    /// Stops before the volume is full so there is room to finish the video and build the ZIP.
+    private func checkRecordingStorage() {
+        let url = FileManager.default.temporaryDirectory
+        var freeBytes: Int64?
+        if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]) {
+            freeBytes = values.volumeAvailableCapacityForImportantUsage
+        }
+        if freeBytes == nil,
+           let attributes = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
+           let free = attributes[.systemFreeSize] as? NSNumber {
+            freeBytes = free.int64Value
+        }
+        guard let freeBytes else { return }
+        let videoBytes = camera.recordingFileSizeBytes
+        var telemetryBytes: Int64 = 0
+        if let log = telemetryRecorder?.log {
+            for file in log.allFileURLs {
+                let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+                telemetryBytes += (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+            }
+        }
+        let required = videoBytes + max(Int64(128 * 1024 * 1024), telemetryBytes * 6)
+        guard freeBytes < required else { return }
+        alertMessage = "Recording stopped because the device is low on storage. Saving the clip now."
+        stopRecording()
     }
 
     private func stopRecording() {
@@ -589,7 +648,7 @@ final class CameraViewModel: ObservableObject {
 
     private func finishVideo(_ result: Result<VideoCaptureOutput, Error>) async {
         guard isFinalizing || isRecording else {
-            // A recording that finished unexpectedly (e.g. max duration reached) still needs finalizing.
+            // A recording that finished unexpectedly still needs finalizing.
             return
         }
         recordingTimer?.invalidate()
@@ -616,6 +675,18 @@ final class CameraViewModel: ObservableObject {
             if wait > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
+            let recorder = telemetryRecorder
+            let telemetryDirectory = recorder?.log.directoryURL
+            var telemetryLog: CaptureTelemetryLog?
+            if let recorder {
+                telemetryRecorder = nil
+                telemetryLog = try? recorder.finish()
+            }
+            defer {
+                try? FileManager.default.removeItem(at: output.fileURL)
+                if let telemetryDirectory { try? FileManager.default.removeItem(at: telemetryDirectory) }
+            }
+            // Fallback for a telemetry-log failure: the live buffer still holds the recent window.
             let clip = sampleStore.clip(from: windowStart, to: windowEnd)
             var info = activeRecordingCameraInfo ?? currentCameraInfo(
                 flash: flashMode,
@@ -633,7 +704,9 @@ final class CameraViewModel: ObservableObject {
                 window: CaptureWindow(start: windowStart, shutter: start, end: windowEnd),
                 mediaFileName: output.fileName,
                 mediaContentType: output.contentType,
-                mediaData: output.data,
+                mediaData: Data(),
+                mediaFileURL: output.fileURL,
+                telemetryLog: telemetryLog,
                 mediaDurationSeconds: output.duration,
                 mediaPixelWidth: output.pixelWidth,
                 mediaPixelHeight: output.pixelHeight,
@@ -687,6 +760,8 @@ final class CameraViewModel: ObservableObject {
         activeRecordingOptions = nil
         activeRecordingCameraInfo = nil
         recordingElapsed = 0
+        storageTickCounter = 0
+        discardTelemetryRecorder()
     }
 
     private func handleDeferredPauseIfNeeded() {

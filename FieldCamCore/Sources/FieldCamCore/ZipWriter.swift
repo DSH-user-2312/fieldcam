@@ -6,20 +6,22 @@ public enum ZipError: Error, LocalizedError {
     case entryTooLarge(String)
     case archiveTooLarge
     case writerClosed
+    case fileChanged(String)
 
     public var errorDescription: String? {
         switch self {
         case .invalidEntryPath(let path): return "Invalid ZIP entry path: \(path)"
         case .duplicateEntry(let path): return "Duplicate ZIP entry: \(path)"
-        case .entryTooLarge(let path): return "ZIP entry exceeds the 4 GiB limit: \(path)"
-        case .archiveTooLarge: return "ZIP archive exceeds the 4 GiB limit."
+        case .entryTooLarge(let path): return "ZIP entry is too large: \(path)"
+        case .archiveTooLarge: return "ZIP archive exceeds the supported size limit."
         case .writerClosed: return "The ZIP writer has already been finished."
+        case .fileChanged(let path): return "The source file changed while it was being archived: \(path)"
         }
     }
 }
 
 public enum ZipCompression: String, Sendable {
-    /// Let FieldCam choose: media is stored, text/JSON/CSV is deflated (falling back to store if not smaller).
+    /// Let FieldCam choose: media is stored, text/JSON/CSV is deflated (falling back to store if not smaller or if large).
     case automatic
     case store
     case deflate
@@ -33,7 +35,7 @@ public enum ZipCompressionPolicy {
     public static func shouldStore(path: String, byteSize: Int) -> Bool {
         let ext = (path as NSString).pathExtension.lowercased()
         if alreadyCompressedExtensions.contains(ext) { return true }
-        // Avoid burning CPU on very large opaque binaries.
+        // Avoid burning CPU or RAM on very large opaque files.
         return byteSize > 24 * 1024 * 1024
     }
 }
@@ -70,7 +72,8 @@ public struct ZipArchiveSummary: Equatable, Sendable {
     public var entryCount: Int { entries.count }
 }
 
-/// Streaming ZIP (PKZIP 2.0, no ZIP64) writer with UTF-8 names, CRC-32 and raw DEFLATE entries.
+/// Streaming ZIP (PKZIP 2.0 with ZIP64 for >4 GiB entries/archives), UTF-8 names, CRC-32 and raw DEFLATE entries.
+/// Media and other large files can be added from disk and are copied in chunks without loading them into memory.
 public final class ZipArchiveWriter {
     private struct CentralRecord {
         var name: Data
@@ -78,9 +81,9 @@ public final class ZipArchiveWriter {
         var dosTime: UInt16
         var dosDate: UInt16
         var crc: UInt32
-        var compressedSize: UInt32
-        var uncompressedSize: UInt32
-        var localHeaderOffset: UInt32
+        var compressedSize: UInt64
+        var uncompressedSize: UInt64
+        var localHeaderOffset: UInt64
     }
 
     public let outputURL: URL
@@ -89,11 +92,18 @@ public final class ZipArchiveWriter {
     private var centralRecords: [CentralRecord] = []
     private var entryInfos: [ZipArchiveEntryInfo] = []
     private var seenPaths = Set<String>()
-    private var totalUncompressed = 0
-    private var totalCompressed = 0
+    private var totalUncompressed: UInt64 = 0
+    private var totalCompressed: UInt64 = 0
     private var isFinished = false
+    /// Internal test hook: emit ZIP64 headers even for small entries so ZIP64 parsing can be exercised cheaply.
+    private let forceZip64: Bool
 
-    public init(outputURL: URL) throws {
+    public convenience init(outputURL: URL) throws {
+        try self.init(outputURL: outputURL, forceZip64: false)
+    }
+
+    init(outputURL: URL, forceZip64: Bool) throws {
+        self.forceZip64 = forceZip64
         self.outputURL = outputURL
         let parent = outputURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
@@ -141,9 +151,126 @@ public final class ZipArchiveWriter {
     }
 
     private func append(_ data: Data) throws {
+        guard offset <= UInt64.max - UInt64(data.count) else { throw ZipError.archiveTooLarge }
         try handle.write(contentsOf: data)
         offset += UInt64(data.count)
-        guard offset <= UInt64(UInt32.max) else { throw ZipError.archiveTooLarge }
+    }
+
+    private func validatedNewEntry(_ rawPath: String) throws -> (path: String, nameData: Data) {
+        guard !isFinished else { throw ZipError.writerClosed }
+        let path = try Self.normalizedPath(rawPath)
+        guard !seenPaths.contains(path) else { throw ZipError.duplicateEntry(path) }
+        let nameData = Data(path.utf8)
+        guard nameData.count <= Int(UInt16.max) else { throw ZipError.invalidEntryPath(rawPath) }
+        return (path, nameData)
+    }
+
+    private func writeLocalHeader(
+        nameData: Data,
+        method: UInt16,
+        dosTime: UInt16,
+        dosDate: UInt16,
+        crc: UInt32,
+        compressedSize: UInt64,
+        uncompressedSize: UInt64
+    ) throws {
+        let needsZip64 = forceZip64 || compressedSize > UInt64(UInt32.max) || uncompressedSize > UInt64(UInt32.max)
+        var header = Data()
+        header.appendUInt32(0x04034b50)
+        header.appendUInt16(needsZip64 ? 45 : 20)
+        header.appendUInt16(0x0800)      // UTF-8 file name flag
+        header.appendUInt16(method)
+        header.appendUInt16(dosTime)
+        header.appendUInt16(dosDate)
+        header.appendUInt32(crc)
+        header.appendUInt32(needsZip64 ? UInt32.max : UInt32(compressedSize))
+        header.appendUInt32(needsZip64 ? UInt32.max : UInt32(uncompressedSize))
+        header.appendUInt16(UInt16(nameData.count))
+        if needsZip64 {
+            header.appendUInt16(20)       // ZIP64 extra field length
+            header.appendUInt16(0x0001)
+            header.appendUInt16(16)
+            header.appendUInt64(uncompressedSize)
+            header.appendUInt64(compressedSize)
+        } else {
+            header.appendUInt16(0)        // extra field length
+        }
+        header.append(nameData)
+        try append(header)
+    }
+
+    private func recordEntry(
+        path: String,
+        nameData: Data,
+        method: UInt16,
+        dosTime: UInt16,
+        dosDate: UInt16,
+        crc: UInt32,
+        compressedSize: UInt64,
+        uncompressedSize: UInt64,
+        localHeaderOffset: UInt64
+    ) {
+        centralRecords.append(CentralRecord(
+            name: nameData,
+            method: method,
+            dosTime: dosTime,
+            dosDate: dosDate,
+            crc: crc,
+            compressedSize: compressedSize,
+            uncompressedSize: uncompressedSize,
+            localHeaderOffset: localHeaderOffset
+        ))
+        entryInfos.append(ZipArchiveEntryInfo(
+            path: path,
+            method: method,
+            uncompressedSize: Int(uncompressedSize),
+            compressedSize: Int(compressedSize),
+            crc32: crc,
+            localHeaderOffset: localHeaderOffset
+        ))
+        totalUncompressed += uncompressedSize
+        totalCompressed += compressedSize
+    }
+
+    private func addDataEntry(
+        path: String,
+        nameData: Data,
+        data: Data,
+        modificationDate: Date,
+        compression: ZipCompression
+    ) throws -> ZipArchiveEntryInfo {
+        let dos = Self.dosDateTime(modificationDate)
+        let useDeflate: Bool
+        switch compression {
+        case .store: useDeflate = false
+        case .deflate: useDeflate = true
+        case .automatic: useDeflate = !ZipCompressionPolicy.shouldStore(path: path, byteSize: data.count)
+        }
+
+        var method: UInt16 = 0
+        var payload = data
+        if useDeflate {
+            let compressed = try Deflate.compress(data)
+            if compressed.count < data.count {
+                method = 8
+                payload = compressed
+            }
+        }
+
+        let crc = CRC32.checksum(data)
+        let localOffset = offset
+        let uncompressedSize = UInt64(data.count)
+        let compressedSize = UInt64(payload.count)
+        try writeLocalHeader(
+            nameData: nameData, method: method, dosTime: dos.time, dosDate: dos.date, crc: crc,
+            compressedSize: compressedSize, uncompressedSize: uncompressedSize
+        )
+        if !payload.isEmpty { try append(payload) }
+        recordEntry(
+            path: path, nameData: nameData, method: method, dosTime: dos.time, dosDate: dos.date, crc: crc,
+            compressedSize: compressedSize, uncompressedSize: uncompressedSize, localHeaderOffset: localOffset
+        )
+        return entryInfos[entryInfos.count - 1]
     }
 
     @discardableResult
@@ -153,141 +280,204 @@ public final class ZipArchiveWriter {
         modificationDate: Date = Date(),
         compression: ZipCompression = .automatic
     ) throws -> ZipArchiveEntryInfo {
-        guard !isFinished else { throw ZipError.writerClosed }
-        let path = try Self.normalizedPath(rawPath)
-        guard !seenPaths.contains(path) else { throw ZipError.duplicateEntry(path) }
-        guard data.count <= Int(UInt32.max) else { throw ZipError.entryTooLarge(path) }
-        seenPaths.insert(path)
+        let validated = try validatedNewEntry(rawPath)
+        seenPaths.insert(validated.path)
+        return try addDataEntry(
+            path: validated.path, nameData: validated.nameData, data: data,
+            modificationDate: modificationDate, compression: compression
+        )
+    }
 
-        let nameData = Data(path.utf8)
-        guard nameData.count <= Int(UInt16.max) else { throw ZipError.invalidEntryPath(rawPath) }
+    /// Adds a file by streaming it into the archive. Large entries are copied in fixed-size chunks.
+    /// Pass `digest` when the caller already computed it to avoid another full read.
+    @discardableResult
+    public func addEntry(
+        path rawPath: String,
+        fileURL: URL,
+        modificationDate: Date = Date(),
+        compression: ZipCompression = .automatic,
+        digest: FileDigest? = nil
+    ) throws -> ZipArchiveEntryInfo {
+        let validated = try validatedNewEntry(rawPath)
+        let fm = FileManager.default
+        let attributes = try fm.attributesOfItem(atPath: fileURL.path)
+        guard (attributes[.type] as? FileAttributeType) == .typeRegular else {
+            throw ZipError.invalidEntryPath(rawPath)
+        }
+        let byteSize = (attributes[.size] as? NSNumber)?.intValue ?? 0
 
-        var method: UInt16
-        var payload: Data
-        let useDeflate: Bool
+        let useStreamingStore: Bool
         switch compression {
-        case .store:
-            useDeflate = false
-        case .deflate:
-            useDeflate = true
-        case .automatic:
-            useDeflate = !ZipCompressionPolicy.shouldStore(path: path, byteSize: data.count)
+        case .store: useStreamingStore = true
+        case .deflate: useStreamingStore = false
+        case .automatic: useStreamingStore = ZipCompressionPolicy.shouldStore(path: validated.path, byteSize: byteSize)
         }
 
-        if useDeflate {
-            let compressed = try Deflate.compress(data)
-            if compressed.count < data.count {
-                method = 8
-                payload = compressed
-            } else {
-                method = 0
-                payload = data
-            }
+        if !useStreamingStore {
+            // Small text entries still benefit from the in-memory deflater.
+            let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            seenPaths.insert(validated.path)
+            return try addDataEntry(
+                path: validated.path, nameData: validated.nameData, data: data,
+                modificationDate: modificationDate, compression: compression
+            )
+        }
+
+        let expected: FileDigest
+        if let digest = digest {
+            expected = digest
         } else {
-            method = 0
-            payload = data
+            let stream = try FileDigestReader.crc32(fileURL: fileURL)
+            expected = FileDigest(byteSize: stream.byteSize, crc32: stream.crc32, sha256: "")
+        }
+        guard expected.byteSize == byteSize else {
+            throw ZipError.fileChanged(validated.path)
         }
 
-        let crc = CRC32.checksum(data)
+        seenPaths.insert(validated.path)
         let dos = Self.dosDateTime(modificationDate)
         let localOffset = offset
+        let size = UInt64(expected.byteSize)
+        try writeLocalHeader(
+            nameData: validated.nameData, method: 0, dosTime: dos.time, dosDate: dos.date, crc: expected.crc32,
+            compressedSize: size, uncompressedSize: size
+        )
 
-        var localHeader = Data()
-        localHeader.appendUInt32(0x04034b50)
-        localHeader.appendUInt16(20)          // version needed to extract
-        localHeader.appendUInt16(0x0800)      // UTF-8 file name flag
-        localHeader.appendUInt16(method)
-        localHeader.appendUInt16(dos.time)
-        localHeader.appendUInt16(dos.date)
-        localHeader.appendUInt32(crc)
-        localHeader.appendUInt32(UInt32(payload.count))
-        localHeader.appendUInt32(UInt32(data.count))
-        localHeader.appendUInt16(UInt16(nameData.count))
-        localHeader.appendUInt16(0)           // extra field length
-        localHeader.append(nameData)
-
-        try append(localHeader)
-        if !payload.isEmpty {
-            try append(payload)
+        let source: FileHandle
+        do {
+            source = try FileHandle(forReadingFrom: fileURL)
+        } catch {
+            throw error
+        }
+        defer { try? source.close() }
+        var consumed = 0
+        var crc = CRC32Hasher()
+        while true {
+            let chunk = try source.read(upToCount: 1_048_576) ?? Data()
+            if chunk.isEmpty { break }
+            consumed += chunk.count
+            guard consumed <= expected.byteSize else { throw ZipError.fileChanged(validated.path) }
+            crc.update(chunk)
+            try append(chunk)
+        }
+        guard consumed == expected.byteSize, crc.finalize() == expected.crc32 else {
+            throw ZipError.fileChanged(validated.path)
         }
 
-        let record = CentralRecord(
-            name: nameData,
-            method: method,
-            dosTime: dos.time,
-            dosDate: dos.date,
-            crc: crc,
-            compressedSize: UInt32(payload.count),
-            uncompressedSize: UInt32(data.count),
-            localHeaderOffset: UInt32(localOffset)
+        recordEntry(
+            path: validated.path, nameData: validated.nameData, method: 0, dosTime: dos.time, dosDate: dos.date,
+            crc: expected.crc32, compressedSize: size, uncompressedSize: size, localHeaderOffset: localOffset
         )
-        centralRecords.append(record)
+        return entryInfos[entryInfos.count - 1]
+    }
 
-        let info = ZipArchiveEntryInfo(
-            path: path,
-            method: method,
-            uncompressedSize: data.count,
-            compressedSize: payload.count,
-            crc32: crc,
-            localHeaderOffset: localOffset
-        )
-        entryInfos.append(info)
-        totalUncompressed += data.count
-        totalCompressed += payload.count
-        return info
+    private func centralRecordData(_ record: CentralRecord) -> Data {
+        let sizeZip64 = forceZip64 || record.compressedSize > UInt64(UInt32.max) || record.uncompressedSize > UInt64(UInt32.max)
+        let offsetZip64 = forceZip64 || record.localHeaderOffset > UInt64(UInt32.max)
+        let zip64 = sizeZip64 || offsetZip64
+        var data = Data()
+        data.appendUInt32(0x02014b50)
+        data.appendUInt16(zip64 ? 0x032D : 0x031E) // version made by: UNIX, ZIP 3.0 or 4.5
+        data.appendUInt16(zip64 ? 45 : 20)         // version needed
+        data.appendUInt16(0x0800)                   // UTF-8
+        data.appendUInt16(record.method)
+        data.appendUInt16(record.dosTime)
+        data.appendUInt16(record.dosDate)
+        data.appendUInt32(record.crc)
+        data.appendUInt32(sizeZip64 ? UInt32.max : UInt32(record.compressedSize))
+        data.appendUInt32(sizeZip64 ? UInt32.max : UInt32(record.uncompressedSize))
+        data.appendUInt16(UInt16(record.name.count))
+        var extra = Data()
+        if sizeZip64 {
+            extra.appendUInt64(record.uncompressedSize)
+            extra.appendUInt64(record.compressedSize)
+        }
+        if offsetZip64 {
+            extra.appendUInt64(record.localHeaderOffset)
+        }
+        data.appendUInt16(extra.isEmpty ? 0 : UInt16(extra.count + 4))
+        data.appendUInt16(0)           // comment length
+        data.appendUInt16(0)           // disk number start
+        data.appendUInt16(0)           // internal attributes
+        data.appendUInt32(0x81A40000)  // external attributes: regular file 0644
+        data.appendUInt32(offsetZip64 ? UInt32.max : UInt32(record.localHeaderOffset))
+        data.append(record.name)
+        if !extra.isEmpty {
+            data.appendUInt16(0x0001)
+            data.appendUInt16(UInt16(extra.count))
+            data.append(extra)
+        }
+        return data
     }
 
     public func finish() throws -> ZipArchiveSummary {
         guard !isFinished else { throw ZipError.writerClosed }
         let centralDirectoryOffset = offset
-        guard centralRecords.count <= Int(UInt16.max) else { throw ZipError.archiveTooLarge }
 
         var central = Data()
         for record in centralRecords {
-            central.appendUInt32(0x02014b50)
-            central.appendUInt16(0x031E)      // version made by: UNIX, ZIP 3.0
-            central.appendUInt16(20)          // version needed
-            central.appendUInt16(0x0800)      // UTF-8
-            central.appendUInt16(record.method)
-            central.appendUInt16(record.dosTime)
-            central.appendUInt16(record.dosDate)
-            central.appendUInt32(record.crc)
-            central.appendUInt32(record.compressedSize)
-            central.appendUInt32(record.uncompressedSize)
-            central.appendUInt16(UInt16(record.name.count))
-            central.appendUInt16(0)           // extra length
-            central.appendUInt16(0)           // comment length
-            central.appendUInt16(0)           // disk number start
-            central.appendUInt16(0)           // internal attributes
-            central.appendUInt32(0x81A40000)  // external attributes: regular file 0644
-            central.appendUInt32(record.localHeaderOffset)
-            central.append(record.name)
+            central.append(centralRecordData(record))
         }
-        guard central.count <= Int(UInt32.max), centralDirectoryOffset <= UInt64(UInt32.max) else {
-            throw ZipError.archiveTooLarge
+        let centralSize = UInt64(central.count)
+        let anyEntryZip64 = centralRecords.contains {
+            $0.compressedSize > UInt64(UInt32.max) || $0.uncompressedSize > UInt64(UInt32.max) || $0.localHeaderOffset > UInt64(UInt32.max)
+        }
+        let needsZip64 = forceZip64 || anyEntryZip64 || UInt64(centralRecords.count) > UInt64(UInt16.max) ||
+            centralDirectoryOffset > UInt64(UInt32.max) || centralSize > UInt64(UInt32.max) ||
+            centralDirectoryOffset + centralSize > UInt64(UInt32.max)
+
+        if !central.isEmpty { try append(central) }
+
+        if needsZip64 {
+            let zip64Offset = offset
+            var zip64 = Data()
+            zip64.appendUInt32(0x06064b50)
+            zip64.appendUInt64(44) // size of remaining fixed ZIP64 EOCD record
+            zip64.appendUInt16(45)
+            zip64.appendUInt16(45)
+            zip64.appendUInt32(0)
+            zip64.appendUInt32(0)
+            zip64.appendUInt64(UInt64(centralRecords.count))
+            zip64.appendUInt64(UInt64(centralRecords.count))
+            zip64.appendUInt64(centralSize)
+            zip64.appendUInt64(centralDirectoryOffset)
+            try append(zip64)
+
+            var locator = Data()
+            locator.appendUInt32(0x07064b50)
+            locator.appendUInt32(0)
+            locator.appendUInt64(zip64Offset)
+            locator.appendUInt32(1)
+            try append(locator)
         }
 
         var end = Data()
         end.appendUInt32(0x06054b50)
-        end.appendUInt16(0)                   // number of this disk
-        end.appendUInt16(0)                   // disk with central directory
-        end.appendUInt16(UInt16(centralRecords.count))
-        end.appendUInt16(UInt16(centralRecords.count))
-        end.appendUInt32(UInt32(central.count))
-        end.appendUInt32(UInt32(centralDirectoryOffset))
-        end.appendUInt16(0)                   // comment length
+        end.appendUInt16(0)
+        end.appendUInt16(0)
+        if needsZip64 {
+            end.appendUInt16(UInt16.max)
+            end.appendUInt16(UInt16.max)
+            end.appendUInt32(UInt32.max)
+            end.appendUInt32(UInt32.max)
+        } else {
+            end.appendUInt16(UInt16(centralRecords.count))
+            end.appendUInt16(UInt16(centralRecords.count))
+            end.appendUInt32(UInt32(centralSize))
+            end.appendUInt32(UInt32(centralDirectoryOffset))
+        }
+        end.appendUInt16(0)
+        try append(end)
 
-        if !central.isEmpty { try append(central) }
-        if !end.isEmpty { try append(end) }
-
+        guard offset <= UInt64(Int.max) else { throw ZipError.archiveTooLarge }
         try handle.synchronize()
         try handle.close()
         isFinished = true
 
         return ZipArchiveSummary(
             entries: entryInfos,
-            uncompressedBytes: totalUncompressed,
-            compressedBytes: totalCompressed,
+            uncompressedBytes: Int(totalUncompressed),
+            compressedBytes: Int(totalCompressed),
             archiveBytes: Int(offset)
         )
     }
@@ -298,7 +488,7 @@ public final class ZipArchiveWriter {
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try ZipArchiveWriter(outputURL: url)
         for entry in entries {
-            try writer.addEntry(path: entry.path, data: entry.data, modificationDate: entry.modificationDate, compression: entry.compression)
+            try writer.addEntry(path: entry.path, data: entry.data, modificationDate: modificationDate, compression: entry.compression)
         }
         _ = try writer.finish()
         return try Data(contentsOf: url)
@@ -316,5 +506,11 @@ private extension Data {
         append(UInt8((value >> 8) & 0xFF))
         append(UInt8((value >> 16) & 0xFF))
         append(UInt8((value >> 24) & 0xFF))
+    }
+
+    mutating func appendUInt64(_ value: UInt64) {
+        for shift in stride(from: 0, through: 56, by: 8) {
+            append(UInt8((value >> UInt64(shift)) & 0xFF))
+        }
     }
 }
