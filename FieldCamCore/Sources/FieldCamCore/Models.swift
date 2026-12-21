@@ -379,6 +379,10 @@ public struct DeviceInfo: Codable, Equatable, Sendable {
     public var model: String
     public var systemName: String
     public var systemVersion: String
+    /// App identity captured into every archive (e.g. "FieldCam" or "FieldCam Virtual").
+    public var appName: String
+    /// The app bundle identifier ("app ID"), e.g. "com.fieldcam.app.virtual".
+    public var appId: String
     public var appVersion: String
     public var appBuild: String
     public var localeIdentifier: String
@@ -391,15 +395,51 @@ public struct DeviceInfo: Codable, Equatable, Sendable {
         appVersion: String,
         appBuild: String,
         localeIdentifier: String = Locale.current.identifier,
-        timeZoneIdentifier: String = TimeZone.current.identifier
+        timeZoneIdentifier: String = TimeZone.current.identifier,
+        appName: String = "FieldCam",
+        appId: String = "com.fieldcam.app"
     ) {
         self.model = model
         self.systemName = systemName
         self.systemVersion = systemVersion
+        self.appName = appName
+        self.appId = appId
         self.appVersion = appVersion
         self.appBuild = appBuild
         self.localeIdentifier = localeIdentifier
         self.timeZoneIdentifier = timeZoneIdentifier
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case model, systemName, systemVersion, appName, appId, appVersion, appBuild
+        case localeIdentifier, timeZoneIdentifier
+    }
+
+    /// Older captures predate app identity fields; decode them with the production defaults.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.model = try container.decode(String.self, forKey: .model)
+        self.systemName = try container.decode(String.self, forKey: .systemName)
+        self.systemVersion = try container.decode(String.self, forKey: .systemVersion)
+        self.appName = try container.decodeIfPresent(String.self, forKey: .appName) ?? "FieldCam"
+        self.appId = try container.decodeIfPresent(String.self, forKey: .appId) ?? "com.fieldcam.app"
+        self.appVersion = try container.decode(String.self, forKey: .appVersion)
+        self.appBuild = try container.decode(String.self, forKey: .appBuild)
+        self.localeIdentifier = try container.decode(String.self, forKey: .localeIdentifier)
+        self.timeZoneIdentifier = try container.decode(String.self, forKey: .timeZoneIdentifier)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(model, forKey: .model)
+        try container.encode(systemName, forKey: .systemName)
+        try container.encode(systemVersion, forKey: .systemVersion)
+        try container.encode(appName, forKey: .appName)
+        try container.encode(appId, forKey: .appId)
+        try container.encode(appVersion, forKey: .appVersion)
+        try container.encode(appBuild, forKey: .appBuild)
+        try container.encode(localeIdentifier, forKey: .localeIdentifier)
+        try container.encode(timeZoneIdentifier, forKey: .timeZoneIdentifier)
     }
 
     public static let simulatedLab = DeviceInfo(
@@ -411,6 +451,53 @@ public struct DeviceInfo: Codable, Equatable, Sendable {
         localeIdentifier: "en_US_POSIX",
         timeZoneIdentifier: "UTC"
     )
+}
+
+// MARK: - Archive identity metadata
+
+/// Contents of every capture archive's `metadata.json`: a small identity card for the app
+/// and the ZIP itself. `manifest.json` remains the complete technical manifest.
+public struct CaptureMetadata: Codable, Equatable, Sendable {
+    public var schemaVersion: Int
+    public var app: CaptureMetadataApp
+    public var zip: CaptureMetadataZip
+
+    public init(schemaVersion: Int = 1, app: CaptureMetadataApp, zip: CaptureMetadataZip) {
+        self.schemaVersion = schemaVersion
+        self.app = app
+        self.zip = zip
+    }
+}
+
+public struct CaptureMetadataApp: Codable, Equatable, Sendable {
+    public var name: String
+    public var id: String
+    public var version: String
+    public var build: String
+
+    public init(name: String, id: String, version: String, build: String) {
+        self.name = name
+        self.id = id
+        self.version = version
+        self.build = build
+    }
+}
+
+public struct CaptureMetadataZip: Codable, Equatable, Sendable {
+    /// The capture / archive UUID; also the stem of `fileName`.
+    public var id: UUID
+    public var fileName: String
+    /// Capture creation time (same value as the manifest's `createdAt`).
+    public var capturedAt: Date
+    /// When this ZIP archive was built/exported.
+    public var exportedAt: Date
+
+    public init(id: UUID, fileName: String, capturedAt: Date, exportedAt: Date) {
+        self.id = id
+        self.fileName = fileName
+        self.capturedAt = capturedAt
+        self.exportedAt = exportedAt
+    }
 }
 
 public struct CameraInfo: Codable, Equatable, Sendable {

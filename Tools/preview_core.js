@@ -219,6 +219,7 @@ function roleStyle(role) {
   if (role.indexOf('sensors') === 0) return { icon: 'activity', tint: 'var(--violet)', label: 'Motion sensors' };
   if (role === 'readme') return { icon: 'doc', tint: 'var(--teal)', label: 'Bundle guide and units' };
   if (role === 'manifest') return { icon: 'doc', tint: 'var(--accent)', label: 'Metadata and SHA-256 hashes' };
+  if (role === 'metadata') return { icon: 'doc', tint: 'var(--accent)', label: 'App / ZIP identity metadata' };
   return { icon: 'doc', tint: 'var(--text3)', label: 'Data file' };
 }
 function fileListHTML(path) {

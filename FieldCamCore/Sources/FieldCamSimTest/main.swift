@@ -229,7 +229,7 @@ do {
     var savedRecords: [CaptureRecord] = []
 
     func expectedRoles(_ options: CaptureOptions) -> [String] {
-        var roles = ["media"]
+        var roles = ["metadata", "media"]
         roles.append("thumbnail")
         if options.recordLocation { roles += ["location-json", "location-csv", "location-geojson"] }
         if options.recordOrientation { roles += ["orientation-json", "orientation-csv", "heading-csv"] }
@@ -293,6 +293,23 @@ do {
         captureExpect(manifest.media.byteSize == mediaData.count, "media byte size matches input")
         captureExpect(manifest.generator == CaptureBuilder.generatorName, "generator is stamped")
         captureExpect(manifest.schemaVersion == 1, "schema version is 1")
+
+        let metadata = try DateCoding.decodeJSON(CaptureMetadata.self, from: try readZipMember(zipURL: zipURL, member: "metadata.json"))
+        captureExpect(metadata.schemaVersion == 1, "metadata schema version is 1")
+        captureExpect(
+            metadata.app.name == device.appName
+                && metadata.app.id == device.appId
+                && metadata.app.version == device.appVersion
+                && metadata.app.build == device.appBuild,
+            "metadata app identity matches device info"
+        )
+        captureExpect(
+            metadata.zip.id == record.id
+                && metadata.zip.fileName == record.zipFileName
+                && abs(metadata.zip.capturedAt.timeIntervalSince(record.createdAt)) < 0.001,
+            "metadata ZIP identity matches record"
+        )
+        captureExpect(metadata.zip.exportedAt.timeIntervalSince1970 > 0, "metadata export time is recorded")
 
         for file in manifest.files {
             let actual = try readZipMember(zipURL: zipURL, member: file.path)

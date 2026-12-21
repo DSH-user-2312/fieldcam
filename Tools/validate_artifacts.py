@@ -181,6 +181,16 @@ class Validator:
             self.check(zf.testzip() is None, f'{tag}: every archive entry passes CRC-32 validation')
             members = {info.filename: zf.read(info.filename) for info in infos}
         self.check('README.txt' in members and 'manifest.json' in members, f'{tag}: README.txt and manifest.json are present')
+        self.check('metadata.json' in members, f'{tag}: metadata.json is present')
+        metadata = {}
+        try:
+            parsed_metadata = json.loads(members['metadata.json'])
+            metadata_ok = isinstance(parsed_metadata, dict)
+            if metadata_ok:
+                metadata = parsed_metadata
+            self.check(metadata_ok, f'{tag}: metadata.json parses as JSON', type(parsed_metadata).__name__)
+        except Exception as error:  # noqa: BLE001
+            self.check(False, f'{tag}: metadata.json parses as JSON', repr(error))
         try:
             manifest = json.loads(members['manifest.json'])
         except Exception as error:  # noqa: BLE001
@@ -237,6 +247,39 @@ class Validator:
         self.check(content_ok, f'{tag}: every member size and SHA-256 matches the manifest')
         skipped_meta = set(members) - {'README.txt', 'manifest.json'}
         self.check(all(p in skipped_meta for p in listed_paths), f'{tag}: manifest references only archived payload files')
+        metadata_app = metadata.get('app') if isinstance(metadata.get('app'), dict) else {}
+        device = manifest.get('device') or {}
+        self.check(
+            metadata.get('schemaVersion') == 1
+            and metadata_app.get('name') == device.get('appName')
+            and metadata_app.get('id') == device.get('appId')
+            and metadata_app.get('version') == device.get('appVersion')
+            and metadata_app.get('build') == device.get('appBuild')
+            and all(isinstance(metadata_app.get(k), str) and metadata_app.get(k) for k in ('name', 'id', 'version', 'build')),
+            f'{tag}: metadata app identity matches manifest device fields',
+            metadata_app,
+        )
+        metadata_zip = metadata.get('zip') if isinstance(metadata.get('zip'), dict) else {}
+        metadata_captured = parse_time(metadata_zip.get('capturedAt'))
+        metadata_exported = parse_time(metadata_zip.get('exportedAt'))
+        self.check(
+            metadata_zip.get('id') == uid
+            and metadata_zip.get('fileName') == record['zipFileName']
+            and metadata_captured is not None and parse_time(manifest.get('createdAt')) == metadata_captured,
+            f'{tag}: metadata ZIP identity matches the capture',
+            {k: metadata_zip.get(k) for k in ('id', 'fileName', 'capturedAt')},
+        )
+        self.check(
+            metadata_exported is not None and metadata_captured is not None and metadata_exported >= metadata_captured,
+            f'{tag}: metadata exportedAt is ISO-8601 and not before capture time',
+            metadata_zip.get('exportedAt'),
+        )
+        metadata_listing = [f for f in file_list if f.get('path') == 'metadata.json']
+        self.check(
+            len(metadata_listing) == 1 and metadata_listing[0].get('role') == 'metadata',
+            f'{tag}: metadata.json is listed with the metadata role',
+            metadata_listing,
+        )
         media = manifest.get('media', {})
         media_bytes = members.get(media.get('path'))
         self.check(media_bytes is not None, f'{tag}: declared media file exists in the archive')

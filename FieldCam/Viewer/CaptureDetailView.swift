@@ -506,6 +506,7 @@ struct OverviewTabView: View {
             InfoRow(label: "Source", value: manifest.source == .simulated ? "Simulated feed" : "Device hardware", icon: manifest.source == .simulated ? "sparkles" : "iphone.gen3")
             InfoRow(label: "Device", value: manifest.device.model, icon: "iphone")
             InfoRow(label: "System", value: "\(manifest.device.systemName) \(manifest.device.systemVersion)", icon: "gearshape")
+            InfoRow(label: "App", value: "\(manifest.device.appName) · \(manifest.device.appId)", icon: "app.badge")
             InfoRow(label: "App version", value: "\(manifest.device.appVersion) (\(manifest.device.appBuild))", icon: "app.badge")
             if let camera = manifest.camera {
                 InfoRow(label: "Camera", value: "\(camera.position.capitalized) \(camera.lens) · \(AppFormat.zoom(camera.zoomFactor)) · flash \(camera.flashMode)", icon: "camera.aperture")
@@ -727,6 +728,7 @@ struct FilesTabView: View {
         case "location-json", "location-csv", "location-geojson": return ("location.fill", Theme.teal, "GPS location")
         case "orientation-json", "orientation-csv", "heading-csv": return ("location.north.fill", Theme.sky, "Orientation / heading")
         case "sensors-json", "sensors-csv", "sensors-summary": return ("waveform.path.ecg", Theme.violet, "Motion sensors")
+        case "metadata": return ("info.circle.fill", Theme.accent, "App / ZIP metadata")
         default: return ("doc.fill", Theme.textSecondary, "Data file")
         }
     }

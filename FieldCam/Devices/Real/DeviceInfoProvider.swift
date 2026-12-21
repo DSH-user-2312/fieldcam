@@ -6,12 +6,18 @@ enum DeviceInfoProvider {
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        let appName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? "FieldCam"
+        let appId = bundle.bundleIdentifier ?? "com.fieldcam.app"
         return DeviceInfo(
             model: marketingName(for: hardwareIdentifier()),
             systemName: UIDevice.current.systemName,
             systemVersion: UIDevice.current.systemVersion,
             appVersion: version,
-            appBuild: build
+            appBuild: build,
+            appName: appName,
+            appId: appId
         )
     }
 

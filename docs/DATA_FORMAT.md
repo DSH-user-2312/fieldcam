@@ -23,14 +23,15 @@ This document describes schema version 1 as produced by the Swift implementation
 
 ## 1. Capture archive
 
-A capture is one ZIP whose members are assembled by `CaptureBuilder.build(draft:zipURL:)`.
-Member order is not semantically significant, but the writer emits: README, manifest, media,
-thumbnail, location data, orientation data, then sensor data.
+A capture is one ZIP whose members are assembled by `CaptureBuilder.build(draft:zipURL:exportedAt:)`.
+Member order is not semantically significant, but the writer emits: README, manifest, metadata,
+media, thumbnail, location data, orientation data, then sensor data.
 
 | Member | Required | Content type | Role / notes |
 |---|---|---|---|
 | `README.txt` | yes | `text/plain` | Human-readable summary. Not listed in `manifest.files`; no hash is stored for it. |
 | `manifest.json` | yes | `application/json` | Machine-readable schema below. Not listed in its own `files` array. |
+| `metadata.json` | yes | `application/json` | App identity + ZIP identity card (schema below). Listed in `manifest.files` with the `metadata` role and covered by its SHA-256. |
 | `media/photo.jpg` | photo | `image/jpeg` | Primary photo. Stored, not deflated. |
 | `media/video.mp4` | video | `video/mp4` | Primary video. Stored, not deflated. |
 | `thumbnail.jpg` | optional | `image/jpeg` | Thumbnail preview, also present in the library `Thumbnails/` folder. Stored. |
@@ -57,6 +58,9 @@ Notes:
   hashing or writing.
 - `README.txt` is generated from the final manifest and sample counts, so its recorded-data/options
   summary reflects what was actually gated into the archive.
+- `metadata.json` is always emitted. It records the app name, bundle identifier, version/build and
+  the ZIP identity (`id`, `fileName`, capture time and build/export time). `manifest.json` remains the
+  complete technical manifest and also records the app identity inside `device`.
 - ZIP entries use the capture `createdAt` as their modification time. Byte-for-byte determinism of
   the archive is not promised (UUIDs/timestamps differ), but sensor values are deterministic for a
   given simulator scenario, seed, rate, noise scale and sample window.
@@ -76,13 +80,13 @@ Top-level fields (schema version 1):
 | `source` | `device` or `simulated` | Whether media/sensors came from hardware or the simulator. |
 | `options` | object | Recorder toggles and parameters; see below. |
 | `window` | object | `{ start, shutter, end }` UTC timestamps. For a photo, `shutter` is the exposure instant and the window extends by pre-roll before it and post-roll after it; for a video, `shutter` is the recording start and `end` is the recording end. The simulator harness uses 0 roll for its 4 s drive clip, so start = shutter there. |
-| `device` | object | `{ model, systemName, systemVersion, appVersion, appBuild, localeIdentifier, timeZoneIdentifier }`. |
+| `device` | object | `{ model, systemName, systemVersion, appName, appId, appVersion, appBuild, localeIdentifier, timeZoneIdentifier }`. `appName`/`appId` identify the app (production `FieldCam` / `com.fieldcam.app`, virtual `FieldCam Virtual` / `com.fieldcam.app.virtual`); older manifests that lack them decode with the production defaults. |
 | `camera` | object or null | `{ position, lens, zoomFactor, flashMode, hasAudio?, resolution? }`. `position` is `back`/`front`; `lens` is `wide`, `ultraWide`, or `simulated`. |
 | `simulation` | object, simulated only | See below. |
 | `notes` | string, optional | Free-form note from the capture pipeline. |
 | `media` | object | `{ path, contentType, byteSize, sha256, durationSeconds?, pixelWidth?, pixelHeight? }`. |
 | `thumbnail` | object or null | `{ path, role, contentType, byteSize, sha256, recordCount? }` for the thumbnail. |
-| `files` | array | One entry per archive member **except** `README.txt` and `manifest.json`. Each entry is `{ path, role, contentType, byteSize, sha256, recordCount? }`. This includes media, thumbnail and all data files; `media`/`thumbnail` are also duplicated at top level. |
+| `files` | array | One entry per archive member **except** `README.txt` and `manifest.json`. Each entry is `{ path, role, contentType, byteSize, sha256, recordCount? }`. This includes `metadata.json` (role `metadata`), media, thumbnail and all data files; `media`/`thumbnail` are also duplicated at top level. |
 | `summary` | object | Optional `location`, `orientation`, `sensors` summaries; see below. |
 
 `options`:
@@ -125,6 +129,43 @@ Top-level fields (schema version 1):
 
 JSON is encoded with sorted keys; most human-facing sidecars are pretty-printed with a trailing
 newline. `sensors.json` is intentionally compact.
+
+### `metadata.json`
+
+A small, always-present identity card at the archive root:
+
+```json
+{
+  "app": {
+    "build": "1",
+    "id": "com.fieldcam.app",
+    "name": "FieldCam",
+    "version": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "zip": {
+    "capturedAt": "2026-12-20T09:00:05.350Z",
+    "exportedAt": "2026-12-20T09:00:05.420Z",
+    "fileName": "9DE56484-BAFE-43EA-A80F-7B156B0A62DB.zip",
+    "id": "9DE56484-BAFE-43EA-A80F-7B156B0A62DB"
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | `metadata.json` schema version (`1`). |
+| `app.name` | App display name (`FieldCam` or `FieldCam Virtual`). |
+| `app.id` | App ID / bundle identifier (`com.fieldcam.app` or `com.fieldcam.app.virtual`). |
+| `app.version`, `app.build` | `CFBundleShortVersionString` and `CFBundleVersion`. |
+| `zip.id` | Capture/archive UUID, equal to the ZIP filename stem. |
+| `zip.fileName` | ZIP filename (for example `<UUID>.zip`). |
+| `zip.capturedAt` | Capture creation time; equals the manifest `createdAt`. |
+| `zip.exportedAt` | When this capture ZIP was built/exported. Export-all reuses the original archive bytes, so this remains the original archive build time. |
+
+`metadata.json` is hashed and listed in `manifest.files` with role `metadata`. The independent
+artifact validator checks that its app identity matches `manifest.device` and that its ZIP identity
+matches the library record and manifest timestamps.
 
 ### Sidecar JSON containers
 

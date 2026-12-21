@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Validate a capture exported by the signed FieldCam build running in Simulator Mode.
+"""Validate a capture exported by the signed FieldCamVirtualDevice build.
 
-The CI simulator UI test launches FieldCam with a deterministic synthetic sensor channel
+The CI simulator UI test launches FieldCamVirtualDevice with a deterministic virtual sensor channel
 (scenario/seed/rate/base coordinate), takes a photo through the real shutter pipeline, then copies
 the app's Documents/FieldCam library here. This script independently inspects that archive.
 """
@@ -14,6 +14,7 @@ import io
 import json
 import sys
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 
@@ -32,6 +33,12 @@ def main() -> int:
     def check(name: str, cond: bool, detail="") -> None:
         checks.append({'name': name, 'passed': bool(cond), 'detail': str(detail)})
         print(('PASS' if cond else 'FAIL'), name, ('- ' + str(detail)) if detail else '')
+
+    def parse_iso(value):
+        try:
+            return datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        except (TypeError, ValueError):
+            return None
 
     library = Path(args.library)
     check('app library directory exists', library.is_dir(), library)
@@ -110,8 +117,8 @@ def main() -> int:
     with archive:
         check('ZIP CRC test passes', archive.testzip() is None)
         names = set(archive.namelist())
-        required = {'README.txt', 'manifest.json', 'media/photo.jpg'}
-        check('ZIP contains README, manifest and photo media', required <= names, sorted(required - names))
+        required = {'README.txt', 'manifest.json', 'metadata.json', 'media/photo.jpg'}
+        check('ZIP contains README, manifest, metadata and photo media', required <= names, sorted(required - names))
         data_members = {
             'data/location.json', 'data/location.csv', 'data/location.geojson',
             'data/orientation.json', 'data/orientation.csv', 'data/heading.csv',
@@ -142,6 +149,37 @@ def main() -> int:
             'manifest shows GPS, orientation and motion recorders enabled',
             options.get('recordLocation') is True and options.get('recordOrientation') is True and options.get('recordSensors') is True,
             options,
+        )
+
+        metadata = {}
+        try:
+            parsed_metadata = json.loads(archive.read('metadata.json').decode('utf-8'))
+            if isinstance(parsed_metadata, dict):
+                metadata = parsed_metadata
+        except (KeyError, ValueError) as exc:
+            report['metadataError'] = f'{type(exc).__name__}: {exc}'
+        report['metadata'] = metadata
+        device = manifest.get('device') or {}
+        metadata_app = metadata.get('app') if isinstance(metadata.get('app'), dict) else {}
+        check(
+            'metadata.json records app identity matching the manifest',
+            metadata.get('schemaVersion') == 1
+            and metadata_app.get('name') == device.get('appName')
+            and metadata_app.get('id') == device.get('appId')
+            and metadata_app.get('version') == device.get('appVersion')
+            and metadata_app.get('build') == device.get('appBuild'),
+            metadata_app,
+        )
+        metadata_zip = metadata.get('zip') if isinstance(metadata.get('zip'), dict) else {}
+        metadata_captured = parse_iso(metadata_zip.get('capturedAt'))
+        metadata_exported = parse_iso(metadata_zip.get('exportedAt'))
+        check(
+            'metadata ZIP identity matches the library record and has a valid export time',
+            metadata_zip.get('id') == record.get('id')
+            and metadata_zip.get('fileName') == record.get('zipFileName')
+            and metadata_captured is not None and metadata_captured == parse_iso(manifest.get('createdAt'))
+            and metadata_exported is not None and metadata_exported >= metadata_captured,
+            {k: metadata_zip.get(k) for k in ('id', 'fileName', 'capturedAt', 'exportedAt')},
         )
 
         def rows(name: str) -> list[dict[str, str]]:
@@ -220,7 +258,7 @@ def main() -> int:
         )
         listed_files = {str(item.get('path')) for item in manifest.get('files', [])}
         check(
-            'manifest file list covers all media and simulated data tables',
+            'manifest file list covers metadata, media and simulated data tables',
             required.union(data_members).difference({'README.txt', 'manifest.json'}) <= listed_files,
             sorted(listed_files),
         )

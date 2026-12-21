@@ -19,7 +19,7 @@ public enum CaptureBuilder {
     public static let schemaVersion = 1
     public static let generatorName = "FieldCam 1.0"
 
-    public static func build(draft: CaptureDraft, zipURL: URL) throws -> CaptureBuildResult {
+    public static func build(draft: CaptureDraft, zipURL: URL, exportedAt: Date = Date()) throws -> CaptureBuildResult {
         guard !draft.mediaData.isEmpty else { throw CaptureBuilderError.emptyMedia }
         let date = draft.createdAt
         let mediaName = try sanitizedMediaName(draft.mediaFileName, kind: draft.kind)
@@ -57,7 +57,25 @@ public enum CaptureBuilder {
             var compression: ZipCompression
         }
 
-        var entries: [Entry] = []
+        let metadata = CaptureMetadata(
+            schemaVersion: schemaVersion,
+            app: CaptureMetadataApp(
+                name: draft.device.appName,
+                id: draft.device.appId,
+                version: draft.device.appVersion,
+                build: draft.device.appBuild
+            ),
+            zip: CaptureMetadataZip(
+                id: draft.id,
+                fileName: zipURL.lastPathComponent,
+                capturedAt: date,
+                exportedAt: exportedAt
+            )
+        )
+        let metadataData = try DateCoding.encodeJSON(metadata, prettyPrinted: true)
+        var entries: [Entry] = [
+            Entry(path: "metadata.json", role: "metadata", contentType: "application/json", data: metadataData, recordCount: nil, compression: .automatic)
+        ]
         entries.append(Entry(
             path: mediaPath, role: "media", contentType: draft.mediaContentType, data: draft.mediaData,
             recordCount: nil, compression: .store
@@ -211,7 +229,8 @@ public enum CaptureBuilder {
             lines.append("Camera:       \(camera.position) \(camera.lens), zoom \(NumberText.fixed(camera.zoomFactor, decimals: 2))x, flash \(camera.flashMode)")
         }
         let device = manifest.device
-        lines.append("Device:       \(device.model) - \(device.systemName) \(device.systemVersion) - FieldCam \(device.appVersion) (\(device.appBuild))")
+        lines.append("App:          \(device.appName) (\(device.appId)) version \(device.appVersion) (\(device.appBuild))")
+        lines.append("Device:       \(device.model) - \(device.systemName) \(device.systemVersion)")
         lines.append("Window (UTC): \(DateCoding.iso8601String(from: manifest.window.start)) .. \(DateCoding.iso8601String(from: manifest.window.end)) (\(NumberText.fixed(manifest.window.durationSeconds, decimals: 3)) s)")
         lines.append("")
         lines.append("Recorded data")
@@ -229,6 +248,7 @@ public enum CaptureBuilder {
         lines.append("Files")
         lines.append("-----")
         lines.append("README.txt                 This file")
+        lines.append("metadata.json              App identity (name, id, version/build) and ZIP id/file name/exported time")
         lines.append("manifest.json              Full metadata, file hashes, options, window, device and data summaries")
         lines.append("\(manifest.media.path.padding(toLength: max(27, manifest.media.path.count + 1), withPad: " ", startingAt: 0))Primary media (\(manifest.media.contentType))")
         if manifest.thumbnail != nil {
@@ -253,7 +273,7 @@ public enum CaptureBuilder {
         lines.append("- user acceleration: g (1 g = 9.80665 m/s^2), gravity removed; gravity: g.")
         lines.append("- rotation rate (gyro): rad/s. magnetic field: microtesla (uT). pressure: hPa (millibars). relative altitude: meters.")
         lines.append("- CSV files are UTF-8, comma-separated, one header row, POSIX decimal points.")
-        lines.append("- File integrity: manifest.json lists SHA-256 and byte size for every data and media file (manifest.json itself is not listed).")
+        lines.append("- File integrity: manifest.json lists SHA-256 and byte size for every payload file (metadata, media, thumbnail and data); manifest.json itself is not listed.")
         lines.append("")
         return Data(lines.joined(separator: "\n").utf8)
     }

@@ -231,7 +231,8 @@ final class FieldCamCoreTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let zipURL = dir.appendingPathComponent("capture.zip")
         let draft = makeDraft(options: options, samples: clip, start: anchor.addingTimeInterval(2), end: anchor.addingTimeInterval(3))
-        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        let exportedAt = anchor.addingTimeInterval(30)
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL, exportedAt: exportedAt)
         let manifest = result.manifest
 
         XCTAssertEqual(manifest.schemaVersion, 1)
@@ -249,7 +250,7 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertTrue(result.record.hasOrientation)
 
         let roles = manifest.files.map { $0.role }
-        XCTAssertEqual(roles, ["media", "thumbnail", "orientation-json", "orientation-csv", "heading-csv"])
+        XCTAssertEqual(roles, ["metadata", "media", "thumbnail", "orientation-json", "orientation-csv", "heading-csv"])
         XCTAssertEqual(manifest.media.sha256, SHA256.hexDigest(draft.mediaData))
         XCTAssertEqual(manifest.thumbnail?.path, "thumbnail.jpg")
         XCTAssertEqual(result.record.thumbnailFileName, "\(draft.id.uuidString).jpg")
@@ -257,9 +258,16 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(manifest.simulation?.scenario, .walk)
 
         let reader = try ZipArchiveReader(url: zipURL)
-        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "media/photo.jpg", "thumbnail.jpg", "data/orientation.json", "data/orientation.csv", "data/heading.csv"]))
+        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "metadata.json", "media/photo.jpg", "thumbnail.jpg", "data/orientation.json", "data/orientation.csv", "data/heading.csv"]))
         let decoded = try DateCoding.decodeJSON(CaptureManifest.self, from: try reader.data(for: "manifest.json"))
         XCTAssertEqual(decoded, manifest)
+        let metadata = try DateCoding.decodeJSON(CaptureMetadata.self, from: try reader.data(for: "metadata.json"))
+        XCTAssertEqual(metadata.schemaVersion, 1)
+        XCTAssertEqual(metadata.app, CaptureMetadataApp(name: draft.device.appName, id: draft.device.appId, version: draft.device.appVersion, build: draft.device.appBuild))
+        XCTAssertEqual(metadata.zip.id, draft.id)
+        XCTAssertEqual(metadata.zip.fileName, "capture.zip")
+        XCTAssertEqual(metadata.zip.capturedAt, draft.createdAt)
+        XCTAssertEqual(metadata.zip.exportedAt, exportedAt)
         for file in manifest.files {
             let member = try reader.data(for: file.path)
             XCTAssertEqual(SHA256.hexDigest(member), file.sha256)
@@ -304,7 +312,7 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(result.manifest.summary.sensors?.sampleCount, 81)
         XCTAssertEqual(result.manifest.summary.sensors?.effectiveSampleRateHz ?? 0, 20.0, accuracy: 0.01)
         XCTAssertEqual(result.manifest.summary.location?.sampleCount, 81)
-        XCTAssertEqual(result.manifest.files.map { $0.role }, ["media", "thumbnail", "location-json", "location-csv", "location-geojson", "orientation-json", "orientation-csv", "heading-csv", "sensors-json", "sensors-csv", "sensors-summary"])
+        XCTAssertEqual(result.manifest.files.map { $0.role }, ["metadata", "media", "thumbnail", "location-json", "location-csv", "location-geojson", "orientation-json", "orientation-csv", "heading-csv", "sensors-json", "sensors-csv", "sensors-summary"])
         let reader = try ZipArchiveReader(url: zipURL)
         XCTAssertEqual(reader.entry(for: "media/video.mp4")?.method, 0)
         XCTAssertEqual(reader.entry(for: "data/sensors.csv")?.method, 8)
@@ -323,9 +331,9 @@ final class FieldCamCoreTests: XCTestCase {
         let options = CaptureOptions(recordLocation: false, recordOrientation: false, recordSensors: false, videoEnabled: false, preRollSeconds: 0, postRollSeconds: 0)
         let draft = makeDraft(options: options, samples: CaptureSampleClip(), media: Data("photo".utf8), thumbnail: nil, start: isoAnchor, end: isoAnchor)
         let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
-        XCTAssertEqual(result.manifest.files.map { $0.role }, ["media"])
+        XCTAssertEqual(result.manifest.files.map { $0.role }, ["metadata", "media"])
         let reader = try ZipArchiveReader(url: zipURL)
-        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "media/photo.jpg"]))
+        XCTAssertEqual(Set(reader.paths), Set(["README.txt", "manifest.json", "metadata.json", "media/photo.jpg"]))
         XCTAssertNil(result.record.thumbnailFileName)
         XCTAssertNil(result.manifest.summary.location)
         XCTAssertNil(result.manifest.summary.orientation)
@@ -337,6 +345,16 @@ final class FieldCamCoreTests: XCTestCase {
         var badName = draft
         badName.mediaFileName = "../escape.jpg"
         XCTAssertThrowsError(try CaptureBuilder.build(draft: badName, zipURL: dir.appendingPathComponent("bad.zip")))
+    }
+
+    func testDeviceInfoDecodesLegacyManifestWithoutAppIdentity() throws {
+        let legacyJSON = "{\"model\":\"iPhone\",\"systemName\":\"iOS\",\"systemVersion\":\"18.5\",\"appVersion\":\"1.0.0\",\"appBuild\":\"1\",\"localeIdentifier\":\"en_US\",\"timeZoneIdentifier\":\"UTC\"}"
+        let decoded = try DateCoding.decodeJSON(DeviceInfo.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.model, "iPhone")
+        XCTAssertEqual(decoded.appName, "FieldCam")
+        XCTAssertEqual(decoded.appId, "com.fieldcam.app")
+        XCTAssertEqual(decoded.appVersion, "1.0.0")
+        XCTAssertEqual(decoded.appBuild, "1")
     }
 
     // MARK: Library
@@ -419,7 +437,7 @@ final class FieldCamCoreTests: XCTestCase {
         let embeddedPhoto = try ZipArchiveReader(url: extraction.appendingPathComponent("captures/\(photo.zipFileName)"))
         let manifestPhoto = try DateCoding.decodeJSON(CaptureManifest.self, from: try embeddedPhoto.data(for: "manifest.json"))
         XCTAssertEqual(manifestPhoto.id, photo.id)
-        XCTAssertEqual(manifestPhoto.files.count, 11)
+        XCTAssertEqual(manifestPhoto.files.count, 12)
 
         // Deleting removes files and index entries.
         try reopened.delete(id: photo.id)
