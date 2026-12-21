@@ -186,16 +186,14 @@ public final class ZipArchiveWriter {
         header.appendUInt32(needsZip64 ? UInt32.max : UInt32(compressedSize))
         header.appendUInt32(needsZip64 ? UInt32.max : UInt32(uncompressedSize))
         header.appendUInt16(UInt16(nameData.count))
+        header.appendUInt16(needsZip64 ? 20 : 0) // extra field length
+        header.append(nameData)
         if needsZip64 {
-            header.appendUInt16(20)       // ZIP64 extra field length
             header.appendUInt16(0x0001)
             header.appendUInt16(16)
             header.appendUInt64(uncompressedSize)
             header.appendUInt64(compressedSize)
-        } else {
-            header.appendUInt16(0)        // extra field length
         }
-        header.append(nameData)
         try append(header)
     }
 

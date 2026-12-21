@@ -482,6 +482,14 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertNotNil(raw.range(of: Data([0x50, 0x4B, 0x06, 0x06]))) // ZIP64 end-of-central-directory
         XCTAssertNotNil(raw.range(of: Data([0x50, 0x4B, 0x06, 0x07]))) // ZIP64 locator
         let reader = try ZipArchiveReader(url: zipURL)
+        // The ZIP64 local extra field must follow the filename in the local header.
+        let smallEntry = try XCTUnwrap(reader.entry(for: "small.txt"))
+        let localNameStart = smallEntry.localHeaderOffset + 30
+        let localName = raw.subdata(in: localNameStart..<(localNameStart + "small.txt".utf8.count))
+        XCTAssertEqual(String(decoding: localName, as: UTF8.self), "small.txt")
+        let payloadEntry = try XCTUnwrap(reader.entry(for: "media/payload.bin"))
+        let payloadNameStart = payloadEntry.localHeaderOffset + 30
+        XCTAssertEqual(String(decoding: raw.subdata(in: payloadNameStart..<(payloadNameStart + "media/payload.bin".utf8.count)), as: UTF8.self), "media/payload.bin")
         XCTAssertEqual(try reader.data(for: "small.txt"), text)
         XCTAssertEqual(try reader.data(for: "media/payload.bin"), payload)
         let extract = try makeTempDirectory("zip64-extract")
