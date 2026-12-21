@@ -370,8 +370,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 
 - [ ] Verify the built apps' Info.plist usage strings and privacy manifest are present.
 - [ ] Confirm no tracking or data collection; review App Store privacy answers.
-- [ ] Choose a distribution bundle identifier, signing team and version/build; review the MIT license
-      and third-party notices before distribution.
+- [ ] Choose a distribution bundle identifier, signing team and version/build; review the license
+      terms (MIT or GPL-3.0 for code; CC BY 4.0 for non-code content) and third-party notices before
+      distribution.
 - [ ] Run Instruments/leaks on capture/export/video paths; profile large libraries and low disk.
 
 ## 9. Browser preview details
