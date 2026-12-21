@@ -1,14 +1,15 @@
 # FieldCam macOS CI — first successful run
 
-> **Later update (2026-12-20):** the runtime gap described below has since been addressed. The app
+> **Later update (2026-12-21):** the runtime gap described below has since been addressed. The app
 > is now split into production `FieldCam` and virtual `FieldCamVirtualDevice` targets; CI builds and
 > ad-hoc signs both, then runs the virtual-device UI test on an iPhone 16 Pro Simulator (iOS 18.5)
-> and validates the resulting capture ZIP (18/18 checks). The latest runtime run is
-> [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) (66/66 project
-> checks, 50-file syntax parse, both apps signed, virtual test 1/1, capture 18/18); see
-> [`simulator-run-summary.md`](simulator-run-summary.md). This file remains the historical record of
-> the first successful **compile-only** macOS run; its “not proven” notes describe that run, not the
-> current state of the repository.
+> and validates the resulting capture ZIP (20/20 checks, including the new `metadata.json` app/ZIP
+> identity). The runtime-evidence run is
+> [#50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267) (17 core tests,
+> 176/176 harness, 571/571 validator, 66/66 project checks, 50-file syntax parse, both apps signed,
+> virtual test 1/1, capture 20/20); see [`simulator-run-summary.md`](simulator-run-summary.md).
+> This file remains the historical record of the first successful **compile-only** macOS run; its
+> “not proven” notes describe that run, not the current state of the repository.
 
 | | |
 |---|---|

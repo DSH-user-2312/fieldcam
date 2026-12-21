@@ -2,14 +2,14 @@
 
 These are the logs/outputs behind the claims in [`docs/TESTING.md`](../../docs/TESTING.md).
 Local Windows logs were produced on Windows 11 (x86_64) with Swift 6.4.4 and Python 3; macOS logs
-come from GitHub Actions runs on 2026-12-20. The runtime logs were refreshed from the separated-
-target run [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651).
+come from GitHub Actions runs on 2026-12-20 and 2026-12-21. The runtime logs were refreshed from the
+metadata-feature run [#50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267).
 
 | File | Content | Result |
 |---|---|---|
-| [`swift-test.log`](swift-test.log) | `swift test --package-path FieldCamCore` output | 16 tests, 0 failures |
-| [`harness-run.log`](harness-run.log) | `fieldcam-simtest` command output | 151/151 checks |
-| [`validator-run.log`](validator-run.log) | Independent stdlib-only Python validator output | 541/541 checks, PASS |
+| [`swift-test.log`](swift-test.log) | `swift test --package-path FieldCamCore` output | 17 tests, 0 failures |
+| [`harness-run.log`](harness-run.log) | `fieldcam-simtest` command output | 176/176 checks |
+| [`validator-run.log`](validator-run.log) | Independent stdlib-only Python validator output | 571/571 checks, PASS |
 | [`swift-parse-check.log`](swift-parse-check.log) | `swiftc -parse` invocation/result for 50 files (37 app + 12 core + 1 UI test) | exit 0 (syntax only) |
 | [`xcode-generate.log`](xcode-generate.log) | Project generator output | 3 targets; production 39, virtual 42, UI test 1 Swift sources; both schemes |
 | [`xcode-project-check.log`](xcode-project-check.log) | Project/plist/privacy/target-separation/scheme checks | **66/66 checks** |
@@ -19,13 +19,13 @@ target run [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/506
 | [`preview-screenshots.log`](preview-screenshots.log) | Headless Edge screenshot capture output | 14 preview PNGs |
 | [`github-actions-ci-summary.md`](github-actions-ci-summary.md) | First successful compile-only macOS CI run, toolchains, earlier failure/fix history | historical run 50618587875; later runtime runs noted inside |
 | [`github-actions-xcodebuild.log`](github-actions-xcodebuild.log) | `xcodebuild` output from that compile-only run | `** BUILD SUCCEEDED **` (unsigned, Xcode 16.4) |
-| [`simulator-run-summary.md`](simulator-run-summary.md) | Signed builds, virtual-device UI test and capture validation | **run 50628263651, passed** |
+| [`simulator-run-summary.md`](simulator-run-summary.md) | Signed builds, virtual-device UI test and capture validation | **run 50761885267, passed** |
 | [`simulator-xcodebuild-signed.log`](simulator-xcodebuild-signed.log) | `xcodebuild` output for the ad-hoc signed production and virtual apps | `** TEST BUILD SUCCEEDED **`; no Swift compile warnings |
 | [`simulator-codesign-info.log`](simulator-codesign-info.log) / [`simulator-codesign-verify.log`](simulator-codesign-verify.log) | `codesign -dvvv` / `codesign --verify --deep --strict` for both apps | both `Signature=adhoc`; valid on disk; satisfies their Designated Requirements |
-| [`simulator-signed-apps.sha256`](simulator-signed-apps.sha256) | SHA-256 of the two CI-archived ad-hoc signed app bundles | production `d2018075…`, virtual `84307b7f…` |
-| [`simulator-xcodebuild-uitest.log`](simulator-xcodebuild-uitest.log) / [`simulator-uitest-summary.json`](simulator-uitest-summary.json) | XCUITest log and xcresult summary for `FieldCamUITests` against the virtual app | 1 passed, 0 failed in 28.544 s (iPhone 16 Pro, iOS 18.5) |
-| [`simulator-capture-validation.log`](simulator-capture-validation.log) / [`.json`](simulator-capture-validation.json) | Independent check of the virtual-app-written capture | 18/18 checks passed |
-| [`simulator-virtual-walk-capture.zip`](simulator-virtual-walk-capture.zip) | Photo + telemetry ZIP written by the signed virtual app | 36 rows per stream, scenario `walk`, seed `24680`, 20 Hz, device `FieldCam Virtual Device` |
+| [`simulator-signed-apps.sha256`](simulator-signed-apps.sha256) | SHA-256 of the two CI-archived ad-hoc signed app bundles | production `731c0149…`, virtual `7ef2d9d4…` |
+| [`simulator-xcodebuild-uitest.log`](simulator-xcodebuild-uitest.log) / [`simulator-uitest-summary.json`](simulator-uitest-summary.json) | XCUITest log and xcresult summary for `FieldCamUITests` against the virtual app | 1 passed, 0 failed in 29.608 s (iPhone 16 Pro, iOS 18.5) |
+| [`simulator-capture-validation.log`](simulator-capture-validation.log) / [`.json`](simulator-capture-validation.json) | Independent check of the virtual-app-written capture | 20/20 checks passed |
+| [`simulator-virtual-walk-capture.zip`](simulator-virtual-walk-capture.zip) | Photo + telemetry ZIP written by the signed virtual app, including `metadata.json` | 36 rows per stream, scenario `walk`, seed `24680`, 20 Hz, app `FieldCam Virtual` / `com.fieldcam.app.virtual` |
 | [`simulator-toolchain.log`](simulator-toolchain.log) | Toolchain details from the successful runtime run | Xcode 16.4, Swift 6.1.2, iPhone 16 Pro / iOS 18.5 |
 | [`simulator-simctl-launch.log`](simulator-simctl-launch.log) | Virtual bundle identifier launched by the runner | `com.fieldcam.app.virtual` |
 | [`simulator-virtual-device-camera.png`](simulator-virtual-device-camera.png) | Runner's simctl screenshot of the launched virtual app | live virtual camera/sensor HUD |
@@ -57,5 +57,5 @@ scope of each check and the remaining runtime checklist are in `docs/TESTING.md`
 The harness/library contents are regenerated on each run, so capture UUIDs and some bytes differ
 from run to run even though simulator values for a given configuration are deterministic.
 
-`swift-test.log` contains the XCTest run (16 tests) and then Swift Testing's discovery summary
+`swift-test.log` contains the XCTest run (17 tests) and then Swift Testing's discovery summary
 showing 0 tests, because this package uses XCTest. The XCTest suite is the relevant result.

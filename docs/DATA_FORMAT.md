@@ -337,8 +337,8 @@ Lifecycle details:
 | Check | Where it happens |
 |---|---|
 | ZIP structure, CRC-32, entry sizes, path traversal protection | `ZipArchiveReader` while the app opens/extracts a capture, and Python's `zipfile` in the independent validator. |
-| Media/data SHA-256 and byte sizes | Stored in `manifest.json` for every media, thumbnail and data member. Recomputed and compared by `Tools/validate_artifacts.py`. The native viewer does **not** recompute every manifest hash on open. |
-| CSV/JSON counts, headers, windows, toggles, export ZIP byte identity, catalog values | `Tools/validate_artifacts.py` (541 checks on the current harness output). |
+| Media/metadata/data SHA-256 and byte sizes | Stored in `manifest.json` for every media, thumbnail, metadata and data member. Recomputed and compared by `Tools/validate_artifacts.py`. The native viewer does **not** recompute every manifest hash on open. |
+| CSV/JSON counts, headers, windows, toggles, `metadata.json` identity, export ZIP byte identity, catalog values | `Tools/validate_artifacts.py` (571 checks on the current harness output). |
 | Manifest JSON parse + wrapper decodes | Native `CaptureBundleLoader` via `DateCoding.decodeJSON`; harness/validator. |
 
 To independently verify a pack:

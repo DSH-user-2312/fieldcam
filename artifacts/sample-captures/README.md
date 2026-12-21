@@ -1,7 +1,7 @@
 # FieldCam sample capture library
 
-This folder mirrors `artifacts/simtest/library` from the deterministic Windows
-test harness; its capture archives, thumbnails, export bundle and index are
+This folder mirrors `artifacts/simtest/library` from the deterministic
+fieldcam-simtest harness; its capture archives, thumbnails, export bundle and index are
 byte-for-byte copies (the empty `tmp/` staging folder is omitted), with this README added. Every capture is a ZIP
 produced by `CaptureBuilder` from **simulated** camera media and sensor streams.
 Nothing here is a real-world measurement or a recording from an iPhone.
@@ -17,11 +17,11 @@ Nothing here is a real-world measurement or a recording from an iPhone.
 
 | # | Title | Kind | Scenario | GPS | Orientation | Sensors | Size | Archive |
 |---:|---|---|---|---|---|---|---:|---|
-| 0 | Simulated walking loop - GPS and sensors off | Photo | walk | off | on | off | 165.1 KiB | `Captures/A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4.zip` |
-| 1 | Simulated walking loop - photo | Photo | walk | on | on | on | 194.0 KiB | `Captures/9DE56484-BAFE-43EA-A80F-7B156B0A62DB.zip` |
-| 2 | Simulated handheld still - renamed | Photo | still | on | on | on | 192.5 KiB | `Captures/5173AC5B-6531-44B7-8F67-3A9B8689B4A2.zip` |
-| 3 | Simulated city drive - video | Video | drive | on | on | on | 194.0 KiB | `Captures/5ADABC84-08E8-4848-BCE8-BA20321712B8.zip` |
-| 4 | Simulated camera-only photo - all data toggles off | Photo | walk | off | off | off | 156.9 KiB | `Captures/9D2F2301-53CF-4A72-8852-5DA47EE15298.zip` |
+| 0 | Simulated walking loop - GPS and sensors off | Photo | walk | off | on | off | 165.6 KiB | `Captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip` |
+| 1 | Simulated walking loop - photo | Photo | walk | on | on | on | 194.5 KiB | `Captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip` |
+| 2 | Simulated handheld still - renamed | Photo | still | on | on | on | 193.0 KiB | `Captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip` |
+| 3 | Simulated city drive - video | Video | drive | on | on | on | 194.5 KiB | `Captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip` |
+| 4 | Simulated camera-only photo - all data toggles off | Photo | walk | off | off | off | 157.4 KiB | `Captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip` |
 
 Sample/count metadata (locations, headings, orientations, motion samples):
 
@@ -33,8 +33,8 @@ Sample/count metadata (locations, headings, orientations, motion samples):
 
 ## Export-all bundle
 
-- File: `Exports/FieldCam-Export-20261220-174846.zip`
-- Byte size: 928,036 bytes (906.3 KiB)
+- File: `Exports/FieldCam-Export-20261221-153640.zip`
+- Byte size: 930,647 bytes (908.8 KiB)
 - Captures included: 5
 - ZIP entries: 8 (README, export_manifest.json, catalog.csv, and one `captures/<uuid>.zip` per capture)
 
@@ -48,8 +48,9 @@ stored, not re-compressed, by the export bundle writer.
 python Tools\validate_artifacts.py --artifacts artifacts\simtest
 ```
 
-You can also open any ZIP with a normal archive tool. Start with `README.txt` and
-`manifest.json`; media is under `media/` and sensor tables are under `data/`.
+You can also open any ZIP with a normal archive tool. Start with `README.txt`,
+`metadata.json` (app/ZIP identity) and `manifest.json`; media is under `media/` and
+sensor tables are under `data/`.
 The full byte-level description is in `docs/DATA_FORMAT.md`.
 
 > Note: renaming a capture updates the library title and future export catalogs only.

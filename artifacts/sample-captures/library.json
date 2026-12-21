@@ -6,9 +6,9 @@
       "hasLocation" : false,
       "hasOrientation" : true,
       "hasSensors" : false,
-      "id" : "A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4",
+      "id" : "D9ABE137-9B97-46E3-B4B4-14BD100389DA",
       "kind" : "photo",
-      "lastExportedAt" : "2026-12-20T10:48:46.232Z",
+      "lastExportedAt" : "2026-12-21T08:36:40.359Z",
       "mediaContentType" : "image/jpeg",
       "mediaPath" : "media/photo.jpg",
       "mediaSHA256" : "3884ab09c3ac3b481c7c907701b5ca89241747e6623c0ef8aa6fad990bcc711b",
@@ -22,10 +22,10 @@
       "simulationScenario" : "walk",
       "simulationSeed" : 20261220,
       "source" : "simulated",
-      "thumbnailFileName" : "A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4.jpg",
+      "thumbnailFileName" : "D9ABE137-9B97-46E3-B4B4-14BD100389DA.jpg",
       "title" : "Simulated walking loop - GPS and sensors off",
-      "zipByteSize" : 169045,
-      "zipFileName" : "A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4.zip"
+      "zipByteSize" : 169562,
+      "zipFileName" : "D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip"
     },
     {
       "createdAt" : "2026-12-20T09:00:05.350Z",
@@ -35,9 +35,9 @@
       "hasLocation" : true,
       "hasOrientation" : true,
       "hasSensors" : true,
-      "id" : "9DE56484-BAFE-43EA-A80F-7B156B0A62DB",
+      "id" : "48EC8D30-B902-45B7-95C9-A5E171152A49",
       "kind" : "photo",
-      "lastExportedAt" : "2026-12-20T10:48:46.232Z",
+      "lastExportedAt" : "2026-12-21T08:36:40.359Z",
       "mediaContentType" : "image/jpeg",
       "mediaPath" : "media/photo.jpg",
       "mediaSHA256" : "3884ab09c3ac3b481c7c907701b5ca89241747e6623c0ef8aa6fad990bcc711b",
@@ -53,10 +53,10 @@
       "source" : "simulated",
       "startLatitude" : 10.776979189028605,
       "startLongitude" : 106.70103831555787,
-      "thumbnailFileName" : "9DE56484-BAFE-43EA-A80F-7B156B0A62DB.jpg",
+      "thumbnailFileName" : "48EC8D30-B902-45B7-95C9-A5E171152A49.jpg",
       "title" : "Simulated walking loop - photo",
-      "zipByteSize" : 198609,
-      "zipFileName" : "9DE56484-BAFE-43EA-A80F-7B156B0A62DB.zip"
+      "zipByteSize" : 199125,
+      "zipFileName" : "48EC8D30-B902-45B7-95C9-A5E171152A49.zip"
     },
     {
       "createdAt" : "2026-12-20T09:00:04.350Z",
@@ -66,9 +66,9 @@
       "hasLocation" : true,
       "hasOrientation" : true,
       "hasSensors" : true,
-      "id" : "5173AC5B-6531-44B7-8F67-3A9B8689B4A2",
+      "id" : "499C4353-325C-4D23-85C5-6FFF0D5CDE56",
       "kind" : "photo",
-      "lastExportedAt" : "2026-12-20T10:48:46.232Z",
+      "lastExportedAt" : "2026-12-21T08:36:40.359Z",
       "mediaContentType" : "image/jpeg",
       "mediaPath" : "media/photo.jpg",
       "mediaSHA256" : "3884ab09c3ac3b481c7c907701b5ca89241747e6623c0ef8aa6fad990bcc711b",
@@ -84,23 +84,23 @@
       "source" : "simulated",
       "startLatitude" : 10.776915347230634,
       "startLongitude" : 106.700914574039,
-      "thumbnailFileName" : "5173AC5B-6531-44B7-8F67-3A9B8689B4A2.jpg",
+      "thumbnailFileName" : "499C4353-325C-4D23-85C5-6FFF0D5CDE56.jpg",
       "title" : "Simulated handheld still - renamed",
-      "zipByteSize" : 197069,
-      "zipFileName" : "5173AC5B-6531-44B7-8F67-3A9B8689B4A2.zip"
+      "zipByteSize" : 197589,
+      "zipFileName" : "499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip"
     },
     {
       "createdAt" : "2026-12-20T09:00:04.000Z",
       "durationSeconds" : 4,
       "endLatitude" : 10.77758159985169,
       "endLongitude" : 106.70114456084443,
-      "exportedToPhotosAt" : "2026-12-20T10:48:46.101Z",
+      "exportedToPhotosAt" : "2026-12-21T08:36:40.239Z",
       "hasLocation" : true,
       "hasOrientation" : true,
       "hasSensors" : true,
-      "id" : "5ADABC84-08E8-4848-BCE8-BA20321712B8",
+      "id" : "15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6",
       "kind" : "video",
-      "lastExportedAt" : "2026-12-20T10:48:46.232Z",
+      "lastExportedAt" : "2026-12-21T08:36:40.359Z",
       "mediaContentType" : "video/mp4",
       "mediaPath" : "media/video.mp4",
       "mediaSHA256" : "fb30a6d143810529358e1eec0429717c373f01f883fd4626041dabede5d38088",
@@ -116,10 +116,10 @@
       "source" : "simulated",
       "startLatitude" : 10.776929235522896,
       "startLongitude" : 106.7016692915003,
-      "thumbnailFileName" : "5ADABC84-08E8-4848-BCE8-BA20321712B8.jpg",
+      "thumbnailFileName" : "15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.jpg",
       "title" : "Simulated city drive - video",
-      "zipByteSize" : 198661,
-      "zipFileName" : "5ADABC84-08E8-4848-BCE8-BA20321712B8.zip"
+      "zipByteSize" : 199182,
+      "zipFileName" : "15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip"
     },
     {
       "createdAt" : "2026-12-20T09:00:02.000Z",
@@ -127,9 +127,9 @@
       "hasLocation" : false,
       "hasOrientation" : false,
       "hasSensors" : false,
-      "id" : "9D2F2301-53CF-4A72-8852-5DA47EE15298",
+      "id" : "D2CED126-ECBC-4BBC-A6C8-1395DFA7619B",
       "kind" : "photo",
-      "lastExportedAt" : "2026-12-20T10:48:46.232Z",
+      "lastExportedAt" : "2026-12-21T08:36:40.359Z",
       "mediaContentType" : "image/jpeg",
       "mediaPath" : "media/photo.jpg",
       "mediaSHA256" : "3884ab09c3ac3b481c7c907701b5ca89241747e6623c0ef8aa6fad990bcc711b",
@@ -143,12 +143,12 @@
       "simulationScenario" : "walk",
       "simulationSeed" : 20261220,
       "source" : "simulated",
-      "thumbnailFileName" : "9D2F2301-53CF-4A72-8852-5DA47EE15298.jpg",
+      "thumbnailFileName" : "D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.jpg",
       "title" : "Simulated camera-only photo - all data toggles off",
-      "zipByteSize" : 160696,
-      "zipFileName" : "9D2F2301-53CF-4A72-8852-5DA47EE15298.zip"
+      "zipByteSize" : 161228,
+      "zipFileName" : "D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip"
     }
   ],
   "schemaVersion" : 1,
-  "updatedAt" : "2026-12-20T10:48:46.295Z"
+  "updatedAt" : "2026-12-21T08:36:40.432Z"
 }

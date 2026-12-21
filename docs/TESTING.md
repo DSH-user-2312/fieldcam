@@ -14,15 +14,15 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **16/16 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
-| Deterministic capture harness | **151/151 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
-| Independent artifact validator | **541/541 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
+| Swift core unit tests | **17/17 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
+| Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **50/50 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
 | Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 16 Pro Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
-| Signed virtual-device runtime test | **Passed** — iPhone 16 Pro Simulator, iOS 18.5; XCUITest 1/1, capture validation 18/18 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Signed virtual-device runtime test | **Passed** — iPhone 16 Pro Simulator, iOS 18.5; XCUITest 1/1, capture validation 20/20 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
 | Production-app runtime on hardware | **Not run** | — |
 | Physical iPhone functional test | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
@@ -30,9 +30,9 @@ in the same CI run but its hardware paths are not executed there.
 Most core checks ran locally on **Windows 11 x86_64 with Swift 6.4.4**. The GitHub Actions
 `macos-15` job (Xcode 16.4, Apple Swift 6.1.2, Python 3.15.3; runner result environment macOS
 15.8.3) repeats the core tests, harness and validator and runs the signed virtual-device build/UI
-test. The latest runtime run is
-[#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651)
-(2026-12-20 UTC; commit `3ab8447a39a2dd3a65d3adc93e4fc1c396fe3cf3`). The harness regenerates
+test. The runtime-evidence run is
+[#50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267)
+(2026-12-21 UTC; commit `eb3161251a4a3fa6e0d52b300e2819a324cfc69b`). The harness regenerates
 capture UUIDs and timestamps each run; values in logs are from their run.
 
 ## Environment and commands
@@ -105,16 +105,17 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Capture builder | `testBuilderGatesTogglesAndClampsWindow`, `testBuilderStoresVideoAndAllData`, `testBuilderAllTogglesOffAndValidation` |
 | Library/export | `testLibraryLifecycleAndExportAll`, `testLibraryRecoversFromCorruptIndex` |
 | Formatting | `testTitleAndFileComponentFormatting` |
+| Models / compatibility | `testDeviceInfoDecodesLegacyManifestWithoutAppIdentity` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 16 tests also passed in the macOS 15
+byte formats, not Apple-platform runtime behavior. The same 17 tests also passed in the macOS 15
 GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
 package and the virtual app target but is excluded from the production app target.
 
 ## 2. Capture harness
 
-`fieldcam-simtest` creates a fresh `artifacts/simtest/library` on every run and checks 151 properties
+`fieldcam-simtest` creates a fresh `artifacts/simtest/library` on every run and checks 176 properties
 of the simulator, capture builder, ZIP writer/reader, library, rename/delete flow and export bundle.
 It generated five captures:
 
@@ -124,37 +125,41 @@ It generated five captures:
 | Simulated walking loop - GPS and sensors off | photo | walk, orientation only | GPS and motion files absent; headings/attitudes present |
 | Simulated city drive - video | video | drive, all data on | 4 s window, 0 roll, 81 samples/stream |
 | Simulated handheld still - renamed | photo | still | renamed in library index to exercise rename semantics |
-| Simulated camera-only photo - all data toggles off | photo | walk, recorders off | no data files; README/manifest/media/thumbnail remain |
+| Simulated camera-only photo - all data toggles off | photo | walk, recorders off | no data files; README/metadata/manifest/media/thumbnail remain |
 
 Key harness assertions include deterministic simulated values/ranges, clear separation between
 walk/drive/still motion, strict timestamp ordering, inclusive capture-window clipping, 1 ms builder
 tolerance, toggle gating, ZIP round-trips, library recovery, rename/blank-title rejection, export-to-
-Photos timestamping, export-all membership/size/catalog and byte-identical embedded capture archives.
+Photos timestamping, export-all membership/size/catalog, byte-identical embedded capture archives,
+and `metadata.json` app/ZIP identity matching the device info and library record.
 
-All 151 check results are listed in `verification-report.json`. The log's last line is
-`151/151 checks passed. Report: ...`.
+All 176 check results are listed in `verification-report.json`. The log's last line is
+`176/176 checks passed. Report: ...`.
 
 ## 3. Independent Python validator
 
 `Tools/validate_artifacts.py` deliberately shares no code with the Swift writer. It uses only Python's
-standard library (`zipfile`, `csv`, `hashlib`, `json`, `datetime`) and checks 541 conditions across
+standard library (`zipfile`, `csv`, `hashlib`, `json`, `datetime`) and checks 571 conditions across
 the five captures and export bundle, including:
 
 - every archive opens in Python `zipfile` and passes `testzip()` CRC checks;
 - member paths are safe/unique, methods are only store/deflate, no encryption;
 - every manifest media/data/thumbnail SHA-256 and byte size matches the actual bytes;
-- README/manifest presence, video content and thumbnail file presence;
+- README/metadata/manifest presence, video content and thumbnail file presence;
 - expected headers and row counts for all CSV tables, finite numeric fields, parseable timestamps
   and in-window samples;
 - JSON counts/units and manifest summaries agree with the rows;
 - toggle combinations produce the expected presence/absence of data files;
+- `metadata.json` parses, carries schema version 1, app identity matching `manifest.device`,
+  matching ZIP id/file name/capture time, a parseable `exportedAt` not before capture time, and is
+  listed in `manifest.files` with role `metadata`;
 - GeoJSON track and point features, CSV/JSON/GeoJSON consistency;
 - export-all bytes equal the sum of included capture sizes, embedded archives are byte-identical
   to originals, catalog rows and manifest entries match capture metadata, and export ZIP bytes
   equal the recorded result;
 - the sample library's newest-first ordering, record metadata, and rename behavior.
 
-Current result: `541/541 checks passed. Result: PASS.` The report is
+Current result: `571/571 checks passed. Result: PASS.` The report is
 `artifacts/simtest/validation-report.json`. It must be run after each fresh harness run because it
 reads `verification-report.json`; the harness report is regenerated as part of the same run.
 
@@ -230,7 +235,8 @@ virtual app launches in Photo mode, renders the shared camera HUD from virtual d
 deterministic virtual GPS/heading/motion values that change live, saves a photo capture through the
 ordinary shutter/ZIP pipeline, shows it in the Library, opens its detail screen, exposes the tab bar,
 reaches Settings, confirms no Simulation Lab exists, and scrolls to an About row identifying
-`FieldCam Virtual Device`. The capture written by that flow passes the independent 18-check validator.
+`FieldCam Virtual Device`. The capture written by that flow passes the independent 20-check validator
+(including `metadata.json` app identity and ZIP identity/timestamp checks).
 
 It does **not** prove:
 
@@ -259,7 +265,7 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 
 - [ ] Open `FieldCam.xcodeproj`; verify there are no Swift-package resolution errors.
 - [x] Build the `FieldCam` and `FieldCamVirtualDevice` schemes for an iOS Simulator — **CI run
-      50628263651 builds, ad-hoc signs and installs both apps, and runs the virtual app on
+      50761885267 builds, ad-hoc signs and installs both apps, and runs the virtual app on
       iPhone 16 Pro (iOS 18.5)**;
       also build locally in Xcode UI as a sanity check.
 - [x] Compile/link errors — none remain in the CI Debug simulator build for either target (only
@@ -319,7 +325,8 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       absent/null rather than zero-filled.
 - [ ] Verify sample-rate choices (10/20/50 Hz) change delivered record counts.
 - [ ] Inspect a real capture ZIP in Files or a desktop: manifest options/device/camera, README,
-      media, data files, SHA-256 list, and only the enabled data streams.
+      `metadata.json` (app name/ID/version, ZIP id/file name/exported time), media, data files,
+      SHA-256 list, and only the enabled data streams.
 - [ ] Verify pre-roll/post-roll windows contain no data outside the manifest window.
 - [ ] Confirm production captures are marked `source: device` and virtual captures are clearly
       marked `source: simulated` and SIMULATED in UI.
@@ -368,20 +375,20 @@ The private repository is at <https://github.com/Minh123lc/fieldcam>. Workflow:
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), on GitHub-hosted `macos-15` (public
 standard runner label), started by pushes to `main`, pull requests and manual dispatch.
 
-Latest run: [#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651), commit
-`3ab8447a39a2dd3a65d3adc93e4fc1c396fe3cf3`, started 2026-12-20T12:59:13Z, job success in 3m17s.
-Committed changes: separate production/virtual targets, shared device API, virtual scheme, UI test
-hardening and compile fix. Toolchain observed: Xcode 16.4 (build 16F6), Apple Swift 6.1.2,
+Runtime-evidence run: [#50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267), commit
+`eb3161251a4a3fa6e0d52b300e2819a324cfc69b`, started 2026-12-21T08:38:09Z, job success in 3m25s.
+Committed changes: capture `metadata.json` identity card (app name/ID/version/build, ZIP id/name and
+export time), device app identity, validator/harness checks and sample/preview refresh. Toolchain observed: Xcode 16.4 (build 16F6), Apple Swift 6.1.2,
 iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `appintentsmetadata-
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The current job runs, on macOS: the 16 core tests; the fresh five-capture harness and validator
-(151/151 and 541/541); the 50-file syntax parse; `generate_xcodeproj.py` followed by
+The current job runs, on macOS: the 17 core tests; the fresh five-capture harness and validator
+(176/176 and 571/571); the 50-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
-evidence and verification reports as artifacts. No repository secrets and no Apple Developer signing
+evidence, the harness library and verification reports as artifacts. No repository secrets and no Apple Developer signing
 assets are used — CI uses ad-hoc Simulator signing only. macOS runner minutes are billed at GitHub's
 higher macOS multiplier and are subject to the repository plan's Actions allowance.
 
@@ -398,7 +405,8 @@ syntax pass could not detect:
 | [50618348319](https://github.com/Minh123lc/fieldcam/actions/runs/50618348319) | `UIImpactFeedbackGenerator.FeedbackStyle.success` does not exist | `229b098`: use `UINotificationFeedbackGenerator().notificationOccurred(.success)` when haptics are enabled |
 | [50618587875](https://github.com/Minh123lc/fieldcam/actions/runs/50618587875) | **Success** | — |
 | [50628018792](https://github.com/Minh123lc/fieldcam/actions/runs/50628018792) | After binding strong `self` in the virtual video finish task, two remaining `self?.onVideoFinished` optional-chain uses failed to compile | `3ab8447`: use non-optional calls; final run re-verified both targets |
-| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | **Success** | — |
+| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | **Success** | 66/66 project checks and virtual-device test before the metadata feature. |
+| [50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267) | **Success** | Metadata feature: 17 core tests, 176/176 harness, 571/571 validator, both apps signed, UI test 1/1 (29.608 s), capture 20/20 including metadata identity checks. |
 
 Simulator-specific harness issues found while bringing up the runtime test are recorded in
 section 11. The earlier compile-only run remains a historical first green build; it did not itself
@@ -406,9 +414,9 @@ boot a simulator or run the app.
 
 ## 11. Signed virtual-device runtime test (CI)
 
-Latest run: **[#50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651)** —
-completed/success on 2026-12-20 (push; commit `3ab8447`). Job **Build and verify on macOS** took
-3m17s. Device: **iPhone 16 Pro Simulator, iOS 18.5 (22F77), arm64** (simulator UDID
+Runtime-evidence run: **[#50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267)** —
+completed/success on 2026-12-21 (push; commit `eb31612`). Job **Build and verify on macOS** took
+3m25s. Device: **iPhone 16 Pro Simulator, iOS 18.5 (22F77), arm64** (simulator UDID
 `30C6870E-AA68-44A7-B12E-03E531DF4DD1`). Toolchain: Xcode 16.4 (16F6), Apple Swift 6.1.2,
 iPhoneSimulator 18.5, Python 3.15.3; result environment macOS 15.8.3. Detailed evidence:
 [`simulator-run-summary.md`](../artifacts/verification/simulator-run-summary.md).
@@ -463,20 +471,23 @@ Results:
 - **Code signatures:** both `FieldCam` and `FieldCamVirtualDevice` report `Signature=adhoc`,
   `TeamIdentifier=not set`, flags `0x2(adhoc)`; `codesign --verify --deep --strict` reports
   `valid on disk` and `satisfies its Designated Requirement` for both. The CI artifact
-  `simulator-runtime-evidence` contains `FieldCam-simulator-adhoc-signed.zip` (2,519,332 bytes,
-  SHA-256 `d201807534cf9ab24059b2def27d9ae8935c3d7e2dee4703d4fb5fb3e27d52b8`) and
-  `FieldCamVirtualDevice-simulator-adhoc-signed.zip` (2,543,552 bytes, SHA-256
-  `84307b7f393c86115a45adac93e47c3c34bfd58d58b46fdd633705b373beb01e`). This is not an
+  `simulator-runtime-evidence` contains `FieldCam-simulator-adhoc-signed.zip` (2,545,413 bytes,
+  SHA-256 `731c01497f2f797eb3b23d690482da868418060a2930b52f740206f9c0c5b119`) and
+  `FieldCamVirtualDevice-simulator-adhoc-signed.zip` (2,570,185 bytes, SHA-256
+  `7ef2d9d49f08f8c7ed3323d52a0226ad4729b5674aadded60ac77435e91a55ee`). This is not an
   iPhone-installable signed IPA.
-- **XCUITest:** 1 passed, 0 failed in 28.544 s (result `Passed`, device iPhone 16 Pro / iOS 18.5).
+- **XCUITest:** 1 passed, 0 failed in 29.608 s (result `Passed`, device iPhone 16 Pro / iOS 18.5).
 - **Capture written inside the virtual app container:**
-  `1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip`, 240,874 bytes, created
-  `2026-12-20T13:01:51.294Z`; manifest scenario `walk`, seed `24680`, sample rate 20 Hz, base
-  10.7769/106.7009, GPS/orientation/motion enabled, device model `FieldCam Virtual Device`;
-  **36 rows each** in location, heading, orientation and sensor CSVs; media `photo.jpg` 176,403
-  bytes with SHA-256 `02976eb90db1bf52939cd9a322aecc60f9bedb8c7fb0f86e583c7c37bd54cfb1` matching
-  the manifest and library record.
-- **Independent validator:** **18/18** capture checks passed
+  `BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip`, 236,326 bytes, created
+  `2026-12-21T08:41:00.297Z`; manifest scenario `walk`, seed `24680`, sample rate 20 Hz, base
+  10.7769/106.7009, GPS/orientation/motion enabled, device metadata app `FieldCam Virtual` /
+  `com.fieldcam.app.virtual`, device model `FieldCam Virtual Device`; **36 rows each** in location,
+  heading, orientation and sensor CSVs; media `photo.jpg` 175,671 bytes with SHA-256
+  `50197cdb693d2ee89aea470a5d683278400999b3b3e7dc794ba0d5da258723f3` matching the manifest and
+  library record. `metadata.json` (verified in the archive) records the app identity and ZIP identity
+  `BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6`, file name, capture time and export time
+  `2026-12-21T08:41:00.681Z`, and is hashed in `manifest.files` with role `metadata`.
+- **Independent validator:** **20/20** capture checks passed
   ([`simulator-capture-validation.log`](../artifacts/verification/simulator-capture-validation.log)).
   The archive is
   [`simulator-virtual-walk-capture.zip`](../artifacts/verification/simulator-virtual-walk-capture.zip).
@@ -501,7 +512,8 @@ Results:
 | [50622120784](https://github.com/Minh123lc/fieldcam/actions/runs/50622120784) | Passed (historical) | Pre-split in-app Simulator Mode build, UI test and 18/18 capture validation. Superseded by the target split. |
 | [50627388041](https://github.com/Minh123lc/fieldcam/actions/runs/50627388041) | Passed | First split-target run: 62/62 project checks, both apps signed, virtual UI test 1/1, 18/18 capture validation. Follow-up added the virtual-app scheme and About screenshot/check. |
 | [50628018792](https://github.com/Minh123lc/fieldcam/actions/runs/50628018792) | Failed | Compile error from optional chaining left after the strong-`self` refactor in `VirtualCameraController`; fixed by `3ab8447`. |
-| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | **Passed** | 66/66 project checks, 50-file parse, both apps built/signed, virtual-device XCUITest 1/1 (28.544 s), capture 18/18, no Swift compile warnings. |
+| [50628263651](https://github.com/Minh123lc/fieldcam/actions/runs/50628263651) | Passed | 66/66 project checks, 50-file parse, both apps built/signed, virtual-device XCUITest 1/1 (28.544 s), capture 18/18, no Swift compile warnings. |
+| [50761885267](https://github.com/Minh123lc/fieldcam/actions/runs/50761885267) | **Passed** | Metadata feature: 17 core tests, 176/176 harness, 571/571 validator, both apps built/signed, UI test 1/1 (29.608 s), capture 20/20 including `metadata.json` identity checks. |
 
 ### Limits of this stage
 

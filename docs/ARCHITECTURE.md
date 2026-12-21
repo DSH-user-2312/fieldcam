@@ -171,7 +171,7 @@ user shutter / record pressed
         ▼
 LibraryStore.save(draft:) ── off-main ──► CaptureLibrary.save(draft:)
         ▼
-CaptureBuilder.build ─► ZIP + manifest + README + sidecars → tmp/<uuid>.zip
+CaptureBuilder.build ─► ZIP + manifest + metadata + README + sidecars → tmp/<uuid>.zip
         ▼
 move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.json
 ```
@@ -210,8 +210,9 @@ The same sensor orchestration runs in both targets; only the device backend diff
 
 ## 6. Capture format and library
 
-`CaptureBuilder` is the format authority: it selects members, hashes bytes, writes sidecars and the
-manifest, generates README, and returns both the archive stats and a compact `CaptureRecord`.
+`CaptureBuilder` is the format authority: it selects members, hashes bytes, writes sidecars, the
+manifest and the `metadata.json` identity card (app name/id/version and ZIP id/name/times), generates
+README, and returns both the archive stats and a compact `CaptureRecord`.
 `ZipArchiveWriter` writes STORE/DEFLATE entries, a central directory and CRC-32 values;
 `ZipArchiveReader` verifies central-directory/local headers, CRC-32 and sizes and guards extraction.
 The file-level schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).

@@ -32,7 +32,7 @@
     {
       "name": "capture ZIP exists in app library",
       "passed": true,
-      "detail": "artifacts/simulator/app-container-library/Captures/1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip"
+      "detail": "artifacts/simulator/app-container-library/Captures/BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip"
     },
     {
       "name": "ZIP CRC test passes",
@@ -40,7 +40,7 @@
       "detail": ""
     },
     {
-      "name": "ZIP contains README, manifest and photo media",
+      "name": "ZIP contains README, manifest, metadata and photo media",
       "passed": true,
       "detail": "[]"
     },
@@ -65,6 +65,16 @@
       "detail": "{'postRollSeconds': 0.35, 'preRollSeconds': 1.5, 'recordLocation': True, 'recordOrientation': True, 'recordSensors': True, 'sensorSampleRateHz': 20, 'videoEnabled': False}"
     },
     {
+      "name": "metadata.json records app identity matching the manifest",
+      "passed": true,
+      "detail": "{'build': '1', 'id': 'com.fieldcam.app.virtual', 'name': 'FieldCam Virtual', 'version': '1.0.0'}"
+    },
+    {
+      "name": "metadata ZIP identity matches the library record and has a valid export time",
+      "passed": true,
+      "detail": "{'id': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6', 'fileName': 'BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip', 'capturedAt': '2026-12-21T08:41:00.297Z', 'exportedAt': '2026-12-21T08:41:00.681Z'}"
+    },
+    {
       "name": "simulated sensor channel produced all four tables",
       "passed": true,
       "detail": "{'location_rows': 36, 'heading_rows': 36, 'orientation_rows': 36, 'sensor_rows': 36}"
@@ -77,7 +87,7 @@
     {
       "name": "heading rows are finite degrees in [0, 360]",
       "passed": true,
-      "detail": "350.80"
+      "detail": "341.80"
     },
     {
       "name": "CSV row counts match manifest summaries",
@@ -92,26 +102,26 @@
     {
       "name": "photo bytes and SHA-256 match manifest and library record",
       "passed": true,
-      "detail": "176403 bytes, 02976eb90db1bf52\u2026"
+      "detail": "175671 bytes, 50197cdb693d2ee8\u2026"
     },
     {
-      "name": "manifest file list covers all media and simulated data tables",
+      "name": "manifest file list covers metadata, media and simulated data tables",
       "passed": true,
-      "detail": "['data/heading.csv', 'data/location.csv', 'data/location.geojson', 'data/location.json', 'data/orientation.csv', 'data/orientation.json', 'data/sensors.csv', 'data/sensors.json', 'data/sensors_summary.json', 'media/photo.jpg', 'thumbnail.jpg']"
+      "detail": "['data/heading.csv', 'data/location.csv', 'data/location.geojson', 'data/location.json', 'data/orientation.csv', 'data/orientation.json', 'data/sensors.csv', 'data/sensors.json', 'data/sensors_summary.json', 'media/photo.jpg', 'metadata.json', 'thumbnail.jpg']"
     }
   ],
   "capture": {
-    "id": "1562BDD1-8B11-4A3A-99DD-FD7B099FB059",
-    "title": "Photo 2026-12-20 13:01:51",
-    "createdAt": "2026-12-20T13:01:51.294Z",
-    "zipFileName": "1562BDD1-8B11-4A3A-99DD-FD7B099FB059.zip",
-    "zipByteSize": 240874
+    "id": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6",
+    "title": "Photo 2026-12-21 08:41:00",
+    "createdAt": "2026-12-21T08:41:00.297Z",
+    "zipFileName": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip",
+    "zipByteSize": 236326
   },
   "archivedCaptureZIP": "artifacts/simulator/FieldCam-simulated-walk-capture.zip",
   "manifest": {
     "source": "simulated",
     "kind": "photo",
-    "createdAt": "2026-12-20T13:01:51.294Z",
+    "createdAt": "2026-12-21T08:41:00.297Z",
     "simulation": {
       "baseAltitudeMeters": 12,
       "baseLatitude": 10.7769,
@@ -133,6 +143,8 @@
     },
     "device": {
       "appBuild": "1",
+      "appId": "com.fieldcam.app.virtual",
+      "appName": "FieldCam Virtual",
       "appVersion": "1.0.0",
       "localeIdentifier": "en_US",
       "model": "FieldCam Virtual Device",
@@ -141,12 +153,27 @@
       "timeZoneIdentifier": "GMT"
     }
   },
+  "metadata": {
+    "app": {
+      "build": "1",
+      "id": "com.fieldcam.app.virtual",
+      "name": "FieldCam Virtual",
+      "version": "1.0.0"
+    },
+    "schemaVersion": 1,
+    "zip": {
+      "capturedAt": "2026-12-21T08:41:00.297Z",
+      "exportedAt": "2026-12-21T08:41:00.681Z",
+      "fileName": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6.zip",
+      "id": "BEEC181D-6B74-43B1-98D4-6BB4D7A0F9A6"
+    }
+  },
   "rowCounts": {
     "location_rows": 36,
     "heading_rows": 36,
     "orientation_rows": 36,
     "sensor_rows": 36
   },
-  "mediaSHA256": "02976eb90db1bf52939cd9a322aecc60f9bedb8c7fb0f86e583c7c37bd54cfb1",
+  "mediaSHA256": "50197cdb693d2ee89aea470a5d683278400999b3b3e7dc794ba0d5da258723f3",
   "passed": true
 }

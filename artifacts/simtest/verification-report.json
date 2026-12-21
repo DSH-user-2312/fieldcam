@@ -1,8 +1,8 @@
 {
   "captures" : [
     {
-      "archiveEntryCount" : 13,
-      "checksum" : "72ab92759a794bb263703b152df76b9247c25220bcc8f77d469d1b77445b59ef",
+      "archiveEntryCount" : 14,
+      "checksum" : "dbac5aff4cb21b4666b77941a889da233156546320eea2e606313a67ec389bfd",
       "counts" : {
         "headings" : 38,
         "locations" : 38,
@@ -12,6 +12,7 @@
       "entryPaths" : [
         "README.txt",
         "manifest.json",
+        "metadata.json",
         "media/photo.jpg",
         "thumbnail.jpg",
         "data/location.json",
@@ -24,10 +25,11 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "9DE56484-BAFE-43EA-A80F-7B156B0A62DB",
+      "id" : "48EC8D30-B902-45B7-95C9-A5E171152A49",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
+        "metadata",
         "media",
         "thumbnail",
         "location-json",
@@ -44,12 +46,12 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated walking loop - photo",
-      "zipBytes" : 198609,
-      "zipFile" : "library/Captures/9DE56484-BAFE-43EA-A80F-7B156B0A62DB.zip"
+      "zipBytes" : 199125,
+      "zipFile" : "library/Captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip"
     },
     {
-      "archiveEntryCount" : 7,
-      "checksum" : "d33fbfa4d6bf5fee214e087cced092cf033b16153284d1d684d95bea3e96079e",
+      "archiveEntryCount" : 8,
+      "checksum" : "479348ddc9a01c9e539303cd1c8f65ee030ff56967b645eb5f2675234d19c96c",
       "counts" : {
         "headings" : 38,
         "locations" : 0,
@@ -59,16 +61,18 @@
       "entryPaths" : [
         "README.txt",
         "manifest.json",
+        "metadata.json",
         "media/photo.jpg",
         "thumbnail.jpg",
         "data/orientation.json",
         "data/orientation.csv",
         "data/heading.csv"
       ],
-      "id" : "A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4",
+      "id" : "D9ABE137-9B97-46E3-B4B4-14BD100389DA",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
+        "metadata",
         "media",
         "thumbnail",
         "orientation-json",
@@ -79,12 +83,12 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated walking loop - GPS and sensors off",
-      "zipBytes" : 169045,
-      "zipFile" : "library/Captures/A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4.zip"
+      "zipBytes" : 169562,
+      "zipFile" : "library/Captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip"
     },
     {
-      "archiveEntryCount" : 13,
-      "checksum" : "092b52cfed8d7ed1d5c0b80ace3ea6ecd689e7a4dfab6d1b64680417fa8dfe0f",
+      "archiveEntryCount" : 14,
+      "checksum" : "7f7c14c57f8b14c4fce6dd16cb723e897ae07d88e239b2fc6d50f0627015c471",
       "counts" : {
         "headings" : 81,
         "locations" : 81,
@@ -94,6 +98,7 @@
       "entryPaths" : [
         "README.txt",
         "manifest.json",
+        "metadata.json",
         "media/video.mp4",
         "thumbnail.jpg",
         "data/location.json",
@@ -106,10 +111,11 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "5ADABC84-08E8-4848-BCE8-BA20321712B8",
+      "id" : "15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6",
       "kind" : "video",
       "passed" : true,
       "roles" : [
+        "metadata",
         "media",
         "thumbnail",
         "location-json",
@@ -126,12 +132,12 @@
       "seed" : 20261227,
       "source" : "simulated",
       "title" : "Simulated city drive - video",
-      "zipBytes" : 198661,
-      "zipFile" : "library/Captures/5ADABC84-08E8-4848-BCE8-BA20321712B8.zip"
+      "zipBytes" : 199182,
+      "zipFile" : "library/Captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip"
     },
     {
-      "archiveEntryCount" : 13,
-      "checksum" : "18b80461abe1bd1090038efda463f53bc061298098310eebb133157e022d3939",
+      "archiveEntryCount" : 14,
+      "checksum" : "a51d8331b0a0314600bf168c45d88c25e3f4cb55142e94c6623dbf224e8a4176",
       "counts" : {
         "headings" : 38,
         "locations" : 38,
@@ -141,6 +147,7 @@
       "entryPaths" : [
         "README.txt",
         "manifest.json",
+        "metadata.json",
         "media/photo.jpg",
         "thumbnail.jpg",
         "data/location.json",
@@ -153,10 +160,11 @@
         "data/sensors.csv",
         "data/sensors_summary.json"
       ],
-      "id" : "5173AC5B-6531-44B7-8F67-3A9B8689B4A2",
+      "id" : "499C4353-325C-4D23-85C5-6FFF0D5CDE56",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
+        "metadata",
         "media",
         "thumbnail",
         "location-json",
@@ -173,12 +181,12 @@
       "seed" : 20261233,
       "source" : "simulated",
       "title" : "Simulated handheld still - photo",
-      "zipBytes" : 197069,
-      "zipFile" : "library/Captures/5173AC5B-6531-44B7-8F67-3A9B8689B4A2.zip"
+      "zipBytes" : 197589,
+      "zipFile" : "library/Captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip"
     },
     {
-      "archiveEntryCount" : 4,
-      "checksum" : "8cb6dbaa78c0058d802fd8013316ecce75fa2c257be98e56bf80a756b30726ec",
+      "archiveEntryCount" : 5,
+      "checksum" : "3e151f1530a56e4bb14809edc209bf6b8465436e7b71ac5ec3d3a3f1e7a1981f",
       "counts" : {
         "headings" : 0,
         "locations" : 0,
@@ -188,13 +196,15 @@
       "entryPaths" : [
         "README.txt",
         "manifest.json",
+        "metadata.json",
         "media/photo.jpg",
         "thumbnail.jpg"
       ],
-      "id" : "9D2F2301-53CF-4A72-8852-5DA47EE15298",
+      "id" : "D2CED126-ECBC-4BBC-A6C8-1395DFA7619B",
       "kind" : "photo",
       "passed" : true,
       "roles" : [
+        "metadata",
         "media",
         "thumbnail"
       ],
@@ -202,8 +212,8 @@
       "seed" : 20261220,
       "source" : "simulated",
       "title" : "Simulated camera-only photo - all data toggles off",
-      "zipBytes" : 160696,
-      "zipFile" : "library/Captures/9D2F2301-53CF-4A72-8852-5DA47EE15298.zip"
+      "zipBytes" : 161228,
+      "zipFile" : "library/Captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip"
     }
   ],
   "checks" : [
@@ -374,6 +384,31 @@
     },
     {
       "detail" : "",
+      "name" : "[Simulated walking loop - photo] metadata schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - photo] metadata app identity matches device info",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - photo] metadata ZIP identity matches record",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - photo] metadata export time is recorded",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - photo] member metadata.json matches manifest hash and size",
+      "passed" : true
+    },
+    {
+      "detail" : "",
       "name" : "[Simulated walking loop - photo] member media/photo.jpg matches manifest hash and size",
       "passed" : true
     },
@@ -439,7 +474,7 @@
     },
     {
       "detail" : "",
-      "name" : "[Simulated walking loop - photo] data roles follow toggles (expected media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
+      "name" : "[Simulated walking loop - photo] data roles follow toggles (expected metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
       "passed" : true
     },
     {
@@ -509,6 +544,31 @@
     },
     {
       "detail" : "",
+      "name" : "[Simulated walking loop - GPS and sensors off] metadata schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - GPS and sensors off] metadata app identity matches device info",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - GPS and sensors off] metadata ZIP identity matches record",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - GPS and sensors off] metadata export time is recorded",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated walking loop - GPS and sensors off] member metadata.json matches manifest hash and size",
+      "passed" : true
+    },
+    {
+      "detail" : "",
       "name" : "[Simulated walking loop - GPS and sensors off] member media/photo.jpg matches manifest hash and size",
       "passed" : true
     },
@@ -534,7 +594,7 @@
     },
     {
       "detail" : "",
-      "name" : "[Simulated walking loop - GPS and sensors off] data roles follow toggles (expected media,thumbnail,orientation-json,orientation-csv,heading-csv, got media,thumbnail,orientation-json,orientation-csv,heading-csv)",
+      "name" : "[Simulated walking loop - GPS and sensors off] data roles follow toggles (expected metadata,media,thumbnail,orientation-json,orientation-csv,heading-csv, got metadata,media,thumbnail,orientation-json,orientation-csv,heading-csv)",
       "passed" : true
     },
     {
@@ -595,6 +655,31 @@
     {
       "detail" : "",
       "name" : "[Simulated city drive - video] schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated city drive - video] metadata schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated city drive - video] metadata app identity matches device info",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated city drive - video] metadata ZIP identity matches record",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated city drive - video] metadata export time is recorded",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated city drive - video] member metadata.json matches manifest hash and size",
       "passed" : true
     },
     {
@@ -664,7 +749,7 @@
     },
     {
       "detail" : "",
-      "name" : "[Simulated city drive - video] data roles follow toggles (expected media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
+      "name" : "[Simulated city drive - video] data roles follow toggles (expected metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
       "passed" : true
     },
     {
@@ -734,6 +819,31 @@
     },
     {
       "detail" : "",
+      "name" : "[Simulated handheld still - photo] metadata schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated handheld still - photo] metadata app identity matches device info",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated handheld still - photo] metadata ZIP identity matches record",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated handheld still - photo] metadata export time is recorded",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated handheld still - photo] member metadata.json matches manifest hash and size",
+      "passed" : true
+    },
+    {
+      "detail" : "",
       "name" : "[Simulated handheld still - photo] member media/photo.jpg matches manifest hash and size",
       "passed" : true
     },
@@ -799,7 +909,7 @@
     },
     {
       "detail" : "",
-      "name" : "[Simulated handheld still - photo] data roles follow toggles (expected media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
+      "name" : "[Simulated handheld still - photo] data roles follow toggles (expected metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary, got metadata,media,thumbnail,location-json,location-csv,location-geojson,orientation-json,orientation-csv,heading-csv,sensors-json,sensors-csv,sensors-summary)",
       "passed" : true
     },
     {
@@ -869,6 +979,31 @@
     },
     {
       "detail" : "",
+      "name" : "[Simulated camera-only photo - all data toggles off] metadata schema version is 1",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated camera-only photo - all data toggles off] metadata app identity matches device info",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated camera-only photo - all data toggles off] metadata ZIP identity matches record",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated camera-only photo - all data toggles off] metadata export time is recorded",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "[Simulated camera-only photo - all data toggles off] member metadata.json matches manifest hash and size",
+      "passed" : true
+    },
+    {
+      "detail" : "",
       "name" : "[Simulated camera-only photo - all data toggles off] member media/photo.jpg matches manifest hash and size",
       "passed" : true
     },
@@ -879,7 +1014,7 @@
     },
     {
       "detail" : "",
-      "name" : "[Simulated camera-only photo - all data toggles off] data roles follow toggles (expected media,thumbnail, got media,thumbnail)",
+      "name" : "[Simulated camera-only photo - all data toggles off] data roles follow toggles (expected metadata,media,thumbnail, got metadata,media,thumbnail)",
       "passed" : true
     },
     {
@@ -938,12 +1073,12 @@
       "passed" : true
     },
     {
-      "detail" : "bytes=928036",
+      "detail" : "bytes=930647",
       "name" : "Export-all archive size matches result",
       "passed" : true
     },
     {
-      "detail" : "total=924080",
+      "detail" : "total=926686",
       "name" : "Export manifest lists 5 captures and total bytes",
       "passed" : true
     },
@@ -964,22 +1099,22 @@
     }
   ],
   "exportAll" : {
-    "bytes" : 928036,
+    "bytes" : 930647,
     "captureCount" : 5,
     "entryCount" : 8,
     "entryPaths" : [
       "README.txt",
       "export_manifest.json",
       "catalog.csv",
-      "captures/A4F93E2B-8832-4B02-B4B7-15ADF3CA2BF4.zip",
-      "captures/9DE56484-BAFE-43EA-A80F-7B156B0A62DB.zip",
-      "captures/5173AC5B-6531-44B7-8F67-3A9B8689B4A2.zip",
-      "captures/5ADABC84-08E8-4848-BCE8-BA20321712B8.zip",
-      "captures/9D2F2301-53CF-4A72-8852-5DA47EE15298.zip"
+      "captures/D9ABE137-9B97-46E3-B4B4-14BD100389DA.zip",
+      "captures/48EC8D30-B902-45B7-95C9-A5E171152A49.zip",
+      "captures/499C4353-325C-4D23-85C5-6FFF0D5CDE56.zip",
+      "captures/15B4D2A9-5C4C-41C2-86C6-B2FEE510E6B6.zip",
+      "captures/D2CED126-ECBC-4BBC-A6C8-1395DFA7619B.zip"
     ],
-    "zipFile" : "library/Exports/FieldCam-Export-20261220-174846.zip"
+    "zipFile" : "library/Exports/FieldCam-Export-20261221-153640.zip"
   },
-  "generatedAt" : "2026-12-20T10:48:46.332Z",
+  "generatedAt" : "2026-12-21T08:36:40.470Z",
   "passed" : true,
   "simulatorVersion" : "1.0"
 }
