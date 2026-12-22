@@ -17,12 +17,17 @@ enum CameraPosition: String {
     }
 }
 
-enum CameraLens: String {
-    case wide
+enum CameraLens: String, Hashable {
     case ultraWide
+    case wide
+    case telephoto
 
     var label: String {
-        self == .wide ? "Wide" : "Ultra Wide"
+        switch self {
+        case .ultraWide: return "Ultra Wide"
+        case .wide: return "Wide"
+        case .telephoto: return "Telephoto"
+        }
     }
 }
 

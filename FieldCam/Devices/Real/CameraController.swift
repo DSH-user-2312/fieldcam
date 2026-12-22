@@ -47,6 +47,7 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var position: CameraPosition = .back
     @Published private(set) var lens: CameraLens = .wide
     @Published private(set) var availableLenses: [CameraLens] = [.wide]
+    @Published private(set) var lensMagnifications: [CameraLens: CGFloat] = [.wide: 1.0]
     @Published private(set) var zoomFactor: CGFloat = 1.0
     @Published private(set) var maxZoomFactor: CGFloat = 5.0
     @Published private(set) var isRecording = false
@@ -67,23 +68,78 @@ final class CameraController: NSObject, ObservableObject {
         if position == .front {
             return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
         }
-        if lens == .ultraWide, let ultraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) {
-            return ultraWide
+        switch lens {
+        case .ultraWide:
+            if let ultraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) {
+                return ultraWide
+            }
+        case .telephoto:
+            if let telephoto = AVCaptureDevice.default(.builtInTelephotoCamera, for: .video, position: .back) {
+                return telephoto
+            }
+        case .wide:
+            break
         }
         return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
     }
 
     private static func lensOptions(for position: CameraPosition) -> [CameraLens] {
-        if position == .back, AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil {
-            return [.ultraWide, .wide]
+        guard position == .back else { return [.wide] }
+        var lenses: [CameraLens] = []
+        if AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil {
+            lenses.append(.ultraWide)
         }
-        return [.wide]
+        if AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil {
+            lenses.append(.wide)
+        }
+        if AVCaptureDevice.default(.builtInTelephotoCamera, for: .video, position: .back) != nil {
+            lenses.append(.telephoto)
+        }
+        return lenses.isEmpty ? [.wide] : lenses
+    }
+
+    /// Optical magnification of the telephoto lens relative to the 1x wide camera.
+    /// Virtual multi-camera devices publish the zoom factors where each physical lens takes over:
+    /// triple-camera factors are relative to the 0.5x ultra-wide (e.g. [2, 5] => 2.5x telephoto).
+    private static func telephotoMagnification(position: CameraPosition) -> CGFloat {
+        guard position == .back else { return 1.0 }
+        if let triple = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back) {
+            let factors = triple.virtualDeviceSwitchOverVideoZoomFactors.map { CGFloat($0.doubleValue) }
+            if factors.count >= 2, factors[0] > 0 {
+                return max(1.0, factors[factors.count - 1] / factors[0])
+            }
+        }
+        if let dual = AVCaptureDevice.default(.builtInDualCamera, for: .video, position: .back),
+           let last = dual.virtualDeviceSwitchOverVideoZoomFactors.last {
+            return max(1.0, CGFloat(last.doubleValue))
+        }
+        return 2.0
+    }
+
+    private static func displayMagnification(for lens: CameraLens, position: CameraPosition) -> CGFloat {
+        guard position == .back else { return 1.0 }
+        switch lens {
+        case .ultraWide: return 0.5
+        case .wide: return 1.0
+        case .telephoto: return telephotoMagnification(position: position)
+        }
+    }
+
+    private static func lensMagnifications(for position: CameraPosition) -> [CameraLens: CGFloat] {
+        var values: [CameraLens: CGFloat] = [:]
+        for lens in lensOptions(for: position) {
+            values[lens] = displayMagnification(for: lens, position: position)
+        }
+        if values.isEmpty { values[.wide] = 1.0 }
+        return values
     }
 
     private static func maxZoom(for lens: CameraLens, position: CameraPosition, device: AVCaptureDevice?) -> CGFloat {
-        let uiCap: CGFloat = lens == .ultraWide ? 2.0 : (position == .front ? 4.0 : 5.0)
-        let deviceCap = CGFloat(device?.activeFormat.videoMaxZoomFactor ?? uiCap)
-        return max(1.0, min(uiCap, deviceCap))
+        let maxDisplayZoom: CGFloat = lens == .ultraWide ? 1.0 : (position == .front ? 4.0 : 5.0)
+        let magnification = displayMagnification(for: lens, position: position)
+        let requestedDeviceZoom = max(1.0, maxDisplayZoom / max(0.1, magnification))
+        let deviceCap = CGFloat(device?.activeFormat.videoMaxZoomFactor ?? requestedDeviceZoom)
+        return max(1.0, min(requestedDeviceZoom, deviceCap))
     }
 
     private func onMain(_ block: @escaping () -> Void) {
@@ -255,6 +311,7 @@ final class CameraController: NSObject, ObservableObject {
         let snapshotMaxZoom = maxZoom
         let snapshotZoom = clampedZoom
         let snapshotVideo = desiredVideoMode
+        let snapshotMagnifications = Self.lensMagnifications(for: snapshotPosition)
         onMain {
             self.isConfigured = true
             self.isUnavailable = false
@@ -262,6 +319,7 @@ final class CameraController: NSObject, ObservableObject {
             self.position = snapshotPosition
             self.lens = snapshotLens
             self.availableLenses = snapshotLenses
+            self.lensMagnifications = snapshotMagnifications
             self.maxZoomFactor = snapshotMaxZoom
             self.zoomFactor = snapshotZoom
             self.videoMode = snapshotVideo

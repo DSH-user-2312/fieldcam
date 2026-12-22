@@ -44,12 +44,16 @@ struct AppSettings: Codable, Equatable {
     var timerSeconds: Int = 0
     var flashModeRaw: String = FlashSetting.auto.rawValue
     var showLiveHUD: Bool = true
+    /// Normalized top-left position of the movable HUD within its allowed camera-overlay region.
+    var hudPositionX: Double = 0
+    var hudPositionY: Double = 0
     var hapticsEnabled: Bool = true
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
         case preRollSeconds, postRollSeconds
         case gridEnabled, timerSeconds, flashModeRaw, showLiveHUD, hapticsEnabled
+        case hudPositionX, hudPositionY
     }
 
     init() {}
@@ -66,6 +70,8 @@ struct AppSettings: Codable, Equatable {
         timerSeconds = try c.decodeIfPresent(Int.self, forKey: .timerSeconds) ?? 0
         flashModeRaw = try c.decodeIfPresent(String.self, forKey: .flashModeRaw) ?? FlashSetting.auto.rawValue
         showLiveHUD = try c.decodeIfPresent(Bool.self, forKey: .showLiveHUD) ?? true
+        hudPositionX = try c.decodeIfPresent(Double.self, forKey: .hudPositionX) ?? 0
+        hudPositionY = try c.decodeIfPresent(Double.self, forKey: .hudPositionY) ?? 0
         hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
     }
 

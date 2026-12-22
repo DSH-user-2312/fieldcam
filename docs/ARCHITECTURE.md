@@ -98,7 +98,7 @@ backend for data and read provenance from `CaptureOrigin` when creating a captur
 start/stop, device input changes, lens switching, zoom and the recording state; UI-facing properties
 are `@Published` and updated on the main queue.
 
-- Inputs: back wide, back ultra-wide when present, front wide; an optional audio input for video.
+- Inputs: back wide, back ultra-wide and back telephoto when present, front wide; an optional audio input for video.
 - Outputs: `AVCapturePhotoOutput` and `AVCaptureMovieFileOutput`.
 - Session preset: `.photo` in Photo mode, `.hd1920x1080` in Video mode when supported (falls back
   to `.high`). Video connections use video rotation angle 90°, matching the portrait-only app.
@@ -108,7 +108,10 @@ are `@Published` and updated on the main queue.
   recording while room remains to finalize the archive.
 - Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
-  switching and zoom are clamped to the active format and per-lens UI caps.
+  switching and zoom are clamped to the active format and per-lens UI caps. Telephoto magnification
+  comes from the virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors` (for the
+  iPhone 12 Pro Max this yields 2.5×); separate physical devices are still selected for ultra-wide,
+  wide and telephoto. Lens switching remains locked while a recording is active.
 - Microphone permission is requested when Video mode is enabled. If audio is denied, video still
   records without an audio track and `camera.hasAudio` reflects that.
 - `CameraPreviewView` is a `UIViewRepresentable` wrapping an `AVCaptureVideoPreviewLayer`; taps
@@ -345,3 +348,8 @@ contain no virtual-device or simulator-engine code, but the production app's rea
 have not been executed on an iPhone. See [TESTING.md](TESTING.md) for exact evidence, the CI
 history of compile/project fixes, the signed-simulator run and the physical-device runtime
 checklist.
+
+The view model sets `UIApplication.shared.isIdleTimerDisabled = true` while the camera screen is
+active and a recording is starting, recording or finalizing, restoring it on pause or cleanup.
+The movable live HUD is a separate overlay clamped between the top bar and bottom camera controls;
+its normalized top-left position is stored in `AppSettings`.

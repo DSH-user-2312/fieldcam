@@ -61,6 +61,7 @@ final class CameraViewModel: ObservableObject {
     private(set) var isStartingRecording = false
     private var pendingPauseAfterRecording = false
     private var storageTickCounter = 0
+    private var holdsIdleTimer = false
 
     private var pendingPhotoShutterDate: Date?
     private var pendingPhotoCameraInfo: CameraInfo?
@@ -81,6 +82,19 @@ final class CameraViewModel: ObservableObject {
         isFinalizing && !isRecording
     }
 
+    /// Keep the screen awake for the whole recording/finalization window so iOS does not
+    /// dim or auto-lock the phone while FieldCam is still capturing or assembling the ZIP.
+    private var shouldHoldScreenAwake: Bool {
+        isActive && (isStartingRecording || isRecording || isFinalizing)
+    }
+
+    private func refreshScreenAwakeState() {
+        let shouldHold = shouldHoldScreenAwake
+        guard holdsIdleTimer != shouldHold else { return }
+        holdsIdleTimer = shouldHold
+        UIApplication.shared.isIdleTimerDisabled = shouldHold
+    }
+
     // MARK: Attach and lifecycle
 
     func attach(app: AppEnvironment) {
@@ -93,6 +107,7 @@ final class CameraViewModel: ObservableObject {
         wireCamera()
         wireSensors()
         isActive = true
+        refreshScreenAwakeState()
         startCurrentMode()
     }
 
@@ -101,6 +116,7 @@ final class CameraViewModel: ObservableObject {
         guard !isActive else { return }
         isActive = true
         pendingPauseAfterRecording = false
+        refreshScreenAwakeState()
         let settings = currentSettings
         flashMode = settings.flashSetting
         timerSeconds = settings.timerSeconds
@@ -109,6 +125,7 @@ final class CameraViewModel: ObservableObject {
 
     func pause() {
         isActive = false
+        refreshScreenAwakeState()
         cancelCountdown()
         focusTask?.cancel()
         focusIndicator = nil
@@ -311,15 +328,42 @@ final class CameraViewModel: ObservableObject {
         camera.setTorch(enabled: enabled && flashMode == .on)
     }
 
+    private var telephotoDisplayZoom: Double? {
+        guard camera.position == .back,
+              camera.availableLenses.contains(.telephoto),
+              let magnification = camera.lensMagnifications[.telephoto] else { return nil }
+        return Double(magnification)
+    }
+
+    /// Upper display-zoom limit for the lens currently active on the camera.
+    private var maximumDisplayZoom: Double {
+        let magnification = Double(camera.lensMagnifications[cameraLens] ?? 1.0)
+        return max(magnification, magnification * Double(camera.maxZoomFactor))
+    }
+
     func chipsForCurrentCamera() -> [Double] {
-        if camera.availableLenses.contains(.ultraWide) {
-            return [0.5, 1.0, 2.0, 3.0]
+        guard camera.position == .back else { return [1.0, 2.0, 3.0] }
+        let lenses = camera.availableLenses
+        var chips: [Double] = []
+        if lenses.contains(.ultraWide) { chips.append(0.5) }
+        chips.append(1.0)
+        if let telephoto = telephotoDisplayZoom {
+            let roundedTelephoto = (telephoto * 10).rounded() / 10
+            if roundedTelephoto > 1.04 {
+                chips.append(roundedTelephoto)
+            }
+            if roundedTelephoto < 4.96 {
+                chips.append(5.0)
+            }
+        } else {
+            chips.append(2.0)
+            chips.append(3.0)
         }
-        return [1.0, 2.0, 3.0]
+        return chips
     }
 
     private func displayMultiplier(lens: CameraLens, deviceZoom: Double) -> Double {
-        lens == .ultraWide ? 0.5 * deviceZoom : deviceZoom
+        Double(camera.lensMagnifications[lens] ?? 1.0) * deviceZoom
     }
 
     private func matchingChip(for displayZoom: Double) -> Double? {
@@ -333,29 +377,57 @@ final class CameraViewModel: ObservableObject {
             guard camera.availableLenses.contains(.ultraWide) else { return }
             zoomReadout = 0.5
             selectedLensChip = 0.5
-            camera.selectLens(.ultraWide, zoom: 1.0)
-        } else if cameraLens == .wide {
+            if cameraLens == .ultraWide {
+                camera.setZoomFactor(1.0)
+            } else {
+                camera.selectLens(.ultraWide, zoom: 1.0)
+            }
+        } else if let telephoto = telephotoDisplayZoom, telephoto > 1.04, chip >= telephoto - 0.04 {
+            let deviceZoom = max(1.0, CGFloat(chip / telephoto))
             zoomReadout = chip
             selectedLensChip = matchingChip(for: chip)
-            camera.setZoomFactor(CGFloat(chip))
+            if cameraLens == .telephoto {
+                camera.setZoomFactor(deviceZoom)
+            } else {
+                camera.selectLens(.telephoto, zoom: deviceZoom)
+            }
+        } else if chip <= 1.04 {
+            zoomReadout = 1.0
+            selectedLensChip = matchingChip(for: 1.0)
+            if cameraLens == .wide {
+                camera.setZoomFactor(1.0)
+            } else {
+                camera.selectLens(.wide, zoom: 1.0)
+            }
         } else {
-            zoomReadout = chip
-            selectedLensChip = matchingChip(for: chip)
-            camera.selectLens(.wide, zoom: CGFloat(chip))
+            let target = chip
+            zoomReadout = target
+            selectedLensChip = matchingChip(for: target)
+            if cameraLens == .wide {
+                camera.setZoomFactor(CGFloat(target))
+            } else {
+                camera.selectLens(.wide, zoom: CGFloat(target))
+            }
         }
     }
 
     func applyPinch(scale: Double, baseDisplayZoom: Double) {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
         let rawTarget = baseDisplayZoom * scale
+        let magnification = Double(camera.lensMagnifications[cameraLens] ?? 1.0)
         if cameraLens == .ultraWide {
             let target = max(0.5, min(rawTarget, 1.0))
-            let deviceZoom = target / 0.5
             zoomReadout = target
             selectedLensChip = matchingChip(for: target)
-            camera.setZoomFactor(CGFloat(deviceZoom))
+            camera.setZoomFactor(CGFloat(target / max(0.1, magnification)))
+        } else if cameraLens == .telephoto {
+            let minimum = max(1.0, magnification)
+            let target = max(minimum, min(rawTarget, maximumDisplayZoom))
+            zoomReadout = target
+            selectedLensChip = matchingChip(for: target)
+            camera.setZoomFactor(CGFloat(target / max(0.1, magnification)))
         } else {
-            let target = max(1.0, min(rawTarget, 5.0))
+            let target = max(1.0, min(rawTarget, maximumDisplayZoom))
             zoomReadout = target
             selectedLensChip = matchingChip(for: target)
             camera.setZoomFactor(CGFloat(target))
@@ -538,6 +610,7 @@ final class CameraViewModel: ObservableObject {
         haptic(.medium)
         activeRecordingCameraInfo = currentCameraInfo(flash: flashMode)
         isStartingRecording = true
+        refreshScreenAwakeState()
         camera.startVideoRecording { [weak self] error in
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
@@ -545,6 +618,7 @@ final class CameraViewModel: ObservableObject {
                     self.isStartingRecording = false
                     self.activeRecordingOptions = nil
                     self.activeRecordingCameraInfo = nil
+                    self.refreshScreenAwakeState()
                     self.alertMessage = error.localizedDescription
                 }
             }
@@ -556,6 +630,7 @@ final class CameraViewModel: ObservableObject {
         activeRecordingStart = start
         isRecording = true
         recordingElapsed = 0
+        refreshScreenAwakeState()
         startRecordingTimer()
         startTelemetryRecorder(start: start)
     }
@@ -642,6 +717,7 @@ final class CameraViewModel: ObservableObject {
         recordingTimer = nil
         isRecording = false
         isFinalizing = true
+        refreshScreenAwakeState()
         haptic(.light)
         camera.stopVideoRecording()
     }
@@ -657,6 +733,7 @@ final class CameraViewModel: ObservableObject {
         guard let start = activeRecordingStart else {
             isFinalizing = false
             finishRecordingCleanup()
+            refreshScreenAwakeState()
             handleDeferredPauseIfNeeded()
             return
         }
@@ -665,6 +742,7 @@ final class CameraViewModel: ObservableObject {
             isFinalizing = false
             alertMessage = error.localizedDescription
             finishRecordingCleanup()
+            refreshScreenAwakeState()
             handleDeferredPauseIfNeeded()
         case .success(let output):
             let options = activeRecordingOptions ?? currentSettings.captureOptions(videoEnabled: true)
@@ -729,6 +807,7 @@ final class CameraViewModel: ObservableObject {
             isCapturing = false
             isFinalizing = false
             if isVideo { finishRecordingCleanup() }
+            refreshScreenAwakeState()
             handleDeferredPauseIfNeeded()
         }
         do {

@@ -12,8 +12,28 @@ struct CameraScreen: View {
     @State private var didAttach = false
     @State private var isVisible = false
     @State private var pinchBase: Double?
+    @State private var topBarMaxY: CGFloat = 0
+    @State private var bottomControlsMinY: CGFloat = .infinity
 
     private var settings: AppSettings { settingsStore.settings }
+
+    private var isHUDVisible: Bool {
+        settings.showLiveHUD && (settings.recordLocation || settings.recordOrientation || settings.recordSensors)
+    }
+
+    private var hudPositionXBinding: Binding<Double> {
+        Binding(
+            get: { settingsStore.settings.hudPositionX },
+            set: { settingsStore.settings.hudPositionX = min(1, max(0, $0)) }
+        )
+    }
+
+    private var hudPositionYBinding: Binding<Double> {
+        Binding(
+            get: { settingsStore.settings.hudPositionY },
+            set: { settingsStore.settings.hudPositionY = min(1, max(0, $0)) }
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -59,8 +79,15 @@ struct CameraScreen: View {
             isVisible = false
             if didAttach { model.pause() }
         }
-        .onChange(of: settingsStore.settings) { _, newValue in
+        .onChange(of: settingsStore.settings) { oldValue, newValue in
             guard isVisible, didAttach else { return }
+            let affectsCamera = oldValue.flashModeRaw != newValue.flashModeRaw
+                || oldValue.timerSeconds != newValue.timerSeconds
+                || oldValue.recordLocation != newValue.recordLocation
+                || oldValue.recordOrientation != newValue.recordOrientation
+                || oldValue.recordSensors != newValue.recordSensors
+                || oldValue.sensorSampleRateHz != newValue.sensorSampleRateHz
+            guard affectsCamera else { return }
             model.settingsDidChange(newValue)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -125,18 +152,51 @@ struct CameraScreen: View {
             }
             .ignoresSafeArea()
 
+            if isHUDVisible, topBarMaxY > 0, bottomControlsMinY.isFinite {
+                GeometryReader { geo in
+                    MovableHUD(
+                        model: model,
+                        settings: settings,
+                        overlaySize: geo.size,
+                        topBound: topBarMaxY,
+                        bottomBound: bottomControlsMinY,
+                        positionX: hudPositionXBinding,
+                        positionY: hudPositionYBinding
+                    )
+                }
+            }
+
             VStack(spacing: 0) {
                 topBar
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear.preference(
+                                key: CameraTopBarBottomKey.self,
+                                value: proxy.frame(in: .named("cameraOverlay")).maxY
+                            )
+                        }
+                    )
                 topInfoArea
                 Spacer(minLength: 8)
                 centerStatus
                 Spacer(minLength: 8)
                 bottomControls
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear.preference(
+                                key: CameraBottomControlsTopKey.self,
+                                value: proxy.frame(in: .named("cameraOverlay")).minY
+                            )
+                        }
+                    )
             }
             .padding(.horizontal, 16)
             .padding(.top, 6)
             .padding(.bottom, 6)
         }
+        .coordinateSpace(name: "cameraOverlay")
+        .onPreferenceChange(CameraTopBarBottomKey.self) { topBarMaxY = $0 }
+        .onPreferenceChange(CameraBottomControlsTopKey.self) { bottomControlsMinY = $0 }
     }
 
     private var topBar: some View {
@@ -190,9 +250,11 @@ struct CameraScreen: View {
 
     private var topInfoArea: some View {
         ZStack(alignment: .topLeading) {
-            HStack {
+            if isHUDVisible {
                 LiveDataHUD(model: model, settings: settings)
-                Spacer(minLength: 0)
+                    .hidden()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             VStack {
                 if model.isRecording || model.isFinalizing {
@@ -575,6 +637,100 @@ struct FeatureToggleChip: View {
 
 // MARK: - HUD and status
 
+private struct CameraTopBarBottomKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+private struct CameraBottomControlsTopKey: PreferenceKey {
+    static var defaultValue: CGFloat = .greatestFiniteMagnitude
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = min(value, nextValue()) }
+}
+
+private struct MovableHUDSizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
+}
+
+/// Draggable live-data HUD. Its normalized top-left position is stored in AppSettings so it
+/// survives tab switches and resets with the other camera preferences. Movement is clamped to
+/// the viewfinder region between the top bar and the bottom camera controls.
+private struct MovableHUD: View {
+    @ObservedObject var model: CameraViewModel
+    let settings: AppSettings
+    let overlaySize: CGSize
+    let topBound: CGFloat
+    let bottomBound: CGFloat
+    @Binding var positionX: Double
+    @Binding var positionY: Double
+
+    @State private var hudSize: CGSize = .zero
+    @GestureState private var dragTranslation: CGSize = .zero
+
+    private let horizontalPadding: CGFloat = 16
+    private let verticalPadding: CGFloat = 10
+
+    private var usableMinX: CGFloat { horizontalPadding }
+    private var usableMaxX: CGFloat { max(usableMinX, overlaySize.width - horizontalPadding - hudSize.width) }
+    private var usableMinY: CGFloat { max(horizontalPadding, topBound + verticalPadding) }
+    private var usableMaxY: CGFloat { max(usableMinY, bottomBound - verticalPadding - hudSize.height) }
+
+    private var storedOrigin: CGPoint {
+        CGPoint(
+            x: usableMinX + clampFraction(positionX) * (usableMaxX - usableMinX),
+            y: usableMinY + clampFraction(positionY) * (usableMaxY - usableMinY)
+        )
+    }
+
+    private var dragOrigin: CGPoint {
+        CGPoint(
+            x: min(max(storedOrigin.x + dragTranslation.width, usableMinX), usableMaxX),
+            y: min(max(storedOrigin.y + dragTranslation.height, usableMinY), usableMaxY)
+        )
+    }
+
+    var body: some View {
+        LiveDataHUD(model: model, settings: settings)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(key: MovableHUDSizeKey.self, value: proxy.size)
+                }
+            )
+            .onPreferenceChange(MovableHUDSizeKey.self) { size in
+                hudSize = size
+            }
+            .offset(x: dragOrigin.x, y: dragOrigin.y)
+            .highPriorityGesture(dragGesture)
+            .onTapGesture(count: 2, perform: resetPosition)
+            .accessibilityHint("Drag to reposition the live data HUD. Double-tap to reset its position.")
+            .accessibilityAction(named: "Reset HUD position") { resetPosition() }
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 3, coordinateSpace: .local)
+            .updating($dragTranslation) { value, state, _ in
+                state = value.translation
+            }
+            .onEnded { value in
+                let x = min(max(storedOrigin.x + value.translation.width, usableMinX), usableMaxX)
+                let y = min(max(storedOrigin.y + value.translation.height, usableMinY), usableMaxY)
+                let xSpan = usableMaxX - usableMinX
+                let ySpan = usableMaxY - usableMinY
+                if xSpan > 0.5 { positionX = Double((x - usableMinX) / xSpan) }
+                if ySpan > 0.5 { positionY = Double((y - usableMinY) / ySpan) }
+            }
+    }
+
+    private func resetPosition() {
+        positionX = 0
+        positionY = 0
+    }
+
+    private func clampFraction(_ value: Double) -> CGFloat {
+        CGFloat(min(max(value, 0), 1))
+    }
+}
+
 struct LiveDataHUD: View {
     @ObservedObject var model: CameraViewModel
     let settings: AppSettings
@@ -596,6 +752,11 @@ struct LiveDataHUD: View {
                         .tracking(1.2)
                         .foregroundStyle(.white.opacity(0.72))
                         .accessibilityIdentifier("hud.streamBadge")
+                    Spacer(minLength: 8)
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .accessibilityHidden(true)
                 }
                 if settings.recordLocation { locationRow }
                 if settings.recordOrientation { orientationRow }

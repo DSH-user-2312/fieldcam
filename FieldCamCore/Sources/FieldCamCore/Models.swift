@@ -503,7 +503,7 @@ public struct CaptureMetadataZip: Codable, Equatable, Sendable {
 public struct CameraInfo: Codable, Equatable, Sendable {
     /// "back" or "front".
     public var position: String
-    /// "wide", "ultraWide", or "simulated".
+/// "wide", "ultraWide", "telephoto", or "simulated".
     public var lens: String
     public var zoomFactor: Double
     /// "auto", "on", or "off".

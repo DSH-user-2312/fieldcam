@@ -312,6 +312,16 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Capture a photo; confirm shutter feedback, thumbnail update, library entry and toast.
 - [ ] Switch front/back; verify preview, mirroring, available zoom chips and lens names.
 - [ ] Test pinch zoom and every zoom chip within per-lens caps.
+- [ ] On a triple-camera iPhone (e.g. iPhone 12 Pro Max), verify the rear lens chips include the
+      telephoto's optical factor (0.5×, 1×, 2.5×, 5× on that model), selecting 2.5× switches to
+      the telephoto device, and the HUD/manifest zoom readout stays accurate after the switch.
+      Confirm front camera and non-telephoto devices keep their previous chip sets.
+- [ ] While recording, leave the phone untouched past the Auto-Lock interval and confirm the
+      screen does not dim or lock during recording or finalization. Confirm the idle timer is
+      restored after Stop/failure and that ordinary preview can still auto-lock.
+- [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom
+      controls, does not clip, remembers its position after changing tabs or relaunching, and
+      resets with a double-tap or Settings → Reset preferences. Confirm Show live HUD still hides it.
 - [ ] Tap focus/expose; verify reticle and device configuration where supported.
 - [ ] Adjust exposure bias; verify visible result and that it resets/resumes sensibly.
 - [ ] Cycle flash auto/on/off in Photo mode; verify capture metadata and flash behavior.

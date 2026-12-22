@@ -87,7 +87,7 @@ Top-level fields (schema version 1):
 | `options` | object | Recorder toggles and parameters; see below. |
 | `window` | object | `{ start, shutter, end }` UTC timestamps. For a photo, `shutter` is the exposure instant and the window extends by pre-roll before it and post-roll after it; for a video, `shutter` is the recording start and `end` is the recording end. The simulator harness uses 0 roll for its 4 s drive clip, so start = shutter there. |
 | `device` | object | `{ model, systemName, systemVersion, appName, appId, appVersion, appBuild, localeIdentifier, timeZoneIdentifier }`. `appName`/`appId` identify the app (production `FieldCam` / `com.fieldcam.app`, virtual `FieldCam Virtual` / `com.fieldcam.app.virtual`); older manifests that lack them decode with the production defaults. |
-| `camera` | object or null | `{ position, lens, zoomFactor, flashMode, hasAudio?, resolution? }`. `position` is `back`/`front`; `lens` is `wide`, `ultraWide`, or `simulated`. |
+| `camera` | object or null | `{ position, lens, zoomFactor, flashMode, hasAudio?, resolution? }`. `position` is `back`/`front`; `lens` is `wide`, `ultraWide`, `telephoto`, or `simulated`. |
 | `simulation` | object, simulated only | See below. |
 | `notes` | string, optional | Free-form note from the capture pipeline. |
 | `media` | object | `{ path, contentType, byteSize, sha256, durationSeconds?, pixelWidth?, pixelHeight? }`. |

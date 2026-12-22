@@ -18,6 +18,7 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var position: CameraPosition = .back
     @Published private(set) var lens: CameraLens = .wide
     @Published private(set) var availableLenses: [CameraLens] = [.wide]
+    @Published private(set) var lensMagnifications: [CameraLens: CGFloat] = [.wide: 1.0]
     @Published private(set) var zoomFactor: CGFloat = 1.0
     @Published private(set) var maxZoomFactor: CGFloat = 5.0
     @Published private(set) var isRecording = false
@@ -54,7 +55,7 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     private var displayZoom: Double {
-        lens == .ultraWide ? 0.5 * Double(zoomFactor) : Double(zoomFactor)
+        Double(lensMagnifications[lens] ?? 1.0) * Double(zoomFactor)
     }
 
     func previewImage(at date: Date) -> UIImage {
@@ -92,7 +93,11 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     private func applyCurrentConfiguration() {
-        availableLenses = desiredPosition == .back ? [.ultraWide, .wide] : [.wide]
+        let lenses: [CameraLens] = desiredPosition == .back ? [.ultraWide, .wide] : [.wide]
+        availableLenses = lenses
+        lensMagnifications = Dictionary(uniqueKeysWithValues: lenses.map { lens in
+            (lens, lens == .ultraWide ? CGFloat(0.5) : CGFloat(1.0))
+        })
         if !availableLenses.contains(desiredLens) {
             desiredLens = .wide
         }
@@ -107,8 +112,9 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     private func maximumZoom(for lens: CameraLens, position: CameraPosition) -> CGFloat {
-        if lens == .ultraWide { return 2.0 }
-        return position == .front ? 4.0 : 5.0
+        let maxDisplayZoom: CGFloat = lens == .ultraWide ? 1.0 : (position == .front ? 4.0 : 5.0)
+        let magnification: CGFloat = lens == .ultraWide ? 0.5 : 1.0
+        return max(1.0, maxDisplayZoom / magnification)
     }
 
     // MARK: Controls
