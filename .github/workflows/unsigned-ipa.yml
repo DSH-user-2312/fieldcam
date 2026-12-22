@@ -1,0 +1,61 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned production IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build production app for device without signing
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project FieldCam.xcodeproj \
+            -target FieldCam \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$RUNNER_TEMP/build" -type d -name FieldCam.app -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "FieldCam.app was not produced" >&2
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+          lipo -info "$APP_PATH/FieldCam"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FieldCam.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry FieldCam-unsigned.ipa Payload
+          shasum -a 256 FieldCam-unsigned.ipa
+          unzip -l FieldCam-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: fieldcam-unsigned-ipa
+          path: ${{ runner.temp }}/ipa/FieldCam-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
