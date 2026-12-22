@@ -1,5 +1,10 @@
 # Python dependencies for the optional generator/checker tools.
 # The validator, sample-pack export and Xcode project generator use the standard library only.
+# SECURITY, reviewed 2026-12-22: Pillow 13.0.0 is affected by GHSA-rr9w-vmjp-9cg9 /
+# CVE-2026-137940 (ImageMath signed-int division overflow). These optional tools never
+# import or call ImageMath and only open repository-owned images, so the vulnerable path
+# is not reachable here. There is no patched Pillow release yet (upstream fix merged
+# 2026-11-27). Replace 13.0.0 with the first patched release when it ships.
 Pillow==13.0.0
 numpy==2.5.2
 pbxproj==4.3.3
