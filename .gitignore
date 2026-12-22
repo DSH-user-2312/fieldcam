@@ -16,5 +16,10 @@ node_modules/
 __pycache__/
 *.py[cod]
 
+# Local credentials must never be committed
+API-key.txt
+.env
+.env.*
+
 # macOS metadata
 .DS_Store
