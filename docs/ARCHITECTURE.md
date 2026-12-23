@@ -282,11 +282,12 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   `PlaybackClock` owns the video player, observes its frame-rate cadence and publishes the current
   time. `PlaybackSnapshot` binary-searches the nearest location/heading/orientation/sensor sample
   to the frame so the playback readout card and compass/attitude readouts follow the video. The
-  card also embeds a GPS map with a current-frame marker and a 16-band FFT audio spectrum.
-  `AudioSpectrumAnalyzer` decodes the movie's audio to mono Float32 LPCM at 11,025 Hz, runs a
-  1024-point Hann-windowed vDSP FFT at 30 frames per second, groups bins into logarithmically
-  spaced 60 Hz–5 kHz bands, and normalises each frame. This analysis is derived on demand, not
-  stored in the capture archive.
+  card also embeds a GPS map with a current-frame marker and a 64-band FFT audio spectrum.
+  `AudioSpectrumAnalyzer` decodes the movie's audio to mono Float32 LPCM at 44,100 Hz, runs a
+  4096-point Hann-windowed vDSP FFT at 30 frames per second, groups bins into 64 logarithmically
+  spaced bands from 31.25 Hz to 16 kHz, and normalises each frame. It streams through a sliding
+  window so long movies do not require a huge sample buffer. This analysis is derived on demand,
+  not stored in the capture archive.
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
   text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. There
   is no full-width panel: the frame between and around the chips remains transparent. Video

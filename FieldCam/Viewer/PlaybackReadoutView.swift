@@ -163,26 +163,34 @@ struct PlaybackLocationMap: View {
     }
 }
 
-/// 16-band logarithmic spectrum bars for one short-time FFT frame.
+/// Fine 64-band logarithmic spectrum bars for one short-time FFT frame. Canvas keeps the
+/// per-frame redraw cheap enough to follow video playback.
 struct AudioSpectrumBars: View {
     let levels: [Float]
     var tint: Color = Theme.teal
 
     var body: some View {
-        GeometryReader { proxy in
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(levels.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(LinearGradient(
-                            colors: [tint, tint.opacity(0.5)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: max(2, proxy.size.height * CGFloat(max(0, min(1, levels[index])))))
-                }
+        Canvas { context, size in
+            let count = levels.count
+            guard count > 0, size.width > 0, size.height > 0 else { return }
+            let gap: CGFloat = count > 32 ? 1 : 2
+            let barWidth = max(1, (size.width - gap * CGFloat(count - 1)) / CGFloat(count))
+            let minimumHeight: CGFloat = 2
+            let shading = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [tint, tint.opacity(0.45)]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: 0, y: size.height)
+            )
+            for index in 0..<count {
+                let level = CGFloat(max(0, min(1, levels[index])))
+                let height = minimumHeight + (size.height - minimumHeight) * level
+                let rect = CGRect(
+                    x: CGFloat(index) * (barWidth + gap),
+                    y: size.height - height,
+                    width: barWidth, height: height
+                )
+                context.fill(Path(roundedRect: rect, cornerRadius: min(barWidth, height) / 2), with: shading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .frame(height: 36)
         .accessibilityElement(children: .ignore)
