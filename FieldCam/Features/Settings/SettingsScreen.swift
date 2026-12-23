@@ -161,7 +161,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
-                    TagPill(text: "v1.0.0", icon: "app.badge", tint: Theme.accent)
+                    TagPill(text: "v\(DeviceInfoProvider.current().appVersion)", icon: "app.badge", tint: Theme.accent)
                     TagPill(text: "iPhone 12+ · iOS 17+", icon: "iphone.gen3", tint: Theme.teal)
                 }
             }

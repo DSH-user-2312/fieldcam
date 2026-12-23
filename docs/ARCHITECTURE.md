@@ -276,8 +276,10 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   `PlaybackClock` owns the video player, observes its frame-rate cadence and publishes the current
   time. `PlaybackSnapshot` binary-searches the nearest location/heading/orientation/sensor sample
   to the frame so the playback readout card and compass/attitude readouts follow the video.
-- "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn a dark
-  telemetry panel into a new JPEG or H.264/AAC MP4. Video frames come from an
+- "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
+  text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. There
+  is no full-width panel: the frame between and around the chips remains transparent. Video
+  frames come from an
   `AVAssetReaderVideoCompositionOutput` (preferred transform normalised to the rendered size),
   are composited with UIKit drawing, and are appended through an
   `AVAssetWriterInputPixelBufferAdaptor`; the source audio is passed through. Rendered files are

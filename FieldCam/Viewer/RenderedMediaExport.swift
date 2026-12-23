@@ -492,52 +492,74 @@ struct ShareOverlayRenderer {
     private func drawOverlay(size: CGSize, snapshot: PlaybackSnapshot) {
         guard !fields.isEmpty else { return }
         let u = max(0.5, size.width / 1080.0)
-        let margin = 24 * u
-        let padding = 16 * u
+        let margin = 20 * u
+        let padding = 12 * u
         let width = size.width - margin * 2
+        let columnGap = 16 * u
+        let columnWidth = (width - columnGap) / 2
         let entries = fields.map { (field: $0, value: value(for: $0, snapshot: snapshot)) }
         let rows = (entries.count + 1) / 2
         let rowHeight = 40 * u
         let rowGap = 8 * u
-        let headerHeight = 14 * u
-        let contentHeight = padding * 2 + headerHeight + 8 * u + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap
+        let headerChipHeight = 22 * u
+        let contentHeight = padding * 2 + headerChipHeight + 8 * u + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap
         let panel = CGRect(x: margin, y: size.height - margin - contentHeight, width: width, height: contentHeight)
 
-        let path = UIBezierPath(roundedRect: panel, cornerRadius: 16 * u)
-        UIColor(white: 0.035, alpha: 0.72).setFill()
-        path.fill()
-        UIColor(white: 1, alpha: 0.16).setStroke()
-        path.lineWidth = 1.2 * u
-        path.stroke()
+        // Only the small chips behind the header and each reading get a backdrop. Everything
+        // between and around them stays fully transparent so the underlying video stays visible.
+        func drawChip(_ rect: CGRect) {
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: 10 * u)
+            UIColor(white: 0.035, alpha: 0.72).setFill()
+            path.fill()
+            UIColor(white: 1, alpha: 0.16).setStroke()
+            path.lineWidth = 1.0 * u
+            path.stroke()
+        }
 
         let accent = UIColor(red: 1.0, green: 0.69, blue: 0.125, alpha: 1)
         let header = "FIELDCAM  ·  DATA OVERLAY" as NSString
-        header.draw(at: CGPoint(x: panel.minX + padding, y: panel.minY + padding), withAttributes: [
+        let headerAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 10 * u, weight: .heavy),
             .foregroundColor: accent,
             .kern: 1.1 * u
-        ])
+        ]
+        let headerSize = header.size(withAttributes: headerAttributes)
+        let headerChip = CGRect(
+            x: panel.minX, y: panel.minY,
+            width: headerSize.width + 16 * u, height: headerChipHeight
+        )
+        drawChip(headerChip)
+        header.draw(
+            at: CGPoint(x: headerChip.minX + 8 * u, y: headerChip.midY - headerSize.height / 2),
+            withAttributes: headerAttributes
+        )
 
-        let gap = 16 * u
-        let columnWidth = (width - padding * 2 - gap) / 2
-        var y = panel.minY + padding + headerHeight + 8 * u
+        let labelAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 8.5 * u, weight: .heavy),
+            .foregroundColor: UIColor(white: 1, alpha: 0.56),
+            .kern: 0.6 * u
+        ]
+        let valueAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.monospacedDigitSystemFont(ofSize: 15 * u, weight: .semibold),
+            .foregroundColor: UIColor(white: 0.96, alpha: 1)
+        ]
+        let top = panel.minY + headerChipHeight + 8 * u
         for row in 0..<rows {
+            let rowY = top + CGFloat(row) * (rowHeight + rowGap)
             for column in 0..<2 {
                 let index = row * 2 + column
                 guard index < entries.count else { continue }
                 let entry = entries[index]
-                let x = panel.minX + padding + CGFloat(column) * (columnWidth + gap)
-                (entry.field.compactTitle as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 8.5 * u, weight: .heavy),
-                    .foregroundColor: UIColor(white: 1, alpha: 0.56),
-                    .kern: 0.6 * u
-                ])
-                (entry.value as NSString).draw(at: CGPoint(x: x, y: y + 12 * u), withAttributes: [
-                    .font: UIFont.monospacedDigitSystemFont(ofSize: 15 * u, weight: .semibold),
-                    .foregroundColor: UIColor(white: 0.96, alpha: 1)
-                ])
+                let x = panel.minX + CGFloat(column) * (columnWidth + columnGap)
+                let label = entry.field.compactTitle as NSString
+                let value = entry.value as NSString
+                let labelSize = label.size(withAttributes: labelAttributes)
+                let valueSize = value.size(withAttributes: valueAttributes)
+                let chipWidth = min(columnWidth, max(labelSize.width, valueSize.width) + 16 * u)
+                drawChip(CGRect(x: x - 8 * u, y: rowY - 4 * u, width: chipWidth, height: rowHeight - 2 * u))
+                label.draw(at: CGPoint(x: x, y: rowY), withAttributes: labelAttributes)
+                value.draw(at: CGPoint(x: x, y: rowY + 12 * u), withAttributes: valueAttributes)
             }
-            y += rowHeight + rowGap
         }
     }
 }
