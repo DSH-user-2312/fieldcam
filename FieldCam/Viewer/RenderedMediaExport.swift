@@ -263,7 +263,7 @@ enum RenderedMediaExporter {
             let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: nil)
             if audioReaderCandidate.canAdd(output) {
                 audioReaderCandidate.add(output)
-                let format = audioTrack.formatDescriptions.first as? CMFormatDescription
+                let format = audioTrack.formatDescriptions.first.map { $0 as! CMFormatDescription }
                 let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
                 input.expectsMediaDataInRealTime = false
                 if writer.canAdd(input) {

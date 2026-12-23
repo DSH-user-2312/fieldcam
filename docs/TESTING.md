@@ -17,7 +17,7 @@ in the same CI run but its hardware paths are not executed there.
 | Swift core unit tests | **19/19 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **52/52 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **56/56 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
@@ -172,13 +172,13 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **52 files** (37 app + 14 core + 1 UI test) returned exit code 0 with no
-diagnostics. The 37 app files are 21 shared app sources + 7 real-device sources + 9 virtual-device
-sources; the production target uses 21 + 7 + 13 core = 41, and the virtual target uses 21 + 9 + 14
-core = 44. The archived log records the command and exit code. It is a local syntax-only check;
+`swiftc -parse` over the **56 files** (41 app + 14 core + 1 UI test) returned exit code 0 with no
+diagnostics. The 41 app files are 25 shared app sources + 7 real-device sources + 9 virtual-device
+sources; the production target uses 25 + 7 + 13 core = 45, and the virtual target uses 25 + 9 + 14
+core = 48. The archived log records the command and exit code. It is a local syntax-only check;
 full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 52-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 56-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
@@ -189,9 +189,9 @@ count; CI compiles the UI test through the Xcode UI-test target.
 
 - three native targets: production `FieldCam`, virtual `FieldCamVirtualDevice`, and UI-testing
   `FieldCamUITests`, with a target dependency from the UI test to the virtual app;
-- production source phase: 41 unique files matching 21 shared app + 7 real-device + 13 core Swift
+- production source phase: 45 unique files matching 25 shared app + 7 real-device + 13 core Swift
   files on disk; it excludes the virtual-device backend and `SensorSimulator.swift`;
-- virtual source phase: 44 unique files matching 21 shared app + 9 virtual-device + 14 core Swift
+- virtual source phase: 48 unique files matching 25 shared app + 9 virtual-device + 14 core Swift
   files on disk; it excludes the real-device backend;
 - UI-test source phase: the one `FieldCamVirtualDeviceUITests.swift` file;
 - resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; both `Info.plist` files referenced
@@ -411,7 +411,7 @@ processor` messages (no AppIntents.framework dependency) and an `xcodebuild` des
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
 The current job runs, on macOS: the 19 core tests; the fresh five-capture harness and validator
-(176/176 and 571/571); the 52-file syntax parse; `generate_xcodeproj.py` followed by
+(176/176 and 571/571); the 56-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
