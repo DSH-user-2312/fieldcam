@@ -390,6 +390,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       writer stall (the wait-timeout error) so it cannot sit at a fake percentage indefinitely.
 - [ ] Tap Cancel Rendering partway through a long video: progress stops, the button returns,
       "Render cancelled" is shown, no partial output is left behind, and a new render can start.
+- [ ] After a photo/video render completes, confirm the result card shows an inline preview of the
+      rendered media (photo image or playable video) and the quick Save Rendered … to Photos
+      button requests add-only photo permission and reports success/error. Share still works.
 - [ ] Settings → Bug reports → Report a Bug: Safari opens the repository new-issue form with
       the title/body template and app, device and iOS version prefilled. Confirm no report is
       submitted by the app itself and that the user is warned not to include private data.

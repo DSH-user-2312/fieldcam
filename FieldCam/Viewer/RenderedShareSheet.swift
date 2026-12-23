@@ -9,6 +9,9 @@ struct RenderedShareSheet: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var renderModel = RenderedShareModel()
     @State private var idleTimerWasDisabled: Bool?
+    @State private var isSavingToPhotos = false
+    @State private var didSaveToPhotos = false
+    @State private var saveError: String?
     @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRawValue
 
     private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
@@ -51,6 +54,10 @@ struct RenderedShareSheet: View {
         .interactiveDismissDisabled(renderModel.isRendering)
         .onChange(of: renderModel.isRendering) { _, rendering in
             holdIdleTimer(rendering)
+        }
+        .onChange(of: renderModel.outputURL) { _, _ in
+            didSaveToPhotos = false
+            saveError = nil
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { holdIdleTimer(false) }
@@ -188,6 +195,7 @@ struct RenderedShareSheet: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
+                RenderedResultPreview(url: url, isVideo: isVideo, aspectRatio: previewAspectRatio)
                 ShareLink(item: url) {
                     HStack(spacing: 8) {
                         Image(systemName: "square.and.arrow.up")
@@ -200,6 +208,21 @@ struct RenderedShareSheet: View {
                     .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                SecondaryActionButton(
+                    title: isSavingToPhotos ? "Saving…" : (didSaveToPhotos ? "Saved to Photos" : "Save Rendered \(isVideo ? "Video" : "Photo") to Photos"),
+                    icon: didSaveToPhotos ? "checkmark.circle.fill" : "square.and.arrow.down",
+                    tint: didSaveToPhotos ? Theme.success : Theme.teal,
+                    disabled: isSavingToPhotos
+                ) {
+                    saveRendered(url)
+                }
+                .accessibilityIdentifier("renderedShare.saveToPhotos")
+                if let saveError {
+                    Text(saveError)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("The rendered copy is temporary. Share or save it now; the original capture archive is unchanged.")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
@@ -209,10 +232,70 @@ struct RenderedShareSheet: View {
         }
     }
 
+    private var previewAspectRatio: CGFloat {
+        if let width = loaded.manifest.media.pixelWidth, let height = loaded.manifest.media.pixelHeight,
+           width > 0, height > 0 {
+            return CGFloat(width) / CGFloat(height)
+        }
+        return isVideo ? 9.0 / 16.0 : 3.0 / 4.0
+    }
+
+    private func saveRendered(_ url: URL) {
+        guard !isSavingToPhotos else { return }
+        isSavingToPhotos = true
+        didSaveToPhotos = false
+        saveError = nil
+        Task { @MainActor in
+            do {
+                try await PhotoLibraryExporter.saveToPhotos(mediaURL: url, isVideo: isVideo)
+                didSaveToPhotos = true
+            } catch {
+                saveError = error.localizedDescription
+            }
+            isSavingToPhotos = false
+        }
+    }
+
     private func toggle(_ field: ShareOverlayField) {
         var fields = selectedFields
         if fields.contains(field) { fields.remove(field) } else { fields.insert(field) }
         fieldsRaw = ShareOverlayField.rawValue(for: fields)
         if !renderModel.isRendering { renderModel.reset() }
+    }
+}
+
+/// Inline preview of the newly rendered temporary media. Video gets native playback controls;
+/// photos are decoded from the rendered file so the burned-in overlay is visible.
+private struct RenderedResultPreview: View {
+    let url: URL
+    let isVideo: Bool
+    let aspectRatio: CGFloat
+    @State private var photo: UIImage?
+
+    var body: some View {
+        Group {
+            if isVideo {
+                CaptureVideoPlayer(url: url)
+                    .id(url)
+                    .aspectRatio(aspectRatio, contentMode: .fit)
+            } else if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image(systemName: "photo")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+                    .frame(maxWidth: .infinity, minHeight: 140)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: 360)
+        .background(Color.black, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
+        .accessibilityIdentifier("renderedShare.preview")
+        .task(id: url) {
+            if !isVideo { photo = UIImage(contentsOfFile: url.path) }
+        }
     }
 }

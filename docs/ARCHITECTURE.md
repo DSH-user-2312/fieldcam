@@ -301,9 +301,10 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   the previous value on finish/disappear), because auto-lock would suspend the CPU-bound export.
   An explicit Cancel Rendering button cancels the background task, removes partial output and returns
   to the picker. Waiting for the writer inputs to become ready is bounded and reports a clear
-  failure instead of hanging forever. Save to Photos exports the
-  extracted media through `PhotoLibraryExporter` and records `exportedToPhotosAt` in the library;
-  other share sheets use a `UIActivityViewController` wrapper.
+  failure instead of hanging forever. A successful render appears inline in the result card as a
+  photo or AVKit `VideoPlayer` preview of the temporary output, with a quick Save to Photos button
+  (the same add-only `PhotoLibraryExporter`). Save to Photos on the original capture records
+  `exportedToPhotosAt` in the library; other share sheets use a `UIActivityViewController` wrapper.
 
 ## 8. Settings and design system
 
