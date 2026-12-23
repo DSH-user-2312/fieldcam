@@ -102,9 +102,16 @@ start/stop, device input changes, lens switching, zoom and the recording state; 
 are `@Published` and updated on the main queue.
 
 - Inputs: back wide, back ultra-wide and back telephoto when present, front wide; an optional audio input for video.
-- Outputs: `AVCapturePhotoOutput` and `AVCaptureMovieFileOutput`.
-- Session preset: `.photo` in Photo mode, `.hd1920x1080` in Video mode when supported (falls back
-  to `.high`). Video connections use video rotation angle 90°, matching the portrait-only app.
+- Outputs: `AVCapturePhotoOutput`, `AVCaptureMovieFileOutput`, and a low-rate
+  `AVCaptureVideoDataOutput` tap for average scene luminance.
+- Session preset: `.photo` in Photo mode; Video mode selects an explicit `AVCaptureDevice.Format` matching the requested resolution and frame rate, falling back to a session preset. The photo
+  and movie connections use a dynamic `videoRotationAngle` (portrait 90°, landscapeLeft 180°,
+  landscapeRight 0°). `DeviceOrientationController` uses CoreMotion gravity to select the
+  interface orientation and requests `UIWindowScene.requestGeometryUpdate` while
+  `FieldCamAppDelegate.supportedInterfaceOrientationsFor` narrows the allowed mask to that
+  orientation. This ignores system Portrait Orientation Lock. Recording locks the orientation
+  (and stops orientation updates) until cleanup; `CameraPreviewView` updates its preview-layer
+  rotation from the current window-scene orientation on layout.
 - Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
   interruption or storage pressure. The finished file is passed to the capture builder by URL and
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops

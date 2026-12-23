@@ -392,10 +392,12 @@
       "detail": ""
     },
     {
-      "name": "production Info.plist portrait iPhone only",
+      "name": "production Info.plist allows portrait + landscape on iPhone",
       "passed": true,
       "detail": [
-        "UIInterfaceOrientationPortrait"
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight"
       ]
     },
     {
@@ -415,10 +417,12 @@
       "detail": ""
     },
     {
-      "name": "virtual Info.plist portrait iPhone only",
+      "name": "virtual Info.plist allows portrait + landscape on iPhone",
       "passed": true,
       "detail": [
-        "UIInterfaceOrientationPortrait"
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight"
       ]
     },
     {

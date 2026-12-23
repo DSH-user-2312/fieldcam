@@ -234,7 +234,7 @@ for label, plist_path in [('production', 'FieldCam/Resources/Info.plist'), ('vir
     info = plistlib.loads(Path(plist_path).read_bytes())
     check(f'{label} Info.plist parseable and usage strings present', all(bool(info.get(k)) for k in required_strings), sorted(required_strings))
     check(f'{label} Info.plist enables Files visibility', info.get('UIFileSharingEnabled') is True and info.get('LSSupportsOpeningDocumentsInPlace') is True)
-    check(f'{label} Info.plist portrait iPhone only', info.get('UISupportedInterfaceOrientations') == ['UIInterfaceOrientationPortrait'] and info.get('UIRequiredDeviceCapabilities') == ['arm64'], info.get('UISupportedInterfaceOrientations'))
+    check(f'{label} Info.plist allows portrait + landscape on iPhone', set(info.get('UISupportedInterfaceOrientations', [])) == {'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'} and info.get('UIRequiredDeviceCapabilities') == ['arm64'], info.get('UISupportedInterfaceOrientations'))
 production_info = plistlib.loads(Path('FieldCam/Resources/Info.plist').read_bytes())
 virtual_info = plistlib.loads(Path('FieldCam/Resources/Info-Virtual.plist').read_bytes())
 check('production and virtual apps have distinct display names', production_info.get('CFBundleDisplayName') == 'FieldCam' and virtual_info.get('CFBundleDisplayName') == 'FieldCam Virtual', [production_info.get('CFBundleDisplayName'), virtual_info.get('CFBundleDisplayName')])

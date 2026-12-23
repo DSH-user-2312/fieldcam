@@ -190,6 +190,10 @@ final class CameraViewModel: ObservableObject {
         }
     }
 
+    func interfaceOrientationDidChange(_ orientation: UIInterfaceOrientation) {
+        camera.setVideoRotationAngle(orientation.captureRotationAngle)
+    }
+
     // MARK: Starting / stopping inputs
 
     private func startCurrentMode() {
@@ -200,6 +204,7 @@ final class CameraViewModel: ObservableObject {
         camera.start()
         applySensors()
         camera.setVideoConfiguration(resolution: settings.videoResolution, frameRate: settings.videoFrameRate)
+        camera.setVideoRotationAngle(app?.orientationController.interfaceOrientation.captureRotationAngle ?? 90)
         camera.setVideoMode(videoEnabled)
         camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
@@ -655,6 +660,7 @@ final class CameraViewModel: ObservableObject {
         let start = Date()
         activeRecordingStart = start
         isRecording = true
+        app?.orientationController.lock()
         recordingElapsed = 0
         refreshScreenAwakeState()
         startRecordingTimer()
@@ -857,6 +863,7 @@ final class CameraViewModel: ObservableObject {
     }
 
     private func finishRecordingCleanup() {
+        app?.orientationController.unlock()
         recordingTimer?.invalidate()
         recordingTimer = nil
         isRecording = false

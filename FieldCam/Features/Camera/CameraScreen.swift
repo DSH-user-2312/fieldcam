@@ -6,6 +6,7 @@ struct CameraScreen: View {
     @EnvironmentObject private var app: AppEnvironment
     @EnvironmentObject private var settingsStore: SettingsStore
     @EnvironmentObject private var library: LibraryStore
+    @EnvironmentObject private var orientationController: DeviceOrientationController
     @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var model = CameraViewModel()
@@ -92,6 +93,9 @@ struct CameraScreen: View {
                 || oldValue.videoFrameRate != newValue.videoFrameRate
             guard affectsCamera else { return }
             model.settingsDidChange(newValue)
+        }
+        .onChange(of: orientationController.interfaceOrientation) { _, orientation in
+            model.interfaceOrientationDidChange(orientation)
         }
         .onChange(of: scenePhase) { _, phase in
             guard didAttach else { return }

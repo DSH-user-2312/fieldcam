@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import CoreMotion
 
 enum RootTab: Hashable {
     case camera
@@ -45,6 +47,7 @@ final class AppEnvironment: ObservableObject {
 
     let settingsStore: SettingsStore
     let library: LibraryStore
+    let orientationController = DeviceOrientationController()
 
     private var toastDismissTask: Task<Void, Never>?
 
@@ -73,6 +76,105 @@ final class AppEnvironment: ObservableObject {
     func openTab(_ tab: RootTab) {
         withAnimation(.easeInOut(duration: 0.2)) {
             selectedTab = tab
+        }
+    }
+}
+
+
+/// Physical device orientation independent of the system Portrait Orientation Lock. In Camera mode
+/// it forces the whole interface to follow the phone's gravity; recording locks the current
+/// orientation until recording finishes. Uses CoreMotion because UIDevice orientation can be
+/// filtered by the system orientation lock.
+@MainActor
+final class DeviceOrientationController: ObservableObject {
+    @Published private(set) var interfaceOrientation: UIInterfaceOrientation = .portrait
+    @Published private(set) var isLocked = false
+
+    private let motionManager = CMMotionManager()
+    private let queue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.fieldcam.orientation"
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+    private var latestPhysical: UIInterfaceOrientation = .portrait
+    private var pending: UIInterfaceOrientation?
+    private var pendingCount = 0
+    private var isRunning = false
+
+    func start() {
+        guard !isRunning, motionManager.isDeviceMotionAvailable else { return }
+        isRunning = true
+        motionManager.deviceMotionUpdateInterval = 0.2
+        motionManager.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: queue) { [weak self] motion, _ in
+            guard let gravity = motion?.gravity else { return }
+            Task { @MainActor [weak self] in
+                self?.consume(gravityX: gravity.x, gravityY: gravity.y)
+            }
+        }
+    }
+
+    func stop() {
+        motionManager.stopDeviceMotionUpdates()
+        isRunning = false
+        pending = nil
+        pendingCount = 0
+    }
+
+    func lock() { isLocked = true }
+
+    func unlock() {
+        guard isLocked else { return }
+        isLocked = false
+        setInterfaceOrientation(latestPhysical)
+    }
+
+    private func consume(gravityX: Double, gravityY: Double) {
+        let next: UIInterfaceOrientation?
+        if gravityX > 0.55 && abs(gravityX) > abs(gravityY) { next = .landscapeLeft }
+        else if gravityX < -0.55 && abs(gravityX) > abs(gravityY) { next = .landscapeRight }
+        else if gravityY < -0.55 { next = .portrait }
+        else { next = nil }
+        guard let next else { pending = nil; pendingCount = 0; return }
+        if pending == next { pendingCount += 1 } else { pending = next; pendingCount = 1 }
+        guard pendingCount >= 2 else { return }
+        pendingCount = 0
+        latestPhysical = next
+        guard !isLocked, interfaceOrientation != next else { return }
+        setInterfaceOrientation(next)
+    }
+
+    private func setInterfaceOrientation(_ orientation: UIInterfaceOrientation) {
+        interfaceOrientation = orientation
+        let mask = orientation.orientationMask
+        FieldCamAppDelegate.supportedOrientations = mask
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
+        scene.windows.first(where: { $0.isKeyWindow })?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+    }
+}
+
+extension UIInterfaceOrientation {
+    var orientationMask: UIInterfaceOrientationMask {
+        switch self {
+        case .portrait: return .portrait
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        default: return .portrait
+        }
+    }
+
+    /// AVCaptureConnection.videoRotationAngle for an interface in this orientation.
+    var captureRotationAngle: CGFloat {
+        switch self {
+        case .portrait: return 90
+        case .portraitUpsideDown: return 270
+        case .landscapeLeft: return 180
+        case .landscapeRight: return 0
+        default: return 90
         }
     }
 }

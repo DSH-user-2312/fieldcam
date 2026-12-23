@@ -207,7 +207,7 @@ count; CI compiles the UI test through the Xcode UI-test target.
   and virtual bundle id `com.fieldcam.app.virtual`; UI-test `TEST_TARGET_NAME =
   FieldCamVirtualDevice`, bundle id `com.fieldcam.app.uitests`, generated Info.plist enabled;
 - production and virtual display names are `FieldCam` and `FieldCam Virtual`; both plists are
-  parseable with all five usage strings, Files sharing visibility, portrait-only and arm64;
+  parseable with all five usage strings, Files sharing visibility, portrait plus landscape orientations and arm64;
 - parseable privacy manifest with tracking off and the UserDefaults/FileTimestamp/DiskSpace
   required-reason entries.
 
@@ -281,9 +281,13 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       benign AppIntents metadata messages); record a local build log when available.
 - [ ] Run the production app on a physical iPhone 12 or later with a development team; verify all
       five usage prompts can be reached.
-- [ ] Verify launch in Photo mode, portrait-only UI, tab bar behavior and the default System
-      appearance on a physical device (the simulator virtual-device UI test covers launch and
-      shared tab navigation).
+- [ ] Verify launch in Photo mode, portrait UI, tab bar behavior and the default System appearance
+      on a physical device (the simulator virtual-device UI test covers launch and shared tab navigation).
+- [ ] With Portrait Orientation Lock enabled, rotate the phone to both landscape sides and back:
+      the camera preview, controls and other UI follow the phone. Confirm the preview is upright
+      and a photo taken in landscape is saved in the correct orientation. Start a recording, rotate
+      the phone again: UI and recorded orientation must stay locked until recording ends, then
+      resume following the phone. Repeat without orientation lock.
 - [ ] Settings → Appearance: choose Light, Dark and System. Confirm the Library, detail/data
       viewer and Settings screens follow immediately, the choice survives relaunch, and Reset
       preferences returns it to System. Confirm the Camera viewfinder HUD stays dark and readable

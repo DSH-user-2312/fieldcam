@@ -3,6 +3,8 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var app: AppEnvironment
     @EnvironmentObject private var settingsStore: SettingsStore
+    @EnvironmentObject private var orientationController: DeviceOrientationController
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -33,6 +35,11 @@ struct RootView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(settingsStore.settings.appearance.preferredColorScheme)
+        .onAppear { orientationController.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { orientationController.stop() }
+            else if phase == .active { orientationController.start() }
+        }
     }
 }
 

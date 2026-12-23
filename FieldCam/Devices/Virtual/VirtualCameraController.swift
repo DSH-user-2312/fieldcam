@@ -131,6 +131,10 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
+    func setVideoRotationAngle(_ angle: CGFloat) {
+        // The synthetic scene is authored in portrait; interface orientation is handled by the shared SwiftUI layout.
+    }
+
     func setVideoConfiguration(resolution: VideoResolution, frameRate: VideoFrameRate) {
         desiredVideoResolution = resolution
         desiredVideoFrameRate = frameRate

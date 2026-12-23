@@ -41,6 +41,7 @@ final class CameraController: NSObject, ObservableObject {
     private var desiredVideoMode = false
     private var desiredVideoResolution: VideoResolution = .hd1080
     private var desiredVideoFrameRate: VideoFrameRate = .fps30
+    private var desiredVideoRotationAngle: CGFloat = 90
     private var videoInput: AVCaptureDeviceInput?
     private var audioInput: AVCaptureDeviceInput?
     private var activeDevice: AVCaptureDevice?
@@ -361,12 +362,7 @@ final class CameraController: NSObject, ObservableObject {
             ? Int((1.0 / activeDuration.seconds).rounded())
             : desiredVideoFrameRate.rawValue
 
-        if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90
-        }
-        if let connection = movieOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90
-        }
+        applyVideoRotationAngleLocked()
 
         configured = true
         if startIfNeeded {
@@ -422,6 +418,25 @@ final class CameraController: NSObject, ObservableObject {
             } else {
                 self.applyConfigurationLocked(startIfNeeded: false)
             }
+        }
+    }
+
+    func setVideoRotationAngle(_ angle: CGFloat) {
+        guard [0, 90, 180, 270].contains(angle) else { return }
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.desiredVideoRotationAngle = angle
+            self.applyVideoRotationAngleLocked()
+        }
+    }
+
+    private func applyVideoRotationAngleLocked() {
+        let angle = desiredVideoRotationAngle
+        if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+            connection.videoRotationAngle = angle
+        }
+        if let connection = movieOutput.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+            connection.videoRotationAngle = angle
         }
     }
 
@@ -581,9 +596,7 @@ final class CameraController: NSObject, ObservableObject {
             if self.photoOutput.maxPhotoQualityPrioritization.rawValue >= AVCapturePhotoOutput.QualityPrioritization.quality.rawValue {
                 settings.photoQualityPrioritization = .quality
             }
-            if let connection = self.photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-                connection.videoRotationAngle = 90
-            }
+            self.applyVideoRotationAngleLocked()
             self.pendingPhotoCompletion = completion
             self.onMain { self.isCapturingPhoto = true }
             self.photoOutput.capturePhoto(with: settings, delegate: self)
@@ -609,9 +622,7 @@ final class CameraController: NSObject, ObservableObject {
             }
             self.recordingOutputURL = url
             self.recordingHasAudio = self.audioInput != nil
-            if let connection = self.movieOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-                connection.videoRotationAngle = 90
-            }
+            self.applyVideoRotationAngleLocked()
             self.movieOutput.startRecording(to: url, recordingDelegate: self)
             self.onMain { completion(nil) }
         }

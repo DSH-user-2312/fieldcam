@@ -131,7 +131,7 @@ Launch-environment configuration for the virtual target (never read by productio
 `20261220`, 20 Hz and base coordinates 10.7769, 106.7009. The CI UI test uses `walk` / seed
 `24680` / 20 Hz at 10.7769, 106.7009.
 
-The app is portrait-only and targets iPhone (`TARGETED_DEVICE_FAMILY = 1`). The project compiles
+The app targets iPhone (`TARGETED_DEVICE_FAMILY = 1`) and supports portrait plus both landscape orientations. The camera UI follows physical gravity via CoreMotion even when Portrait Orientation Lock is enabled; orientation is locked while recording.
 the `FieldCamCore` sources directly into the app targets (13 production, 14 virtual, including the
 simulator only in the virtual target), so the Xcode targets do not need Swift Package resolution;
 the package remains the way to run the core tests.
@@ -311,8 +311,7 @@ and the signed virtual-device runtime test are in [docs/TESTING.md](docs/TESTING
 - The viewer verifies archive CRC-32 and extraction while reading; it does not recompute every
   manifest SHA-256 on open. Hashes are present for independent verification and are checked by the
   validator.
-- The app is iPhone-only, portrait-only, local-only (no sync/cloud/network), with no App Store
-  signing or release validation. The bundle identifier and signing team are placeholders.
+- The app is iPhone-only, supports portrait and landscape camera orientation, local-only (no sync/cloud/network), with no App Store signing or release validation. The bundle identifier and signing team are placeholders.
 - The browser preview is a design vehicle; its actions do not persist and it is not a substitute for
   the native app.
 

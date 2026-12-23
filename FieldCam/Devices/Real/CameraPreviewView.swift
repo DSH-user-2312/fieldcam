@@ -12,9 +12,7 @@ struct CameraPreviewView: UIViewRepresentable {
         view.backgroundColor = .black
         view.previewLayer.session = session
         view.previewLayer.videoGravity = .resizeAspectFill
-        if let connection = view.previewLayer.connection, connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90
-        }
+        view.updateRotationForCurrentInterface()
         view.onTap = onTap
         return view
     }
@@ -23,9 +21,7 @@ struct CameraPreviewView: UIViewRepresentable {
         if uiView.previewLayer.session !== session {
             uiView.previewLayer.session = session
         }
-        if let connection = uiView.previewLayer.connection, connection.isVideoRotationAngleSupported(90), connection.videoRotationAngle != 90 {
-            connection.videoRotationAngle = 90
-        }
+        uiView.updateRotationForCurrentInterface()
         uiView.onTap = onTap
     }
 
@@ -39,6 +35,25 @@ struct CameraPreviewView: UIViewRepresentable {
         }
 
         var onTap: ((CGPoint, CGPoint) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            updateRotationForCurrentInterface()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            updateRotationForCurrentInterface()
+        }
+
+        func updateRotationForCurrentInterface() {
+            guard let connection = previewLayer.connection else { return }
+            let orientation = window?.windowScene?.interfaceOrientation ?? .portrait
+            let angle = orientation.captureRotationAngle
+            if connection.isVideoRotationAngleSupported(angle), connection.videoRotationAngle != angle {
+                connection.videoRotationAngle = angle
+            }
+        }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
             super.touchesEnded(touches, with: event)
