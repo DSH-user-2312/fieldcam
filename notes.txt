@@ -4,4 +4,5 @@ Why is this note here? A guy decided that people should be able to download pre-
 Thank you for reading.
 Edit: I feel so defeated after realizing I'm doing nothing in this project
 Edit 2: Beware of malware. Check commits that are not done by any trusted source
+Even more updated note: Before compiling a release, make sure all doable issues are resolved so that we won't waste time recompiling and reuploading
 Below this line, everything is potentially untrusted (maybe? I don't know)
