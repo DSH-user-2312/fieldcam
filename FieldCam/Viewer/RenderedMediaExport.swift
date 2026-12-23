@@ -94,15 +94,25 @@ enum RenderedMediaExportError: LocalizedError {
 @MainActor
 final class RenderedShareModel: ObservableObject {
     @Published private(set) var isRendering = false
+    @Published private(set) var isCancelling = false
+    @Published private(set) var wasCancelled = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var outputURL: URL?
     @Published var errorMessage: String?
+    private var renderTask: Task<Void, Never>?
 
     func reset() {
         guard !isRendering else { return }
         progress = 0
         outputURL = nil
         errorMessage = nil
+        wasCancelled = false
+    }
+
+    func cancel() {
+        guard isRendering, !isCancelling else { return }
+        isCancelling = true
+        renderTask?.cancel()
     }
 
     func render(loaded: LoadedCapture, fields: Set<ShareOverlayField>) {
@@ -112,16 +122,18 @@ final class RenderedShareModel: ObservableObject {
             return
         }
         isRendering = true
+        isCancelling = false
+        wasCancelled = false
         progress = 0
         outputURL = nil
         errorMessage = nil
-        Task.detached(priority: .userInitiated) { [weak self] in
+        renderTask = Task.detached(priority: .userInitiated) { [weak self] in
             do {
                 let url: URL
                 if loaded.manifest.kind == .video {
                     url = try RenderedMediaExporter.exportVideo(loaded: loaded, fields: fields) { value in
                         Task { @MainActor [weak self] in
-                            guard let self, self.isRendering else { return }
+                            guard let self, self.isRendering, !self.isCancelling else { return }
                             self.progress = min(1, max(0, value))
                         }
                     }
@@ -133,12 +145,28 @@ final class RenderedShareModel: ObservableObject {
                     self.outputURL = url
                     self.progress = 1
                     self.isRendering = false
+                    self.isCancelling = false
+                    self.wasCancelled = false
+                    self.renderTask = nil
+                }
+            } catch is CancellationError {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.progress = 0
+                    self.outputURL = nil
+                    self.errorMessage = nil
+                    self.isRendering = false
+                    self.isCancelling = false
+                    self.wasCancelled = true
+                    self.renderTask = nil
                 }
             } catch {
                 await MainActor.run { [weak self] in
                     guard let self else { return }
                     self.errorMessage = error.localizedDescription
                     self.isRendering = false
+                    self.isCancelling = false
+                    self.renderTask = nil
                 }
             }
         }
@@ -155,6 +183,7 @@ enum RenderedMediaExporter {
     // MARK: Photo
 
     static func exportPhoto(loaded: LoadedCapture, fields: Set<ShareOverlayField>) throws -> URL {
+        if Task.isCancelled { throw CancellationError() }
         guard !fields.isEmpty else { throw RenderedMediaExportError.noFields }
         guard let image = UIImage(contentsOfFile: loaded.mediaURL.path) else {
             throw RenderedMediaExportError.photoDecodeFailed
@@ -167,6 +196,7 @@ enum RenderedMediaExporter {
         }
         let renderer = ShareOverlayRenderer(manifest: loaded.manifest, fields: fields)
         let output = renderer.render(base: image, snapshot: loaded.playbackSnapshot(at: 0), canvasSize: size)
+        if Task.isCancelled { throw CancellationError() }
         guard let data = output.jpegData(compressionQuality: 0.94) else {
             throw RenderedMediaExportError.exportFailed("The rendered image could not be encoded.")
         }
@@ -306,6 +336,13 @@ enum RenderedMediaExporter {
         }
 
         while !videoFinished || !audioFinished {
+            if Task.isCancelled {
+                reader.cancelReading()
+                audioReader?.cancelReading()
+                writer.cancelWriting()
+                try? FileManager.default.removeItem(at: outputURL)
+                throw CancellationError()
+            }
             if writer.status == .failed {
                 reader.cancelReading()
                 audioReader?.cancelReading()
@@ -402,6 +439,13 @@ enum RenderedMediaExporter {
                 Thread.sleep(forTimeInterval: 0.002)
             }
         }
+        if Task.isCancelled {
+            reader.cancelReading()
+            audioReader?.cancelReading()
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
+            throw CancellationError()
+        }
         if reader.status == .failed {
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: outputURL)
@@ -413,6 +457,11 @@ enum RenderedMediaExporter {
             throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Reading the movie's audio failed.")
         }
 
+        if Task.isCancelled {
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
+            throw CancellationError()
+        }
         let semaphore = DispatchSemaphore(value: 0)
         writer.finishWriting { semaphore.signal() }
         semaphore.wait()

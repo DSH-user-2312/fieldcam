@@ -288,8 +288,9 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   temporary share copies and original archives are never modified. While a render is active the
   sheet disables interactive/button dismissal and holds `UIApplication.isIdleTimerDisabled` (restoring
   the previous value on finish/disappear), because auto-lock would suspend the CPU-bound export.
-  Waiting for the writer input to become ready is bounded and reports a clear failure instead of
-  hanging forever. Save to Photos exports the
+  An explicit Cancel Rendering button cancels the background task, removes partial output and returns
+  to the picker. Waiting for the writer inputs to become ready is bounded and reports a clear
+  failure instead of hanging forever. Save to Photos exports the
   extracted media through `PhotoLibraryExporter` and records `exportedToPhotosAt` in the library;
   other share sheets use a `UIActivityViewController` wrapper.
 

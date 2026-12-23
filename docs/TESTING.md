@@ -388,6 +388,8 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       must stay awake, Done/interactive dismissal must be blocked, progress must keep moving, and
       Auto-Lock must be restored afterwards. Cover a render interrupted by backgrounding and a
       writer stall (the wait-timeout error) so it cannot sit at a fake percentage indefinitely.
+- [ ] Tap Cancel Rendering partway through a long video: progress stops, the button returns,
+      "Render cancelled" is shown, no partial output is left behind, and a new render can start.
 - [ ] Save photo and video to Photos (add-only allow, deny, then grant in Settings); verify
       `exportedToPhotosAt` and the Saved state.
 - [ ] Export All Data as ZIP; verify the export contains README/export_manifest/catalog/snapshots;

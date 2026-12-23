@@ -139,7 +139,7 @@ struct RenderedShareSheet: View {
     private var renderCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             PrimaryActionButton(
-                title: renderModel.isRendering ? "Rendering \(Int(renderModel.progress * 100))%…" : (isVideo ? "Render & Share Video" : "Render & Share Photo"),
+                title: renderModel.isCancelling ? "Cancelling…" : (renderModel.isRendering ? "Rendering \(Int(renderModel.progress * 100))%…" : (isVideo ? "Render & Share Video" : "Render & Share Photo")),
                 icon: "sparkles",
                 isLoading: renderModel.isRendering,
                 disabled: selectedFields.isEmpty || loaded.mediaURL.path.isEmpty
@@ -150,9 +150,22 @@ struct RenderedShareSheet: View {
             if renderModel.isRendering {
                 ProgressView(value: renderModel.progress)
                     .tint(Theme.accent)
-                Text(isVideo ? "Rendering \(Int(renderModel.progress * 100))% — long videos can take a while. The screen stays awake and this sheet cannot be dismissed until it finishes." : "Rendering the photo…")
+                Text(renderModel.isCancelling ? "Cancelling the render…" : (isVideo ? "Rendering \(Int(renderModel.progress * 100))% — long videos can take a while. The screen stays awake and this sheet cannot be dismissed until it finishes." : "Rendering the photo…"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
+                SecondaryActionButton(
+                    title: renderModel.isCancelling ? "Cancelling…" : "Cancel Rendering",
+                    icon: "xmark.circle.fill",
+                    tint: Theme.danger,
+                    disabled: renderModel.isCancelling
+                ) {
+                    renderModel.cancel()
+                }
+                .accessibilityIdentifier("renderedShare.cancel")
+            } else if renderModel.wasCancelled {
+                Text("Render cancelled. No incomplete file was kept.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
             } else if selectedFields.isEmpty {
                 Text("Choose at least one data field.")
                     .font(.system(size: 11, weight: .medium))
