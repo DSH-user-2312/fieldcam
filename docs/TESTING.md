@@ -384,6 +384,10 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] "Share with Data Overlay": toggle fields, render a photo and a video, verify the burned-in
       values follow the capture timeline, the video keeps audio, and the system ShareLink opens.
       Confirm cancel/leave does not touch the original archive and the output is temporary.
+- [ ] Start a long video render and leave the phone idle past the Auto-Lock interval: the screen
+      must stay awake, Done/interactive dismissal must be blocked, progress must keep moving, and
+      Auto-Lock must be restored afterwards. Cover a render interrupted by backgrounding and a
+      writer stall (the wait-timeout error) so it cannot sit at a fake percentage indefinitely.
 - [ ] Save photo and video to Photos (add-only allow, deny, then grant in Settings); verify
       `exportedToPhotosAt` and the Saved state.
 - [ ] Export All Data as ZIP; verify the export contains README/export_manifest/catalog/snapshots;

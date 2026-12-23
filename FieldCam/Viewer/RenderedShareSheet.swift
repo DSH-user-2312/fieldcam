@@ -1,11 +1,14 @@
 import SwiftUI
+import UIKit
 
 /// Field picker and render progress for the burned-in share export.
 struct RenderedShareSheet: View {
     let loaded: LoadedCapture
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var renderModel = RenderedShareModel()
+    @State private var idleTimerWasDisabled: Bool?
     @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRawValue
 
     private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
@@ -38,8 +41,31 @@ struct RenderedShareSheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                         .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .disabled(renderModel.isRendering)
                 }
             }
+        }
+        .interactiveDismissDisabled(renderModel.isRendering)
+        .onChange(of: renderModel.isRendering) { _, rendering in
+            holdIdleTimer(rendering)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { holdIdleTimer(false) }
+            else if phase == .active && renderModel.isRendering { holdIdleTimer(true) }
+        }
+        .onDisappear { holdIdleTimer(false) }
+    }
+
+    /// Keeps the screen on for the whole render. The picker/export loop is CPU-bound and can run
+    /// for minutes on long videos; iOS otherwise auto-locks and suspends the app mid-render.
+    private func holdIdleTimer(_ hold: Bool) {
+        if hold {
+            guard idleTimerWasDisabled == nil else { return }
+            idleTimerWasDisabled = UIApplication.shared.isIdleTimerDisabled
+            UIApplication.shared.isIdleTimerDisabled = true
+        } else if let previous = idleTimerWasDisabled {
+            UIApplication.shared.isIdleTimerDisabled = previous
+            idleTimerWasDisabled = nil
         }
     }
 
@@ -124,7 +150,7 @@ struct RenderedShareSheet: View {
             if renderModel.isRendering {
                 ProgressView(value: renderModel.progress)
                     .tint(Theme.accent)
-                Text(isVideo ? "Rendering \(Int(renderModel.progress * 100))% — keep this screen open. Long videos can take a while." : "Rendering the photo…")
+                Text(isVideo ? "Rendering \(Int(renderModel.progress * 100))% — long videos can take a while. The screen stays awake and this sheet cannot be dismissed until it finishes." : "Rendering the photo…")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
             } else if selectedFields.isEmpty {

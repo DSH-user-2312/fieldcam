@@ -290,8 +290,16 @@ enum RenderedMediaExporter {
         var frameCount = 0
 
         func waitForInput(_ input: AVAssetWriterInput) throws {
+            var polls = 0
             while !input.isReadyForMoreMediaData {
                 if writer.status == .failed { throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.") }
+                guard writer.status == .writing else {
+                    throw RenderedMediaExportError.exportFailed("The movie writer stopped accepting frames (status \(writer.status.rawValue)).")
+                }
+                polls += 1
+                if polls > 15_000 {
+                    throw RenderedMediaExportError.exportFailed("The video encoder stopped accepting frames. Try a shorter clip or close other apps and retry.")
+                }
                 Thread.sleep(forTimeInterval: 0.002)
             }
         }
@@ -353,7 +361,13 @@ enum RenderedMediaExporter {
             }
             while let sample = audioOutput.copyNextSampleBuffer() {
                 if writer.status == .failed { throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.") }
-                try waitForInput(audioInput)
+                do {
+                    try waitForInput(audioInput)
+                } catch {
+                    writer.cancelWriting()
+                    try? FileManager.default.removeItem(at: outputURL)
+                    throw error
+                }
                 if !audioInput.append(sample) {
                     writer.cancelWriting()
                     try? FileManager.default.removeItem(at: outputURL)
