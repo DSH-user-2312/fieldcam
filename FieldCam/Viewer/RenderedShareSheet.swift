@@ -6,7 +6,7 @@ struct RenderedShareSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var renderModel = RenderedShareModel()
-    @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRaw
+    @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRawValue
 
     private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
     private var isVideo: Bool { loaded.manifest.kind == .video }
@@ -69,7 +69,7 @@ struct RenderedShareSheet: View {
                 SectionHeading(title: "Data to embed")
                 Spacer()
                 Button(selectedFields.count == ShareOverlayField.allCases.count ? "Clear" : "Select all") {
-                    fieldsRaw = selectedFields.count == ShareOverlayField.allCases.count ? "" : ShareOverlayField.defaultSelectionRaw
+                    fieldsRaw = selectedFields.count == ShareOverlayField.allCases.count ? "" : ShareOverlayField.defaultSelectionRawValue
                     if !renderModel.isRendering { renderModel.reset() }
                 }
                 .font(.system(size: 11, weight: .bold, design: .rounded))
