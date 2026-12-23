@@ -261,13 +261,23 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   The viewer does not recompute the manifest SHA-256 list.
 - Overview shows archive/media/data/window tiles, capture and device/camera details, recorder toggle
   state, simulation provenance when present, summary cards and the media SHA-256. Location uses
-  MapKit (`MapPolyline`, start/end annotations), tiles and Charts altitude/speed. Heading uses a
-  custom `CompassDialView`, roll/pitch/posture readouts and Swift Charts. Motion uses Charts for
-  user acceleration and rotation; Files lists archive members with sizes and a raw text/JSON/CSV
-  sheet.
-- Media is played with AVKit `VideoPlayer` and images with `ZoomableImageView`. Save to Photos
-  exports the extracted media through `PhotoLibraryExporter` and records `exportedToPhotosAt` in
-  the library; share sheets use a `UIActivityViewController` wrapper.
+  MapKit (`MapPolyline`, start/end annotations), tiles and Charts altitude/speed. A photo instead
+  uses one annotation at the GPS fix nearest its shutter and no track. Heading uses a custom
+  `CompassDialView` (cardinal letters sit outside the dial ring), roll/pitch/posture readouts and
+  a Roll & pitch chart; bearing has no graph. Motion uses Charts for user acceleration and rotation;
+  Files lists archive members with sizes and a raw text/JSON/CSV sheet.
+- Media is played with AVKit `VideoPlayer` and images with `ZoomableImageView`. A shared
+  `PlaybackClock` owns the video player, observes its frame-rate cadence and publishes the current
+  time. `PlaybackSnapshot` binary-searches the nearest location/heading/orientation/sensor sample
+  to the frame so the playback readout card and compass/attitude readouts follow the video.
+- "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn a dark
+  telemetry panel into a new JPEG or H.264/AAC MP4. Video frames come from an
+  `AVAssetReaderVideoCompositionOutput` (preferred transform normalised to the rendered size),
+  are composited with UIKit drawing, and are appended through an
+  `AVAssetWriterInputPixelBufferAdaptor`; the source audio is passed through. Rendered files are
+  temporary share copies and original archives are never modified. Save to Photos exports the
+  extracted media through `PhotoLibraryExporter` and records `exportedToPhotosAt` in the library;
+  other share sheets use a `UIActivityViewController` wrapper.
 
 ## 8. Settings and design system
 

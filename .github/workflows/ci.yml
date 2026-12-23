@@ -16,7 +16,8 @@ concurrency:
 jobs:
   build-and-verify:
     name: Build and verify on macOS
-    runs-on: macos-15
+    # Intel runner avoids the long GitHub-hosted arm64 macOS queue; the build uses the same Xcode.
+    runs-on: macos-15-intel
     timeout-minutes: 45
 
     steps:

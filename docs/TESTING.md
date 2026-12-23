@@ -368,6 +368,16 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       raw Files previews.
 - [ ] Open captures with partial/disabled data and verify empty-state messaging.
 - [ ] Video detail plays and photos zoom; share ZIP/media works from the share sheet.
+- [ ] Video detail shows the playback-readings card, advances its clock at the video frame
+      cadence, and the compass/attitude readouts follow the playhead. Pause and scrub and confirm
+      the values match the nearest recorded sample; the heading-over-time chart is gone while
+      Roll & pitch and motion charts remain.
+- [ ] Compass N/E/S/W letters sit outside the dial ring and are not covered by the heading value.
+- [ ] A photo's Overview and Location tabs show one shutter-nearest point (no Start/End rows, no
+      track line or A/B markers) and no distance/speed chart.
+- [ ] "Share with Data Overlay": toggle fields, render a photo and a video, verify the burned-in
+      values follow the capture timeline, the video keeps audio, and the system ShareLink opens.
+      Confirm cancel/leave does not touch the original archive and the output is temporary.
 - [ ] Save photo and video to Photos (add-only allow, deny, then grant in Settings); verify
       `exportedToPhotosAt` and the Saved state.
 - [ ] Export All Data as ZIP; verify the export contains README/export_manifest/catalog/snapshots;
@@ -397,7 +407,7 @@ permissions or file-system behavior.
 
 ## 10. macOS GitHub Actions CI
 
-The private repository is at <https://github.com/Minh123lc/fieldcam>. Workflow:
+The repository is at <https://github.com/DSH-user-2312/fieldcam>. Workflow:
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), on GitHub-hosted `macos-15` (public
 standard runner label), started by pushes to `main`, pull requests and manual dispatch.
 
