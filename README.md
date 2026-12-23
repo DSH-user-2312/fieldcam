@@ -134,7 +134,7 @@ the package remains the way to run the core tests.
 
 ## Continuous integration (macOS)
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on GitHub-hosted `macos-15-intel` runners for
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on GitHub-hosted `macos-15` runners for
 pushes to `main`, pull requests and manual dispatches. It:
 
 1. prints `swift`, `xcodebuild` and `python3` versions;
