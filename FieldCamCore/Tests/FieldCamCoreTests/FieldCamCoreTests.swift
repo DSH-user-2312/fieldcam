@@ -607,6 +607,12 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(backups.count, 1)
     }
 
+    func testFramePixelCopyFailuresDoNotAllowAppend() {
+        XCTAssertTrue(FramePixelCopyResult.copied.allowsAppend)
+        XCTAssertFalse(FramePixelCopyResult.missingBaseAddress.allowsAppend)
+        XCTAssertFalse(FramePixelCopyResult.contextUnavailable.allowsAppend)
+    }
+
     func testTitleAndFileComponentFormatting() {
         let date = Date(timeIntervalSince1970: 0)
         XCTAssertEqual(CaptureNaming.timestampFileComponent(date: date, timeZone: TimeZone(secondsFromGMT: 0)!), "19700101-000000")

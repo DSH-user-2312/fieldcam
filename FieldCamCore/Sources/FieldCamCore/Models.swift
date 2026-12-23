@@ -897,6 +897,16 @@ public struct CaptureBuildResult: Sendable {
 
 // MARK: - Naming
 
+/// Outcome of drawing a rendered frame into a destination pixel buffer.
+/// The video exporter must only append the buffer when this is `.copied`.
+public enum FramePixelCopyResult: Equatable, Sendable {
+    case copied
+    case missingBaseAddress
+    case contextUnavailable
+
+    public var allowsAppend: Bool { self == .copied }
+}
+
 public enum CaptureNaming {
     private static let lock = NSLock()
     private static let titleFormatter: DateFormatter = {

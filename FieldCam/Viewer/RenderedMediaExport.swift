@@ -302,27 +302,34 @@ enum RenderedMediaExporter {
             let seconds = max(0, pts.seconds)
             let snapshot = loaded.playbackSnapshot(at: seconds)
             var appendOK = true
+            var failureMessage = "Could not copy a rendered frame into its pixel buffer."
             autoreleasepool {
                 guard let imageBuffer = CMSampleBufferGetImageBuffer(sample) else {
+                    failureMessage = "The reader returned a frame without an image buffer."
                     appendOK = false
                     return
                 }
                 guard let frame = overlay.renderVideoFrame(source: imageBuffer, snapshot: snapshot, size: renderSize) else {
+                    failureMessage = "A rendered frame could not be prepared for export."
                     appendOK = false
                     return
                 }
-                do { try waitForInput(videoInput) } catch { appendOK = false; return }
-                guard let pool = pixelAdaptor.pixelBufferPool else { appendOK = false; return }
+                do { try waitForInput(videoInput) } catch { failureMessage = error.localizedDescription; appendOK = false; return }
+                guard let pool = pixelAdaptor.pixelBufferPool else { failureMessage = "The video writer did not provide a pixel buffer pool."; appendOK = false; return }
                 var buffer: CVPixelBuffer?
                 guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
-                      let buffer else { appendOK = false; return }
-                Self.copy(frame, into: buffer)
-                if !pixelAdaptor.append(buffer, withPresentationTime: pts) { appendOK = false }
+                      let buffer else { failureMessage = "A destination pixel buffer could not be allocated."; appendOK = false; return }
+                guard Self.copy(frame, into: buffer).allowsAppend else { appendOK = false; return }
+                if !pixelAdaptor.append(buffer, withPresentationTime: pts) {
+                    failureMessage = writer.error?.localizedDescription ?? "The movie writer rejected a rendered frame."
+                    appendOK = false
+                }
             }
             if !appendOK {
                 reader.cancelReading()
                 writer.cancelWriting()
-                throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "Could not render a video frame.")
+                try? FileManager.default.removeItem(at: outputURL)
+                throw RenderedMediaExportError.exportFailed(failureMessage)
             }
             frameCount += 1
             let ratio = min(1, seconds / durationSeconds)
@@ -333,6 +340,7 @@ enum RenderedMediaExporter {
         }
         if reader.status == .failed {
             writer.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
             throw RenderedMediaExportError.exportFailed(reader.error?.localizedDescription ?? "Reading the movie failed.")
         }
         videoInput.markAsFinished()
@@ -340,6 +348,7 @@ enum RenderedMediaExporter {
         if let audioInput, let audioReader, let audioOutput {
             guard audioReader.startReading() else {
                 writer.cancelWriting()
+                try? FileManager.default.removeItem(at: outputURL)
                 throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Could not read the movie's audio.")
             }
             while let sample = audioOutput.copyNextSampleBuffer() {
@@ -347,11 +356,13 @@ enum RenderedMediaExporter {
                 try waitForInput(audioInput)
                 if !audioInput.append(sample) {
                     writer.cancelWriting()
+                    try? FileManager.default.removeItem(at: outputURL)
                     throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "Could not copy the movie's audio.")
                 }
             }
             if audioReader.status == .failed {
                 writer.cancelWriting()
+                try? FileManager.default.removeItem(at: outputURL)
                 throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Reading the movie's audio failed.")
             }
             audioInput.markAsFinished()
@@ -369,10 +380,12 @@ enum RenderedMediaExporter {
         return outputURL
     }
 
-    private static func copy(_ image: CGImage, into buffer: CVPixelBuffer) {
+    /// Returns false when Core Graphics cannot access or draw into the destination pixel buffer.
+    /// The caller must not append the buffer in that case.
+    static func copy(_ image: CGImage, into buffer: CVPixelBuffer) -> FramePixelCopyResult {
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return .missingBaseAddress }
         let width = CVPixelBufferGetWidth(buffer)
         let height = CVPixelBufferGetHeight(buffer)
         let bytesPerRow = CVPixelBufferGetBytesPerRow(buffer)
@@ -386,8 +399,9 @@ enum RenderedMediaExporter {
             bytesPerRow: bytesPerRow,
             space: colorSpace,
             bitmapInfo: bitmapInfo.rawValue
-        ) else { return }
+        ) else { return .contextUnavailable }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return .copied
     }
 }
 
