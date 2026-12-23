@@ -1,22 +1,28 @@
 import SwiftUI
+import UIKit
 
+/// Adaptive design tokens. Dark is the original FieldCam palette; Light keeps the same warm
+/// amber identity on a cool, bright paper background. Every token resolves from the active
+/// SwiftUI color scheme, so a single `.preferredColorScheme` choice re-themes all shared UI.
 enum Theme {
-    static let background = Color(hex: 0x0A0E13)
-    static let backgroundElevated = Color(hex: 0x101720)
-    static let surface = Color(hex: 0x141C26)
-    static let surfaceAlt = Color(hex: 0x1B2633)
-    static let surfaceHigh = Color(hex: 0x243140)
-    static let accent = Color(hex: 0xFFB020)
-    static let accentDeep = Color(hex: 0xFF8A1F)
-    static let teal = Color(hex: 0x4FD1C5)
-    static let sky = Color(hex: 0x5BB8FF)
-    static let violet = Color(hex: 0xA78BFA)
-    static let danger = Color(hex: 0xFF5252)
-    static let success = Color(hex: 0x5BE38A)
-    static let textPrimary = Color.white
-    static let textSecondary = Color.white.opacity(0.66)
-    static let textTertiary = Color.white.opacity(0.42)
-    static let hairline = Color.white.opacity(0.09)
+    static let background = adaptive(light: 0xF3F5F8, dark: 0x0A0E13)
+    static let backgroundElevated = adaptive(light: 0xFFFFFF, dark: 0x101720)
+    static let surface = adaptive(light: 0xFFFFFF, dark: 0x141C26)
+    static let surfaceAlt = adaptive(light: 0xE9EEF5, dark: 0x1B2633)
+    static let surfaceHigh = adaptive(light: 0xDDE5EF, dark: 0x243140)
+    static let accent = adaptive(light: 0xA55200, dark: 0xFFB020)
+    static let accentDeep = adaptive(light: 0x8F4700, dark: 0xFF8A1F)
+    static let teal = adaptive(light: 0x0F766E, dark: 0x4FD1C5)
+    static let sky = adaptive(light: 0x0969A8, dark: 0x5BB8FF)
+    static let violet = adaptive(light: 0x6D4BC9, dark: 0xA78BFA)
+    static let danger = adaptive(light: 0xC62828, dark: 0xFF5252)
+    static let success = adaptive(light: 0x157A3B, dark: 0x5BE38A)
+    static let textPrimary = adaptive(light: 0x101820, dark: 0xFFFFFF)
+    static let textSecondary = adaptive(light: 0x4B5A6B, dark: 0xFFFFFF, darkAlpha: 0.66)
+    static let textTertiary = adaptive(light: 0x5F6C7C, dark: 0xFFFFFF, darkAlpha: 0.42)
+    static let hairline = adaptive(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.10, darkAlpha: 0.09)
+    /// Foreground for labels on a solid `Theme.accent` fill.
+    static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x1A1200)
     static let cornerRadius: CGFloat = 20
 
     static let accentGradient = LinearGradient(
@@ -26,16 +32,34 @@ enum Theme {
     )
 
     static let screenGradient = LinearGradient(
-        colors: [Color(hex: 0x0B1118), Color(hex: 0x080B10)],
+        colors: [adaptive(light: 0xF4F6F9, dark: 0x0B1118), adaptive(light: 0xE8EEF5, dark: 0x080B10)],
         startPoint: .top,
         endPoint: .bottom
     )
 
     static let cardGradient = LinearGradient(
-        colors: [Color(hex: 0x17222F), Color(hex: 0x111922)],
+        colors: [adaptive(light: 0xFFFFFF, dark: 0x17222F), adaptive(light: 0xF8FAFD, dark: 0x111922)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+
+    private static func adaptive(
+        light: UInt32,
+        dark: UInt32,
+        lightAlpha: CGFloat = 1,
+        darkAlpha: CGFloat = 1
+    ) -> Color {
+        Color(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+                green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+                blue: CGFloat(hex & 0xFF) / 255.0,
+                alpha: isDark ? darkAlpha : lightAlpha
+            )
+        })
+    }
 }
 
 extension Color {
@@ -67,7 +91,7 @@ extension View {
     func glassCapsule() -> some View {
         self
             .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.8))
+            .overlay(Capsule().stroke(Theme.hairline, lineWidth: 0.8))
     }
 }
 

@@ -31,6 +31,24 @@ enum FlashSetting: String, CaseIterable, Codable {
     }
 }
 
+/// Light/dark preference for the library, data viewer and settings. The live camera viewfinder
+/// keeps its dark overlay for contrast over the preview regardless of this setting.
+enum AppAppearance: String, CaseIterable, Codable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+}
+
 /// User preferences persisted between launches. Video mode is intentionally NOT stored here:
 /// the camera always launches in Photo mode (the default camera mode).
 struct AppSettings: Codable, Equatable {
@@ -48,12 +66,14 @@ struct AppSettings: Codable, Equatable {
     var hudPositionX: Double = 0
     var hudPositionY: Double = 0
     var hapticsEnabled: Bool = true
+    var appearance: AppAppearance = .system
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
         case preRollSeconds, postRollSeconds
         case gridEnabled, timerSeconds, flashModeRaw, showLiveHUD, hapticsEnabled
         case hudPositionX, hudPositionY
+        case appearance
     }
 
     init() {}
@@ -73,6 +93,7 @@ struct AppSettings: Codable, Equatable {
         hudPositionX = try c.decodeIfPresent(Double.self, forKey: .hudPositionX) ?? 0
         hudPositionY = try c.decodeIfPresent(Double.self, forKey: .hudPositionY) ?? 0
         hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+        appearance = try c.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
     }
 
     var flashSetting: FlashSetting {

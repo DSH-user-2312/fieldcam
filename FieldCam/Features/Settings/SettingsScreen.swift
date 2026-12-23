@@ -24,7 +24,7 @@ struct ChipSelector<T: Equatable>: View {
                 } label: {
                     Text(option.label)
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(active ? Color(hex: 0x1A1200) : Color.white.opacity(0.72))
+                        .foregroundStyle(active ? Theme.onAccent : Theme.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background {
@@ -84,6 +84,7 @@ struct SettingsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     headerCard
+                    appearanceCard
                     dataRecordingCard
                     cameraDefaultsCard
                     storageCard
@@ -118,7 +119,7 @@ struct SettingsScreen: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Recorder toggles, timer, grid, flash, HUD and other preferences return to their defaults. Captures and the current library are kept.")
+                Text("Recorder toggles, timer, grid, flash, HUD, appearance and other preferences return to their defaults. Captures and the current library are kept.")
             }
         }
     }
@@ -165,6 +166,23 @@ struct SettingsScreen: View {
                 }
             }
             Spacer(minLength: 0)
+        }
+        .cardStyle()
+    }
+
+    // MARK: Appearance
+
+    private var appearanceCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeading(title: "Appearance", subtitle: "System follows your device. Light and Dark apply to the library, data viewer and settings.")
+            ChipSelector(
+                options: AppAppearance.allCases.map { ChipOption(value: $0, label: $0.label) },
+                selection: binding(\.appearance)
+            )
+            Text("The live camera viewfinder keeps its dark translucent HUD in every mode so controls stay readable over the preview.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .cardStyle()
     }

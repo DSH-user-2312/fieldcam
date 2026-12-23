@@ -10,7 +10,6 @@ struct FieldCamApp: App {
                 .environmentObject(environment)
                 .environmentObject(environment.settingsStore)
                 .environmentObject(environment.library)
-                .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
     }

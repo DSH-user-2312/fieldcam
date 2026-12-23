@@ -275,6 +275,7 @@ struct CaptureDetailView: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Theme.hairline, lineWidth: 1)
         )
+        .environment(\.colorScheme, .dark)
     }
 
     private var titleAndActions: some View {
@@ -345,7 +346,7 @@ struct CaptureDetailView: View {
                             Text(tab.title)
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
                         }
-                        .foregroundStyle(selected ? Color(hex: 0x1A1200) : Color.white.opacity(0.72))
+                        .foregroundStyle(selected ? Theme.onAccent : Theme.textSecondary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .background {
@@ -483,7 +484,7 @@ struct CaptureDetailView: View {
                 Spacer()
             }
         }
-        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -873,7 +874,6 @@ struct RawFileSheet: View {
                 didLoad = true
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     @ViewBuilder
@@ -908,7 +908,7 @@ struct RawFileSheet: View {
                     if let text {
                         Text(text)
                             .font(.system(size: 11, weight: .regular, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.9))
+                            .foregroundStyle(Theme.textPrimary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if selection.byteSize > 180_000 {
@@ -941,7 +941,7 @@ struct RawFileSheet: View {
                 IconTile(systemName: "doc.fill", tint: Theme.accent, size: 64)
                 Text("Binary file")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("\(selection.path) · \(AppFormat.bytes(selection.byteSize))")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
                     .foregroundStyle(Theme.textSecondary)

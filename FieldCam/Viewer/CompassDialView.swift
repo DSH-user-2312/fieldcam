@@ -16,7 +16,7 @@ struct CompassDialView: View {
             ZStack {
                 ForEach(0..<72, id: \.self) { index in
                     Capsule()
-                        .fill(index % 18 == 0 ? Theme.accent : Color.white.opacity(index % 6 == 0 ? 0.55 : 0.24))
+                        .fill(index % 18 == 0 ? Theme.accent : Theme.textPrimary.opacity(index % 6 == 0 ? 0.55 : 0.24))
                         .frame(width: index % 18 == 0 ? 3 : 1.5, height: index % 18 == 0 ? 15 : (index % 6 == 0 ? 10 : 6))
                         .offset(y: -82)
                         .rotationEffect(.degrees(Double(index) * 5))
@@ -24,7 +24,7 @@ struct CompassDialView: View {
                 ForEach(Array(cardinals.enumerated()), id: \.offset) { index, label in
                     Text(label)
                         .font(.system(size: index == 0 ? 17 : 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(index == 0 ? Theme.accent : Color.white.opacity(0.82))
+                        .foregroundStyle(index == 0 ? Theme.accent : Theme.textPrimary.opacity(0.82))
                         .offset(y: -126)
                         .rotationEffect(.degrees(Double(index) * 90))
                 }
@@ -47,7 +47,7 @@ struct CompassDialView: View {
                 Text("\(Int(Self.normalized(heading).rounded()))°")
                     .font(.system(size: 30, weight: .black, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("HEADING")
                     .font(.system(size: 8, weight: .heavy, design: .rounded))
                     .tracking(1.5)

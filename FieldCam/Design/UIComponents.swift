@@ -229,7 +229,7 @@ struct GlassIconButton: View {
                 .foregroundStyle(tint)
                 .frame(width: size, height: size)
                 .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.8))
+                .overlay(Circle().stroke(Theme.hairline, lineWidth: 0.8))
         }
         .buttonStyle(.plain)
     }

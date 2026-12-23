@@ -41,7 +41,6 @@ struct RenderedShareSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var introCard: some View {

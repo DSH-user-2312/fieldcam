@@ -68,7 +68,7 @@ struct MapEndpointBadge: View {
             Circle().stroke(Color.black.opacity(0.55), lineWidth: 2).frame(width: 24, height: 24)
             Text(text)
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
         }
         .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
     }
@@ -81,7 +81,7 @@ struct MapPhotoBadge: View {
             Circle().stroke(Color.black.opacity(0.55), lineWidth: 2).frame(width: 28, height: 28)
             Image(systemName: "mappin")
                 .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(.black)
+                .foregroundStyle(Theme.onAccent)
         }
         .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
     }

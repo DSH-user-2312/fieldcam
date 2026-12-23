@@ -61,7 +61,10 @@ launches the virtual app directly and runs the same UI test.
 ## 2. App shell and state
 
 - `FieldCamApp` creates one `AppEnvironment` and injects it, the `SettingsStore` and the
-  `LibraryStore` as environment objects. The app forces dark mode and the amber tint.
+  `LibraryStore` as environment objects. `RootView` applies the persisted
+  `AppSettings.appearance` (`AppAppearance.system`, `.light` or `.dark`, with System as the default)
+  through `.preferredColorScheme`. The camera subtree is pinned to a dark color environment so its
+  translucent, light-on-black HUD stays readable over the live preview. The amber tint is shared.
 - `AppEnvironment` owns the selected root tab, the transient toast and the two long-lived stores.
 - `RootView` is a three-tab `TabView`: Camera, Library, Settings. The Camera screen hides the tab
   bar and uses its own bottom controls with a thumbnail shortcut to the Library and a gear to
@@ -281,11 +284,15 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## 8. Settings and design system
 
-- `SettingsScreen` groups Data recording, Camera controls, Storage, Permissions, About & privacy.
-  It shows live permission statuses, storage totals, app/device metadata and a reset. There is no
-  Simulation Lab: simulated data comes only from a separately built virtual-device app target.
-- `Design/Theme.swift` and `Design/UIComponents.swift` define the dark color tokens, rounded type,
-  cards, buttons, tags, stat tiles, glass buttons, share sheet, local thumbnails and flow layout.
+- `SettingsScreen` groups Appearance, Data recording, Camera controls, Storage, Permissions, About
+  & privacy. Appearance is a System / Light / Dark chip selector backed by
+  `AppSettings.appearance`; it also shows live permission statuses, storage totals, app/device
+  metadata and a reset. There is no Simulation Lab: simulated data comes only from a separately
+  built virtual-device app target.
+- `Design/Theme.swift` and `Design/UIComponents.swift` define the adaptive color tokens
+  (`UIColor` dynamic providers with light/dark pairs), rounded type, cards, buttons, tags, stat
+  tiles, glass buttons, share sheet, local thumbnails and flow layout. `Theme.onAccent` keeps labels
+  readable on solid accent fills in both palettes. The media viewer remains intentionally black.
 - `RootView`/`AppEnvironment` present toasts over all tabs.
 
 ## 9. Simulator and virtual device

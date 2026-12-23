@@ -65,6 +65,7 @@ struct CameraScreen: View {
             overlays
         }
         .background(Color.black)
+        .environment(\.colorScheme, .dark)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
             isVisible = true

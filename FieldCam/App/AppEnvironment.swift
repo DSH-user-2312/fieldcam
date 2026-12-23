@@ -87,7 +87,7 @@ struct ToastView: View {
                 .foregroundStyle(message.style.tint)
             Text(message.text)
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
@@ -96,7 +96,7 @@ struct ToastView: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(hex: 0x17212D).opacity(0.97))
+                .fill(Theme.backgroundElevated.opacity(0.97))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)

@@ -281,10 +281,16 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       benign AppIntents metadata messages); record a local build log when available.
 - [ ] Run the production app on a physical iPhone 12 or later with a development team; verify all
       five usage prompts can be reached.
-- [ ] Verify launch in Photo mode, portrait-only UI, dark appearance and tab bar behavior on a
-      physical device (the simulator virtual-device UI test already covers launch, dark UI and
-      the shared tab navigation).
-- [ ] Relaunch and verify Video mode returns to Photo while persisted settings survive.
+- [ ] Verify launch in Photo mode, portrait-only UI, tab bar behavior and the default System
+      appearance on a physical device (the simulator virtual-device UI test covers launch and
+      shared tab navigation).
+- [ ] Settings → Appearance: choose Light, Dark and System. Confirm the Library, detail/data
+      viewer and Settings screens follow immediately, the choice survives relaunch, and Reset
+      preferences returns it to System. Confirm the Camera viewfinder HUD stays dark and readable
+      in all three settings; verify light-mode contrast for cards, chart labels, compass dial,
+      map badges, toasts and the raw-file viewer.
+- [ ] Relaunch and verify Video mode returns to Photo while persisted settings (including the
+      appearance choice) survive.
 - [ ] Confirm the production target contains no Simulation Lab, no simulation toggle and no
       `FIELDCAM_VDEV_*` handling in a Release build.
 

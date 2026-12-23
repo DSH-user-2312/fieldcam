@@ -299,7 +299,7 @@ struct LibraryScreen: View {
                             Text(item.title)
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                         }
-                        .foregroundStyle(selected ? Color(hex: 0x1A1200) : Color.white.opacity(0.72))
+                        .foregroundStyle(selected ? Theme.onAccent : Theme.textSecondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background {
@@ -335,7 +335,7 @@ struct LibraryScreen: View {
                 .foregroundStyle(selectedIDs.isEmpty ? Theme.textTertiary : Theme.teal)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background((selectedIDs.isEmpty ? Color.white.opacity(0.06) : Theme.teal.opacity(0.14)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background((selectedIDs.isEmpty ? Theme.surfaceAlt : Theme.teal.opacity(0.14)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(selectedIDs.isEmpty)
@@ -353,7 +353,7 @@ struct LibraryScreen: View {
                 .foregroundStyle(selectedIDs.isEmpty ? Theme.textTertiary : Theme.danger)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background((selectedIDs.isEmpty ? Color.white.opacity(0.06) : Theme.danger.opacity(0.14)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background((selectedIDs.isEmpty ? Theme.surfaceAlt : Theme.danger.opacity(0.14)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(selectedIDs.isEmpty)
@@ -374,10 +374,10 @@ struct LibraryScreen: View {
                 ProgressView().tint(Theme.accent).scaleEffect(1.25)
                 Text("Building ZIP archive…")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("Packaging \(library.records.count) capture\(library.records.count == 1 ? "" : "s") with catalog and manifest.")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
             .padding(22)
@@ -419,7 +419,7 @@ struct LibraryScreen: View {
                 .foregroundStyle(Theme.accent)
             Text(text)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 0)
         }
         .padding(12)
@@ -537,7 +537,7 @@ struct CaptureCardView: View {
                         if record.source == .simulated {
                             Text("SIM")
                                 .font(.system(size: 9, weight: .heavy, design: .rounded))
-                                .foregroundStyle(Color(hex: 0x1A1200))
+                                .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 4)
                                 .background(Theme.accent, in: Capsule())
