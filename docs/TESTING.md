@@ -390,6 +390,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       writer stall (the wait-timeout error) so it cannot sit at a fake percentage indefinitely.
 - [ ] Tap Cancel Rendering partway through a long video: progress stops, the button returns,
       "Render cancelled" is shown, no partial output is left behind, and a new render can start.
+- [ ] Settings → Bug reports → Report a Bug: Safari opens the repository new-issue form with
+      the title/body template and app, device and iOS version prefilled. Confirm no report is
+      submitted by the app itself and that the user is warned not to include private data.
 - [ ] Save photo and video to Photos (add-only allow, deny, then grant in Settings); verify
       `exportedToPhotosAt` and the Saved state.
 - [ ] Export All Data as ZIP; verify the export contains README/export_manifest/catalog/snapshots;

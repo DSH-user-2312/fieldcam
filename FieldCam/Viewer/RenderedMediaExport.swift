@@ -630,15 +630,17 @@ struct ShareOverlayRenderer {
                 let index = row * 2 + column
                 guard index < entries.count else { continue }
                 let entry = entries[index]
-                let x = panel.minX + CGFloat(column) * (columnWidth + columnGap)
                 let label = entry.field.compactTitle as NSString
                 let value = entry.value as NSString
                 let labelSize = label.size(withAttributes: labelAttributes)
                 let valueSize = value.size(withAttributes: valueAttributes)
                 let chipWidth = min(columnWidth, max(labelSize.width, valueSize.width) + 16 * u)
-                drawChip(CGRect(x: x - 8 * u, y: rowY - 4 * u, width: chipWidth, height: rowHeight - 2 * u))
-                label.draw(at: CGPoint(x: x, y: rowY), withAttributes: labelAttributes)
-                value.draw(at: CGPoint(x: x, y: rowY + 12 * u), withAttributes: valueAttributes)
+                // Edge-align the columns: first column to the leading margin, second to the trailing edge.
+                let chipX = column == 0 ? panel.minX : panel.maxX - chipWidth
+                let textX = chipX + 8 * u
+                drawChip(CGRect(x: chipX, y: rowY - 4 * u, width: chipWidth, height: rowHeight - 2 * u))
+                label.draw(at: CGPoint(x: textX, y: rowY), withAttributes: labelAttributes)
+                value.draw(at: CGPoint(x: textX, y: rowY + 12 * u), withAttributes: valueAttributes)
             }
         }
     }

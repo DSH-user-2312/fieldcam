@@ -296,10 +296,12 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## 8. Settings and design system
 
-- `SettingsScreen` groups Appearance, Data recording, Camera controls, Storage, Permissions, About
-  & privacy. Appearance is a System / Light / Dark chip selector backed by
+- `SettingsScreen` groups Appearance, Data recording, Camera controls, Storage, Permissions, Bug
+  reports, About & privacy. Appearance is a System / Light / Dark chip selector backed by
   `AppSettings.appearance`; it also shows live permission statuses, storage totals, app/device
-  metadata and a reset. There is no Simulation Lab: simulated data comes only from a separately
+  metadata and a reset. Bug reports links to the repository's new-issue form with app version,
+  device model, iOS version and a short template prefilled through URL query items; it never
+  posts automatically and opens in Safari. There is no Simulation Lab: simulated data comes only from a separately
   built virtual-device app target.
 - `Design/Theme.swift` and `Design/UIComponents.swift` define the adaptive color tokens
   (`UIColor` dynamic providers with light/dark pairs), rounded type, cards, buttons, tags, stat

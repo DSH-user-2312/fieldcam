@@ -89,6 +89,7 @@ struct SettingsScreen: View {
                     cameraDefaultsCard
                     storageCard
                     permissionsCard
+                    bugReportCard
                     aboutCard
                 }
                 .padding(.horizontal, 16)
@@ -393,6 +394,57 @@ struct SettingsScreen: View {
                 .foregroundStyle(ok ? Theme.success : (notRequested ? Theme.textTertiary : Theme.danger))
                 .multilineTextAlignment(.trailing)
         }
+    }
+
+    // MARK: Bug reporting
+
+    private var bugReportCard: some View {
+        let device = DeviceInfoProvider.current()
+        let body = [
+            "## What happened?",
+            "",
+            "",
+            "## Steps to reproduce",
+            "1. ",
+            "",
+            "## Expected result",
+            "",
+            "",
+            "---",
+            "App: FieldCam \(device.appVersion) (\(device.appBuild))",
+            "Device: \(device.model)",
+            "System: \(device.systemName) \(device.systemVersion)"
+        ].joined(separator: "\n")
+        var components = URLComponents(string: "https://github.com/DSH-user-2312/fieldcam/issues/new")
+        components?.queryItems = [
+            URLQueryItem(name: "title", value: "Bug report: "),
+            URLQueryItem(name: "body", value: body)
+        ]
+        let url = components?.url ?? URL(string: "https://github.com/DSH-user-2312/fieldcam/issues/new")!
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionHeading(title: "Bug reports", subtitle: "Found a problem? Open an issue on the FieldCam GitHub repository with the app and device context filled in.")
+            Link(destination: url) {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.bubble.fill")
+                    Text("Report a Bug")
+                    Spacer()
+                    Image(systemName: "arrow.up.right.square")
+                }
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 12)
+                .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.accent.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.reportBug")
+            Text("The issue form opens in Safari. Please review the prefilled details and do not include private location coordinates or other sensitive data in the report.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .cardStyle()
     }
 
     // MARK: About
