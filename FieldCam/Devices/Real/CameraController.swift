@@ -103,6 +103,22 @@ final class CameraController: NSObject, ObservableObject {
         return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
     }
 
+    private static func bestFormat(for device: AVCaptureDevice, resolution: VideoResolution, frameRate: VideoFrameRate) -> AVCaptureDevice.Format? {
+        let wantedFPS = Double(frameRate.rawValue)
+        let sameResolution = device.formats.filter { format in
+            let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            let width = Int(dims.width)
+            let height = Int(dims.height)
+            return (width == resolution.pixelHeight && height == resolution.pixelWidth)
+                || (width == resolution.pixelWidth && height == resolution.pixelHeight)
+        }
+        return sameResolution.first { format in
+            format.videoSupportedFrameRateRanges.contains {
+                wantedFPS >= $0.minFrameRate && wantedFPS <= $0.maxFrameRate
+            }
+        }
+    }
+
     private static func lensOptions(for position: CameraPosition) -> [CameraLens] {
         guard position == .back else { return [.wide] }
         var lenses: [CameraLens] = []
@@ -252,11 +268,21 @@ final class CameraController: NSObject, ObservableObject {
         videoInput = nil
         audioInput = nil
 
-        let presetCandidates: [AVCaptureSession.Preset] = desiredVideoMode
-            ? (desiredVideoResolution.sessionPresets + [.high])
-            : [.photo, .hd1920x1080, .high]
-        if let preset = presetCandidates.first(where: { session.canSetSessionPreset($0) }) {
-            session.sessionPreset = preset
+        // A session preset selects a default format (often 30 fps). Pick an explicit device
+        // format that advertises the requested resolution and frame rate instead; otherwise
+        // choosing 60 fps silently stays at 30.
+        let matchedVideoFormat = desiredVideoMode
+            ? Self.bestFormat(for: device, resolution: desiredVideoResolution, frameRate: desiredVideoFrameRate)
+            : nil
+        if matchedVideoFormat != nil {
+            session.sessionPreset = .inputPriority
+        } else {
+            let presetCandidates: [AVCaptureSession.Preset] = desiredVideoMode
+                ? (desiredVideoResolution.sessionPresets + [.high])
+                : [.photo, .hd1920x1080, .high]
+            if let preset = presetCandidates.first(where: { session.canSetSessionPreset($0) }) {
+                session.sessionPreset = preset
+            }
         }
 
         if !session.outputs.contains(photoOutput), session.canAddOutput(photoOutput) {
@@ -298,10 +324,15 @@ final class CameraController: NSObject, ObservableObject {
         session.commitConfiguration()
         activeDevice = device
 
-        let maxZoom = Self.maxZoom(for: desiredLens, position: desiredPosition, device: device)
-        let clampedZoom = max(1.0, min(desiredZoom, maxZoom))
+        var maxZoom = Self.maxZoom(for: desiredLens, position: desiredPosition, device: device)
+        var clampedZoom = max(1.0, min(desiredZoom, maxZoom))
         do {
             try device.lockForConfiguration()
+            if let matchedVideoFormat {
+                device.activeFormat = matchedVideoFormat
+                maxZoom = Self.maxZoom(for: desiredLens, position: desiredPosition, device: device)
+                clampedZoom = max(1.0, min(desiredZoom, maxZoom))
+            }
             if desiredVideoMode {
                 let targetFPS = Double(desiredVideoFrameRate.rawValue)
                 let supportsTarget = device.activeFormat.videoSupportedFrameRateRanges.contains {

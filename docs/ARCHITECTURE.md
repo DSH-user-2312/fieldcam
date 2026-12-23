@@ -195,8 +195,10 @@ move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.js
 - Video window: recording start minus pre-roll to recording end plus post-roll, with no fixed
   duration cap. The 4 s harness fixture sets both rolls to zero. The virtual target also has no
   fixed cap; it renders at stop.
-- Video frame rate is chosen from `VideoFrameRate` (24/30/60) after applying the selected
-  `VideoResolution` preset; unsupported combinations fall back. In video mode `MotionTracker` is
+- Video configuration matches the requested `VideoResolution` (720p/1080p/4K) and
+  `VideoFrameRate` (24/30/60) to an explicit `AVCaptureDevice.Format` whose supported frame ranges
+  include the requested rate (so 60 fps actually selects a 60 fps format, not a 30 fps preset).
+  Unsupported combinations fall back to an available preset. In video mode `MotionTracker` is
   restarted at the active camera frame rate to keep motion sampling cadence aligned with frames.
   A low-rate `AVCaptureVideoDataOutput` tap supplies average scene luminance for the camera badge.
 - `CaptureSampleStore` keeps bounded, per-stream sample arrays and clips them for photo windows and
