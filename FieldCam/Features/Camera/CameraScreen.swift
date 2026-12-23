@@ -316,7 +316,8 @@ struct CameraScreen: View {
         let mode = model.videoEnabled ? "VIDEO" : "PHOTO"
         if model.isSimulatedSource { return "\(mode) · SIMULATED" }
         let side = model.cameraPosition == .back ? "REAR" : "FRONT"
-        return "\(mode) · \(side)"
+        let night = (!model.videoEnabled && settings.nightModeEnabled) ? " · NIGHT" : ""
+        return "\(mode) · \(side)\(night)"
     }
 
     private var topInfoArea: some View {
@@ -432,6 +433,32 @@ struct CameraScreen: View {
 
             featureToggleStrip
 
+            if model.isRecording {
+                Button {
+                    model.captureSnapshotDuringRecording()
+                } label: {
+                    HStack(spacing: 6) {
+                        if model.isCapturingSnapshot {
+                            ProgressView().tint(.white).scaleEffect(0.7)
+                        } else {
+                            Image(systemName: "camera.fill")
+                        }
+                        Text(model.isCapturingSnapshot ? "SAVING PHOTO…" : "TAKE PHOTO")
+                            .font(.system(size: 11, weight: .heavy, design: .rounded))
+                            .tracking(0.6)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isCapturingSnapshot || model.isFinalizing)
+                .accessibilityLabel("Take photo while recording")
+                .accessibilityIdentifier("camera.snapshotDuringRecording")
+            }
+
             HStack {
                 Button {
                     model.pause()
@@ -465,7 +492,7 @@ struct CameraScreen: View {
                 ShutterButton(
                     isVideoMode: model.videoEnabled,
                     isRecording: model.isRecording,
-                    isBusy: model.isCapturing || model.isFinalizing || model.isStartingRecording,
+                    isBusy: model.isCapturing || model.isCapturingSnapshot || model.isFinalizing || model.isStartingRecording,
                     zoomLabel: AppFormat.zoom(model.zoomReadout)
                 ) {
                     model.shutterTapped()

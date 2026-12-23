@@ -104,6 +104,8 @@ struct AppSettings: Codable, Equatable {
     var appearance: AppAppearance = .system
     var videoResolution: VideoResolution = .hd1080
     var videoFrameRate: VideoFrameRate = .fps30
+    /// Photo-mode long-exposure night mode (lower ISO for up to one second).
+    var nightModeEnabled: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
@@ -111,7 +113,7 @@ struct AppSettings: Codable, Equatable {
         case gridEnabled, timerSeconds, flashModeRaw, showLiveHUD, hapticsEnabled
         case hudPositionX, hudPositionY
         case appearance
-        case videoResolution, videoFrameRate
+        case videoResolution, videoFrameRate, nightModeEnabled
     }
 
     init() {}
@@ -134,6 +136,7 @@ struct AppSettings: Codable, Equatable {
         appearance = try c.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
         videoResolution = try c.decodeIfPresent(VideoResolution.self, forKey: .videoResolution) ?? .hd1080
         videoFrameRate = try c.decodeIfPresent(VideoFrameRate.self, forKey: .videoFrameRate) ?? .fps30
+        nightModeEnabled = try c.decodeIfPresent(Bool.self, forKey: .nightModeEnabled) ?? false
     }
 
     var flashSetting: FlashSetting {

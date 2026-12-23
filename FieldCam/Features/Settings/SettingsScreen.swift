@@ -257,6 +257,14 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHeading(title: "Camera controls", subtitle: "Defaults for the viewfinder controls on the Camera tab.")
             SettingToggleRow(
+                icon: "moon.stars.fill",
+                tint: Theme.violet,
+                title: "Night mode (long exposure)",
+                subtitle: "Photo mode only. Uses a longer exposure (up to 1 s) at lower ISO for low light; hold steady.",
+                isOn: binding(\.nightModeEnabled)
+            )
+            Divider().overlay(Theme.hairline)
+            SettingToggleRow(
                 icon: "grid",
                 tint: Theme.teal,
                 title: "Rule-of-thirds grid",

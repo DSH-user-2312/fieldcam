@@ -121,6 +121,9 @@ are `@Published` and updated on the main queue.
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
   recording while room remains to finalize the archive.
 - Hardware volume-button capture uses `AVCaptureEventInteraction` on iOS 17.2+. A `CaptureButtonInteractionController` installs it on the active window from `CameraScreen`, enables it only when capture can respond, and forwards `.ended` events to the same `shutterTapped()` path as the on-screen button. Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
+- Photo-mode Night mode (`nightModeEnabled`) calls `AVCaptureDevice.setExposureModeCustom`: `nightExposurePlan` lengthens the current auto exposure (up to 1 s and 8×, capped by the active format) while lowering ISO by the same factor to keep brightness and reduce noise. Auto exposure is restored after the photo finishes. This is a single long-exposure approximation, not Apple's computational multi-frame Night mode. The mode line shows `NIGHT` while enabled; Video mode ignores the setting.
+- A **TAKE PHOTO** pill appears while recording. `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation. The shutter stays busy until the snapshot is saved.
+- Photo EXIF carries the nearest GPS fix (when available) and an EXIF UserComment containing app version, camera position/lens, zoom, flash, resolution and Night mode state; ImageIO rewrites metadata without changing pixels.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
   switching and zoom are clamped to the active format and per-lens UI caps. Telephoto magnification
   comes from the virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors` (for the

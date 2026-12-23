@@ -46,6 +46,7 @@ final class CameraController: NSObject, ObservableObject {
     private var audioInput: AVCaptureDeviceInput?
     private var activeDevice: AVCaptureDevice?
     private var pendingPhotoCompletion: ((Result<PhotoCaptureOutput, Error>) -> Void)?
+    private var pendingPhotoUsesLongExposure = false
     private var recordingOutputURL: URL?
     private var recordingStartDate: Date?
     private var recordingHasAudio = false
@@ -578,7 +579,7 @@ final class CameraController: NSObject, ObservableObject {
 
     // MARK: Photo capture
 
-    func capturePhoto(flash: FlashSetting, completion: @escaping (Result<PhotoCaptureOutput, Error>) -> Void) {
+    func capturePhoto(flash: FlashSetting, nightMode: Bool = false, completion: @escaping (Result<PhotoCaptureOutput, Error>) -> Void) {
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
             guard self.configured, self.session.isRunning, self.pendingPhotoCompletion == nil else {
@@ -598,9 +599,69 @@ final class CameraController: NSObject, ObservableObject {
             }
             self.applyVideoRotationAngleLocked()
             self.pendingPhotoCompletion = completion
+            self.pendingPhotoUsesLongExposure = false
             self.onMain { self.isCapturingPhoto = true }
-            self.photoOutput.capturePhoto(with: settings, delegate: self)
+            if nightMode {
+                self.startLongExposurePhotoLocked(settings: settings)
+            } else {
+                self.photoOutput.capturePhoto(with: settings, delegate: self)
+            }
         }
+    }
+
+    /// Photo-mode Night mode: trade ISO for a longer shutter while keeping the same auto-exposure
+    /// brightness. This is a single-exposure approximation, not Apple's multi-frame Night mode.
+    private func startLongExposurePhotoLocked(settings: AVCapturePhotoSettings) {
+        var startedCustomExposure = false
+        if let device = activeDevice {
+            do {
+                try device.lockForConfiguration()
+                defer { device.unlockForConfiguration() }
+                if let plan = Self.nightExposurePlan(
+                    durationSeconds: device.exposureDuration.seconds,
+                    iso: device.iso,
+                    minISO: device.activeFormat.minISO,
+                    maxDurationSeconds: device.activeFormat.maxExposureDuration.seconds
+                ) {
+                    pendingPhotoUsesLongExposure = true
+                    device.setExposureModeCustom(duration: plan.duration, iso: plan.iso) { [weak self] _ in
+                        self?.sessionQueue.async { [weak self] in
+                            guard let self = self else { return }
+                            self.photoOutput.capturePhoto(with: settings, delegate: self)
+                        }
+                    }
+                    startedCustomExposure = true
+                }
+            } catch {
+                pendingPhotoUsesLongExposure = false
+            }
+        }
+        if !startedCustomExposure {
+            pendingPhotoUsesLongExposure = false
+            photoOutput.capturePhoto(with: settings, delegate: self)
+        }
+    }
+
+    /// Returns a longer, equivalent-brightness exposure when headroom exists. Caps the shutter at
+    /// one second and the gain at 8×, and reduces ISO so highlights are not simply overexposed.
+    static func nightExposurePlan(
+        durationSeconds: Double, iso: Float, minISO: Float, maxDurationSeconds: Double
+    ) -> (duration: CMTime, iso: Float)? {
+        guard durationSeconds.isFinite, durationSeconds > 0, iso > 0, minISO > 0,
+              maxDurationSeconds.isFinite, maxDurationSeconds > durationSeconds else { return nil }
+        let longest = min(maxDurationSeconds, 1.0)
+        let gain = min(8.0, min(longest / durationSeconds, Double(iso / minISO)))
+        guard gain > 1.2 else { return nil }
+        return (CMTime(seconds: durationSeconds * gain, preferredTimescale: 1_000_000_000), max(minISO, iso / Float(gain)))
+    }
+
+    private func restoreAutoExposureLocked() {
+        guard let device = activeDevice, device.isExposureModeSupported(.continuousAutoExposure) else { return }
+        do {
+            try device.lockForConfiguration()
+            device.exposureMode = .continuousAutoExposure
+            device.unlockForConfiguration()
+        } catch {}
     }
 
     // MARK: Video recording
@@ -683,6 +744,9 @@ extension CameraController: AVCapturePhotoCaptureDelegate {
         }
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
+            let usedLongExposure = self.pendingPhotoUsesLongExposure
+            self.pendingPhotoUsesLongExposure = false
+            if usedLongExposure { self.restoreAutoExposureLocked() }
             let completion = self.pendingPhotoCompletion
             self.pendingPhotoCompletion = nil
             self.onMain {

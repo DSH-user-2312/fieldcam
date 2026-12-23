@@ -42,6 +42,7 @@ final class CameraViewModel: ObservableObject {
     @Published var recordingElapsed: TimeInterval = 0
     @Published var isFinalizing = false
     @Published var isCapturing = false
+    @Published var isCapturingSnapshot = false
     @Published var countdown: Int?
     @Published var alertMessage: String?
     @Published var focusIndicator: FocusIndicator?
@@ -66,6 +67,7 @@ final class CameraViewModel: ObservableObject {
 
     private var pendingPhotoShutterDate: Date?
     private var pendingPhotoCameraInfo: CameraInfo?
+    private var pendingPhotoNightMode = false
 
     private var currentSettings: AppSettings {
         app?.settingsStore.settings ?? AppSettings()
@@ -76,7 +78,7 @@ final class CameraViewModel: ObservableObject {
     var isSimulatedSource: Bool { captureSource == .simulated }
 
     var areControlsLocked: Bool {
-        isRecording || isStartingRecording || isFinalizing || isCapturing || countdown != nil
+        isRecording || isStartingRecording || isFinalizing || isCapturing || isCapturingSnapshot || countdown != nil
     }
 
     var isBusySaving: Bool {
@@ -484,6 +486,7 @@ final class CameraViewModel: ObservableObject {
     // MARK: Shutter
 
     func shutterTapped() {
+        guard !isCapturingSnapshot else { return }
         if activeCountdownTask != nil {
             cancelCountdown()
             return
@@ -551,28 +554,54 @@ final class CameraViewModel: ObservableObject {
 
     private func capturePhotoNow() {
         let shutterDate = Date()
+        let nightMode = currentSettings.nightModeEnabled
         isCapturing = true
         haptic(.medium)
         let info = currentCameraInfo(flash: flashMode)
         pendingPhotoShutterDate = shutterDate
         pendingPhotoCameraInfo = info
-        camera.capturePhoto(flash: flashMode) { [weak self] result in
+        pendingPhotoNightMode = nightMode
+        camera.capturePhoto(flash: flashMode, nightMode: nightMode) { [weak self] result in
             Task { @MainActor [weak self] in
                 await self?.finishPhoto(result)
             }
         }
     }
 
-    private func finishPhoto(_ result: Result<PhotoCaptureOutput, Error>) async {
+    /// Captures a normal still into the library without stopping the active movie recording.
+    /// The same shutter/photo pipeline is used, but recording state and orientation stay locked.
+    func captureSnapshotDuringRecording() {
+        guard isRecording, !isStartingRecording, !isFinalizing, !isCapturing, !isCapturingSnapshot else { return }
+        guard cameraAuthStatus == .authorized else {
+            alertMessage = "Camera access is disabled for FieldCam. Enable it in Settings."
+            return
+        }
+        guard cameraReady else { return }
+        let shutterDate = Date()
+        isCapturingSnapshot = true
+        haptic(.medium)
+        pendingPhotoShutterDate = shutterDate
+        pendingPhotoCameraInfo = currentCameraInfo(flash: flashMode)
+        pendingPhotoNightMode = false
+        camera.capturePhoto(flash: flashMode, nightMode: false) { [weak self] result in
+            Task { @MainActor [weak self] in
+                await self?.finishPhoto(result, isSnapshot: true)
+            }
+        }
+    }
+
+    private func finishPhoto(_ result: Result<PhotoCaptureOutput, Error>, isSnapshot: Bool = false) async {
         let shutter = pendingPhotoShutterDate ?? Date()
         let cameraInfo = pendingPhotoCameraInfo
+        let nightMode = pendingPhotoNightMode
         pendingPhotoShutterDate = nil
         pendingPhotoCameraInfo = nil
+        pendingPhotoNightMode = false
         switch result {
         case .failure(let error):
-            isCapturing = false
+            if isSnapshot { isCapturingSnapshot = false } else { isCapturing = false }
             alertMessage = error.localizedDescription
-            handleDeferredPauseIfNeeded()
+            if !isSnapshot { handleDeferredPauseIfNeeded() }
         case .success(let output):
             let settings = currentSettings
             let options = settings.captureOptions(videoEnabled: false)
@@ -599,15 +628,17 @@ final class CameraViewModel: ObservableObject {
                 }
             }
             let photoLocation = SampleLookup.nearest(clip.locations, to: shutter, timestamp: \.timestamp)
-            let photoData = photoLocation.flatMap { Self.embeddedLocationJPEG(output.data, location: $0) } ?? output.data
-            let image = UIImage(data: photoData)
-            let thumbnail = image.flatMap { Self.thumbnailJPEG(from: $0, maxDimension: 480) }
+            let rawImage = UIImage(data: output.data)
             var info = cameraInfo ?? currentCameraInfo(flash: flashMode)
-            if let image = image {
-                let pixelWidth = Int(image.size.width * image.scale)
-                let pixelHeight = Int(image.size.height * image.scale)
+            if let rawImage {
+                let pixelWidth = Int(rawImage.size.width * rawImage.scale)
+                let pixelHeight = Int(rawImage.size.height * rawImage.scale)
                 info.resolution = "\(pixelWidth)x\(pixelHeight)"
             }
+            let comment = Self.photoMetadataComment(info: info, nightMode: nightMode)
+            let photoData = Self.embeddedPhotoMetadataJPEG(output.data, location: photoLocation, comment: comment) ?? output.data
+            let image = UIImage(data: photoData) ?? rawImage
+            let thumbnail = image.flatMap { Self.thumbnailJPEG(from: $0, maxDimension: 480) }
             let draft = CaptureDraft(
                 title: nil,
                 createdAt: shutter,
@@ -627,7 +658,7 @@ final class CameraViewModel: ObservableObject {
                 notes: nil,
                 samples: clip
             )
-            await persistDraft(draft, locationExpected: options.recordLocation, isVideo: false)
+            await persistDraft(draft, locationExpected: options.recordLocation, isVideo: false, isSnapshot: isSnapshot)
         }
     }
 
@@ -833,14 +864,18 @@ final class CameraViewModel: ObservableObject {
 
     // MARK: Persisting drafts
 
-    private func persistDraft(_ draft: CaptureDraft, locationExpected: Bool, isVideo: Bool) async {
-        isFinalizing = true
+    private func persistDraft(_ draft: CaptureDraft, locationExpected: Bool, isVideo: Bool, isSnapshot: Bool = false) async {
+        if !isSnapshot { isFinalizing = true }
         defer {
-            isCapturing = false
-            isFinalizing = false
-            if isVideo { finishRecordingCleanup() }
-            refreshScreenAwakeState()
-            handleDeferredPauseIfNeeded()
+            if isSnapshot {
+                isCapturingSnapshot = false
+            } else {
+                isCapturing = false
+                isFinalizing = false
+                if isVideo { finishRecordingCleanup() }
+                refreshScreenAwakeState()
+                handleDeferredPauseIfNeeded()
+            }
         }
         do {
             guard let library = app?.library else {
@@ -894,44 +929,59 @@ final class CameraViewModel: ObservableObject {
         )
     }
 
-    /// Adds the photo's chosen GPS fix to the JPEG's EXIF GPS dictionary without changing the
-    /// image pixels. If ImageIO cannot rewrite the metadata, the original JPEG is used unchanged.
-    private static func embeddedLocationJPEG(_ data: Data, location: LocationSample) -> Data? {
+    /// Adds the chosen GPS fix and a compact FieldCam camera-info comment to the JPEG EXIF
+    /// without changing image pixels. If ImageIO cannot rewrite the metadata, the original JPEG
+    /// is used unchanged.
+    private static func embeddedPhotoMetadataJPEG(_ data: Data, location: LocationSample?, comment: String) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let type = CGImageSourceGetType(source),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] else { return nil }
-        var gps = (properties[kCGImagePropertyGPSDictionary as String] as? [String: Any]) ?? [:]
-        gps[kCGImagePropertyGPSLatitude as String] = abs(location.latitude)
-        gps[kCGImagePropertyGPSLatitudeRef as String] = location.latitude >= 0 ? "N" : "S"
-        gps[kCGImagePropertyGPSLongitude as String] = abs(location.longitude)
-        gps[kCGImagePropertyGPSLongitudeRef as String] = location.longitude >= 0 ? "E" : "W"
-        gps[kCGImagePropertyGPSAltitude as String] = abs(location.altitude)
-        gps[kCGImagePropertyGPSAltitudeRef as String] = location.altitude < 0 ? 1 : 0
-        if location.horizontalAccuracy >= 0 {
-            gps[kCGImagePropertyGPSHPositioningError as String] = location.horizontalAccuracy
-        }
-        if location.speed >= 0 {
-            gps[kCGImagePropertyGPSSpeed as String] = location.speed
-            gps[kCGImagePropertyGPSSpeedRef as String] = "K"
-        }
-        if location.course >= 0 {
-            gps[kCGImagePropertyGPSImgDirection as String] = location.course
-            gps[kCGImagePropertyGPSImgDirectionRef as String] = "T"
-        }
-        let utc = TimeZone(secondsFromGMT: 0)!
-        let parts = Calendar(identifier: .gregorian).dateComponents(in: utc, from: location.timestamp)
-        if let year = parts.year, let month = parts.month, let day = parts.day,
-           let hour = parts.hour, let minute = parts.minute, let second = parts.second {
-            gps[kCGImagePropertyGPSDateStamp as String] = String(format: "%04d:%02d:%02d", year, month, day)
-            gps[kCGImagePropertyGPSTimeStamp as String] = String(format: "%02d:%02d:%02d", hour, minute, second)
-        }
         var metadata = properties
-        metadata[kCGImagePropertyGPSDictionary as String] = gps
+        if let location {
+            var gps = (properties[kCGImagePropertyGPSDictionary as String] as? [String: Any]) ?? [:]
+            gps[kCGImagePropertyGPSLatitude as String] = abs(location.latitude)
+            gps[kCGImagePropertyGPSLatitudeRef as String] = location.latitude >= 0 ? "N" : "S"
+            gps[kCGImagePropertyGPSLongitude as String] = abs(location.longitude)
+            gps[kCGImagePropertyGPSLongitudeRef as String] = location.longitude >= 0 ? "E" : "W"
+            gps[kCGImagePropertyGPSAltitude as String] = abs(location.altitude)
+            gps[kCGImagePropertyGPSAltitudeRef as String] = location.altitude < 0 ? 1 : 0
+            if location.horizontalAccuracy >= 0 {
+                gps[kCGImagePropertyGPSHPositioningError as String] = location.horizontalAccuracy
+            }
+            if location.speed >= 0 {
+                gps[kCGImagePropertyGPSSpeed as String] = location.speed
+                gps[kCGImagePropertyGPSSpeedRef as String] = "K"
+            }
+            if location.course >= 0 {
+                gps[kCGImagePropertyGPSImgDirection as String] = location.course
+                gps[kCGImagePropertyGPSImgDirectionRef as String] = "T"
+            }
+            let utc = TimeZone(secondsFromGMT: 0)!
+            let parts = Calendar(identifier: .gregorian).dateComponents(in: utc, from: location.timestamp)
+            if let year = parts.year, let month = parts.month, let day = parts.day,
+               let hour = parts.hour, let minute = parts.minute, let second = parts.second {
+                gps[kCGImagePropertyGPSDateStamp as String] = String(format: "%04d:%02d:%02d", year, month, day)
+                gps[kCGImagePropertyGPSTimeStamp as String] = String(format: "%02d:%02d:%02d", hour, minute, second)
+            }
+            metadata[kCGImagePropertyGPSDictionary as String] = gps
+        }
+        var exif = (metadata[kCGImagePropertyExifDictionary as String] as? [String: Any]) ?? [:]
+        exif[kCGImagePropertyExifUserComment as String] = comment
+        metadata[kCGImagePropertyExifDictionary as String] = exif
         let out = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(out, type, 1, nil) else { return nil }
         CGImageDestinationAddImageFromSource(destination, source, 0, metadata as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return out as Data
+    }
+
+    /// Plain-ASCII text stored in EXIF UserComment so other viewers can show which FieldCam
+    /// camera mode produced the image.
+    private static func photoMetadataComment(info: CameraInfo, nightMode: Bool) -> String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+        let zoom = String(format: "%.2fx", info.zoomFactor)
+        let resolution = info.resolution ?? "unknown"
+        return "FieldCam \(version) | photo | camera=\(info.position)/\(info.lens) | zoom=\(zoom) | flash=\(info.flashMode) | resolution=\(resolution) | nightMode=\(nightMode ? "on" : "off")"
     }
 
     private static func thumbnailJPEG(from image: UIImage, maxDimension: CGFloat) -> Data? {

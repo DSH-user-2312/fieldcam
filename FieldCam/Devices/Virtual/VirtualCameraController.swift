@@ -191,7 +191,7 @@ final class CameraController: NSObject, ObservableObject {
 
     // MARK: Photo capture
 
-    func capturePhoto(flash: FlashSetting, completion: @escaping (Result<PhotoCaptureOutput, Error>) -> Void) {
+    func capturePhoto(flash: FlashSetting, nightMode: Bool = false, completion: @escaping (Result<PhotoCaptureOutput, Error>) -> Void) {
         guard isConfigured, isRunning, !isCapturingPhoto else {
             completion(.failure(CameraControllerError.notReady))
             return

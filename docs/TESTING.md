@@ -331,6 +331,15 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
       height (60 units at 1080-wide base) without covering the data chips.
+- [ ] Enable Settings → Camera controls → Night mode (long exposure) in Photo mode: the mode line
+      shows NIGHT. Take photos in low light with the phone steady; verify the photo is brighter /
+      lower-noise than Night off and that the normal camera exposure returns after capture. Confirm
+      Video mode ignores it and that the setting survives relaunch.
+- [ ] Inspect a captured photo's EXIF UserComment: contains FieldCam version, camera position/lens,
+      zoom, flash, resolution and Night mode state. Verify GPS EXIF remains correct.
+- [ ] Start video recording; tap TAKE PHOTO while it is recording. Confirm a new photo ZIP is saved,
+      the movie continues, its recording pill/timer still runs, and stopping afterwards produces a
+      valid video covering the whole recording. Confirm the shutter is busy only while the photo saves.
 - [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo. In Video
       mode each starts and then stops recording. Cancel a self-timer countdown with a volume press;
       confirm buttons do nothing while a capture is finalizing.
