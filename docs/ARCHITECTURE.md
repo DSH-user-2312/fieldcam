@@ -177,6 +177,9 @@ user shutter / record pressed
         │   SimulatedSceneRenderer photo/video on the virtual device
         ├── location + heading + attitude + motion samples continuously buffered
         ├── photo: in-memory clip; video: JSON-Lines logs on disk + temporary movie file
+        ├── photo window: shutter−pre−roll through max(shutter+post−roll, actual photo-delivery time);
+        │   if GPS is on/authorized but the window has no fix, wait up to 2 s for one and extend
+        │   the window. The nearest fix is stored in ZIP sidecars and written to JPEG EXIF GPS.
         ├── choose [start, shutter, end] window and wait for post-roll
         ├── CaptureDraft(media/file, logs, thumbnail, options, window, device, camera, …)
         ▼

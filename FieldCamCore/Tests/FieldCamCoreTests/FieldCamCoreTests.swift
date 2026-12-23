@@ -607,6 +607,35 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(backups.count, 1)
     }
 
+    func testPhotoCaptureWindowIncludesLocationArrivingBeforePhotoFinishes() {
+        let shutter = Date(timeIntervalSince1970: 1_797_760_800)
+        let completed = shutter.addingTimeInterval(1.2)
+        let window = CaptureWindow.photo(
+            shutter: shutter,
+            preRollSeconds: 1.5,
+            postRollSeconds: 0.35,
+            captureCompletedAt: completed
+        )
+        XCTAssertEqual(window.start, shutter.addingTimeInterval(-1.5))
+        XCTAssertEqual(window.end, completed)
+        XCTAssertEqual(window.durationSeconds, 2.7, accuracy: 0.0001)
+
+        let store = CaptureSampleStore()
+        store.ingest(location: LocationSample(
+            timestamp: shutter.addingTimeInterval(0.9),
+            latitude: 10.7769, longitude: 106.7009, altitude: 10,
+            horizontalAccuracy: 8, verticalAccuracy: 12, speed: 1.2, course: 90
+        ))
+        XCTAssertEqual(store.clip(from: window.start, to: window.end).locations.count, 1)
+
+        // Once the photo completes early, the nominal post-roll still wins.
+        let fast = CaptureWindow.photo(
+            shutter: shutter, preRollSeconds: 1.5, postRollSeconds: 0.35,
+            captureCompletedAt: shutter.addingTimeInterval(0.1)
+        )
+        XCTAssertEqual(fast.end, shutter.addingTimeInterval(0.35))
+    }
+
     func testFramePixelCopyFailuresDoNotAllowAppend() {
         XCTAssertTrue(FramePixelCopyResult.copied.allowsAppend)
         XCTAssertFalse(FramePixelCopyResult.missingBaseAddress.allowsAppend)

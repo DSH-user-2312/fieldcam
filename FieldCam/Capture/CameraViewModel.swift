@@ -4,6 +4,7 @@ import UIKit
 import AVFoundation
 import CoreLocation
 import Combine
+import ImageIO
 
 struct FocusIndicator: Equatable {
     let id: UUID
@@ -562,14 +563,31 @@ final class CameraViewModel: ObservableObject {
         case .success(let output):
             let settings = currentSettings
             let options = settings.captureOptions(videoEnabled: false)
-            let windowStart = shutter.addingTimeInterval(-options.preRollSeconds)
-            let windowEnd = shutter.addingTimeInterval(options.postRollSeconds)
-            let remaining = windowEnd.timeIntervalSinceNow
+            var window = CaptureWindow.photo(
+                shutter: shutter,
+                preRollSeconds: options.preRollSeconds,
+                postRollSeconds: options.postRollSeconds,
+                captureCompletedAt: output.capturedAt
+            )
+            let remaining = window.end.timeIntervalSinceNow
             if remaining > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
             }
-            let clip = sampleStore.clip(from: windowStart, to: windowEnd)
-            let image = UIImage(data: output.data)
+            var clip = sampleStore.clip(from: window.start, to: window.end)
+            if options.recordLocation && clip.locations.isEmpty && locationTracker.isAuthorized {
+                // CoreLocation's first fix can take a moment after a fresh permission grant or indoors.
+                // Do not stamp a just-taken photo "no GPS fix" while a fix is already on its way: wait
+                // up to two seconds and extend the window to include whatever arrives during the wait.
+                let deadline = Date().addingTimeInterval(2.0)
+                while clip.locations.isEmpty && Date() < deadline && !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    window.end = max(window.end, Date())
+                    clip = sampleStore.clip(from: window.start, to: window.end)
+                }
+            }
+            let photoLocation = SampleLookup.nearest(clip.locations, to: shutter, timestamp: \.timestamp)
+            let photoData = photoLocation.flatMap { Self.embeddedLocationJPEG(output.data, location: $0) } ?? output.data
+            let image = UIImage(data: photoData)
             let thumbnail = image.flatMap { Self.thumbnailJPEG(from: $0, maxDimension: 480) }
             var info = cameraInfo ?? currentCameraInfo(flash: flashMode)
             if let image = image {
@@ -583,10 +601,10 @@ final class CameraViewModel: ObservableObject {
                 kind: .photo,
                 source: CaptureOrigin.source,
                 options: options,
-                window: CaptureWindow(start: windowStart, shutter: shutter, end: windowEnd),
+                window: window,
                 mediaFileName: "photo.jpg",
                 mediaContentType: "image/jpeg",
-                mediaData: output.data,
+                mediaData: photoData,
                 mediaPixelWidth: image.map { Int($0.size.width * $0.scale) },
                 mediaPixelHeight: image.map { Int($0.size.height * $0.scale) },
                 thumbnailJPEG: thumbnail,
@@ -859,6 +877,46 @@ final class CameraViewModel: ObservableObject {
             hasAudio: hasAudio,
             resolution: resolution
         )
+    }
+
+    /// Adds the photo's chosen GPS fix to the JPEG's EXIF GPS dictionary without changing the
+    /// image pixels. If ImageIO cannot rewrite the metadata, the original JPEG is used unchanged.
+    private static func embeddedLocationJPEG(_ data: Data, location: LocationSample) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let type = CGImageSourceGetType(source),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] else { return nil }
+        var gps = (properties[kCGImagePropertyGPSDictionary as String] as? [String: Any]) ?? [:]
+        gps[kCGImagePropertyGPSLatitude as String] = abs(location.latitude)
+        gps[kCGImagePropertyGPSLatitudeRef as String] = location.latitude >= 0 ? "N" : "S"
+        gps[kCGImagePropertyGPSLongitude as String] = abs(location.longitude)
+        gps[kCGImagePropertyGPSLongitudeRef as String] = location.longitude >= 0 ? "E" : "W"
+        gps[kCGImagePropertyGPSAltitude as String] = abs(location.altitude)
+        gps[kCGImagePropertyGPSAltitudeRef as String] = location.altitude < 0 ? 1 : 0
+        if location.horizontalAccuracy >= 0 {
+            gps[kCGImagePropertyGPSHPositioningError as String] = location.horizontalAccuracy
+        }
+        if location.speed >= 0 {
+            gps[kCGImagePropertyGPSSpeed as String] = location.speed
+            gps[kCGImagePropertyGPSSpeedRef as String] = "K"
+        }
+        if location.course >= 0 {
+            gps[kCGImagePropertyGPSImgDirection as String] = location.course
+            gps[kCGImagePropertyGPSImgDirectionRef as String] = "T"
+        }
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let parts = Calendar(identifier: .gregorian).dateComponents(in: utc, from: location.timestamp)
+        if let year = parts.year, let month = parts.month, let day = parts.day,
+           let hour = parts.hour, let minute = parts.minute, let second = parts.second {
+            gps[kCGImagePropertyGPSDateStamp as String] = String(format: "%04d:%02d:%02d", year, month, day)
+            gps[kCGImagePropertyGPSTimeStamp as String] = String(format: "%02d:%02d:%02d", hour, minute, second)
+        }
+        var metadata = properties
+        metadata[kCGImagePropertyGPSDictionary as String] = gps
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out, type, 1, nil) else { return nil }
+        CGImageDestinationAddImageFromSource(destination, source, 0, metadata as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return out as Data
     }
 
     private static func thumbnailJPEG(from image: UIImage, maxDimension: CGFloat) -> Data? {

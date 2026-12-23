@@ -372,6 +372,21 @@ public struct CaptureWindow: Codable, Equatable, Sendable {
         self.end = end
     }
 
+    /// Photo windows start at the shutter request and end at whichever is later: the nominal
+    /// post-roll or the moment AVFoundation actually delivered the finished photo. Real captures
+    /// can take well over the 0.35 s post-roll; any GPS fix that arrives while the photo is being
+    /// processed belongs to this capture and must not be discarded by the old shutter-anchored end.
+    public static func photo(
+        shutter: Date,
+        preRollSeconds: TimeInterval,
+        postRollSeconds: TimeInterval,
+        captureCompletedAt: Date
+    ) -> CaptureWindow {
+        let start = shutter.addingTimeInterval(-max(0, preRollSeconds))
+        let nominalEnd = shutter.addingTimeInterval(max(0, postRollSeconds))
+        return CaptureWindow(start: start, shutter: shutter, end: max(nominalEnd, captureCompletedAt))
+    }
+
     public var durationSeconds: Double { max(0, end.timeIntervalSince(start)) }
 }
 
