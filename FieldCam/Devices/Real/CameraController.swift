@@ -610,7 +610,9 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     /// Photo-mode Night mode: trade ISO for a longer shutter while keeping the same auto-exposure
-    /// brightness. This is a single-exposure approximation, not Apple's multi-frame Night mode.
+    /// brightness. Apple's Night mode instead captures and fuses multiple frames over its 1–3 s
+    /// countdown; AVFoundation does not expose that computational pipeline, so this is an original
+    /// single-exposure approximation, capped at 3 s and by the active format's maxExposureDuration.
     private func startLongExposurePhotoLocked(settings: AVCapturePhotoSettings) {
         var startedCustomExposure = false
         if let device = activeDevice {
@@ -642,15 +644,17 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
-    /// Returns a longer, equivalent-brightness exposure when headroom exists. Caps the shutter at
-    /// one second and the gain at 8×, and reduces ISO so highlights are not simply overexposed.
+    /// Returns a longer, equivalent-brightness exposure when headroom exists. The shutter target
+    /// matches the system Night mode's handheld 1–3 s capture window (capped by the active
+    /// format's maxExposureDuration). The achieved gain is limited by lowering ISO no lower than
+    /// the format's minISO, so highlights are not simply overexposed.
     static func nightExposurePlan(
         durationSeconds: Double, iso: Float, minISO: Float, maxDurationSeconds: Double
     ) -> (duration: CMTime, iso: Float)? {
         guard durationSeconds.isFinite, durationSeconds > 0, iso > 0, minISO > 0,
               maxDurationSeconds.isFinite, maxDurationSeconds > durationSeconds else { return nil }
-        let longest = min(maxDurationSeconds, 1.0)
-        let gain = min(8.0, min(longest / durationSeconds, Double(iso / minISO)))
+        let longest = min(maxDurationSeconds, 3.0)
+        let gain = min(longest / durationSeconds, Double(iso / minISO))
         guard gain > 1.2 else { return nil }
         return (CMTime(seconds: durationSeconds * gain, preferredTimescale: 1_000_000_000), max(minISO, iso / Float(gain)))
     }

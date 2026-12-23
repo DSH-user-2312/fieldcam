@@ -260,7 +260,7 @@ struct SettingsScreen: View {
                 icon: "moon.stars.fill",
                 tint: Theme.violet,
                 title: "Night mode (long exposure)",
-                subtitle: "Photo mode only. Uses a longer exposure (up to 1 s) at lower ISO for low light; hold steady.",
+                subtitle: "Photo mode only. Longer exposure (up to 3 s, hardware-limited) at lower ISO; hold steady.",
                 isOn: binding(\.nightModeEnabled)
             )
             Divider().overlay(Theme.hairline)

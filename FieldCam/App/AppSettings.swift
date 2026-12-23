@@ -104,7 +104,7 @@ struct AppSettings: Codable, Equatable {
     var appearance: AppAppearance = .system
     var videoResolution: VideoResolution = .hd1080
     var videoFrameRate: VideoFrameRate = .fps30
-    /// Photo-mode long-exposure night mode (lower ISO for up to one second).
+    /// Photo-mode long-exposure night mode (lower ISO for up to three seconds).
     var nightModeEnabled: Bool = false
 
     enum CodingKeys: String, CodingKey {
