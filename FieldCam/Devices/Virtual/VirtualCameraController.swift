@@ -25,6 +25,8 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var isCapturingPhoto = false
     @Published private(set) var isTorchOn = false
     @Published private(set) var videoMode = false
+    @Published private(set) var videoFrameRate = 30
+    @Published private(set) var luminance: Double?
 
     var onPhotoCaptured: ((Result<PhotoCaptureOutput, Error>) -> Void)?
     var onVideoStarted: (() -> Void)?
@@ -37,6 +39,8 @@ final class CameraController: NSObject, ObservableObject {
     private var desiredLens: CameraLens = .wide
     private var desiredZoom: CGFloat = 1.0
     private var desiredVideoMode = false
+    private var desiredVideoResolution: VideoResolution = .hd1080
+    private var desiredVideoFrameRate: VideoFrameRate = .fps30
     private var exposureBias: Double = 0
     private var focusPoint: CGPoint?
     private var recordingStartDate: Date?
@@ -123,6 +127,15 @@ final class CameraController: NSObject, ObservableObject {
         desiredVideoMode = enabled
         if isConfigured {
             videoMode = enabled
+            onStateChanged?()
+        }
+    }
+
+    func setVideoConfiguration(resolution: VideoResolution, frameRate: VideoFrameRate) {
+        desiredVideoResolution = resolution
+        desiredVideoFrameRate = frameRate
+        if !isRecording {
+            videoFrameRate = frameRate.rawValue
             onStateChanged?()
         }
     }
@@ -241,6 +254,8 @@ final class CameraController: NSObject, ObservableObject {
         let zoom = displayZoom
         let capturePosition = position
         let bias = exposureBias
+        let outputSize = CGSize(width: desiredVideoResolution.pixelWidth, height: desiredVideoResolution.pixelHeight)
+        let outputFPS = Int32(desiredVideoFrameRate.rawValue)
         let thumbnail = SimulatedSceneRenderer.thumbnailJPEG(
             elapsed: startElapsed + 0.2,
             zoom: zoom,
@@ -256,6 +271,8 @@ final class CameraController: NSObject, ObservableObject {
                 let fileURL = try await SimulatedSceneRenderer.renderVideo(
                     to: tempURL,
                     duration: duration,
+                    fps: outputFPS,
+                    size: outputSize,
                     startDate: start,
                     startElapsed: startElapsed,
                     zoom: zoom,
@@ -272,8 +289,8 @@ final class CameraController: NSObject, ObservableObject {
                     thumbnailJPEG: thumbnail,
                     fileName: "video.mp4",
                     contentType: "video/mp4",
-                    pixelWidth: Int(SimulatedSceneRenderer.videoSize.width),
-                    pixelHeight: Int(SimulatedSceneRenderer.videoSize.height)
+                    pixelWidth: Int(outputSize.width),
+                    pixelHeight: Int(outputSize.height)
                 )
                 await MainActor.run {
                     self.onVideoFinished?(.success(output))

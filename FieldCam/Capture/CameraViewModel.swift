@@ -147,6 +147,7 @@ final class CameraViewModel: ObservableObject {
     func settingsDidChange(_ newSettings: AppSettings) {
         flashMode = newSettings.flashSetting
         timerSeconds = newSettings.timerSeconds
+        camera.setVideoConfiguration(resolution: newSettings.videoResolution, frameRate: newSettings.videoFrameRate)
         applySensors()
         camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
@@ -192,11 +193,13 @@ final class CameraViewModel: ObservableObject {
     // MARK: Starting / stopping inputs
 
     private func startCurrentMode() {
+        let settings = currentSettings
         cameraAuthStatus = camera.authorizationStatus
         cameraUnavailable = false
         cameraReady = false
         camera.start()
         applySensors()
+        camera.setVideoConfiguration(resolution: settings.videoResolution, frameRate: settings.videoFrameRate)
         camera.setVideoMode(videoEnabled)
         camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
@@ -217,9 +220,12 @@ final class CameraViewModel: ObservableObject {
         let settings = currentSettings
         locationTracker.update(location: settings.recordLocation, heading: settings.recordOrientation)
         let wantsMotion = settings.recordSensors || settings.recordOrientation
+        // In Video mode sample motion at the camera's active frame rate so telemetry and frames
+        // share a cadence. Photo mode keeps the user's explicit sensor sample-rate preference.
+        let motionRate = videoEnabled ? Double(camera.videoFrameRate) : settings.sensorSampleRateHz
         if wantsMotion {
-            if !motionTrackerRunning || abs(motionTracker.currentRateHz - settings.sensorSampleRateHz) > 0.01 {
-                motionTracker.start(rateHz: settings.sensorSampleRateHz)
+            if !motionTrackerRunning || abs(motionTracker.currentRateHz - motionRate) > 0.01 {
+                motionTracker.start(rateHz: motionRate)
                 motionTrackerRunning = true
             }
         } else if motionTrackerRunning {
@@ -238,6 +244,7 @@ final class CameraViewModel: ObservableObject {
         let display = displayMultiplier(lens: camera.lens, deviceZoom: Double(camera.zoomFactor))
         zoomReadout = display
         selectedLensChip = matchingChip(for: display)
+        applySensors()
     }
 
     // MARK: Live sensor snapshots (real hardware)
@@ -326,6 +333,7 @@ final class CameraViewModel: ObservableObject {
         videoEnabled = enabled
         haptic(.medium)
         camera.setVideoMode(enabled)
+        applySensors()
         camera.setTorch(enabled: enabled && flashMode == .on)
     }
 

@@ -13,6 +13,9 @@ struct RenderedShareSheet: View {
 
     private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
     private var isVideo: Bool { loaded.manifest.kind == .video }
+    private var offeredFields: [ShareOverlayField] {
+        ShareOverlayField.allCases.filter { $0 != .audioSpectrum || isVideo }
+    }
 
     var body: some View {
         NavigationStack {
@@ -93,8 +96,8 @@ struct RenderedShareSheet: View {
             HStack {
                 SectionHeading(title: "Data to embed")
                 Spacer()
-                Button(selectedFields.count == ShareOverlayField.allCases.count ? "Clear" : "Select all") {
-                    fieldsRaw = selectedFields.count == ShareOverlayField.allCases.count ? "" : ShareOverlayField.defaultSelectionRawValue
+                Button(selectedFields.count == offeredFields.count ? "Clear" : "Select all") {
+                    fieldsRaw = selectedFields.count == offeredFields.count ? "" : ShareOverlayField.rawValue(for: Set(offeredFields))
                     if !renderModel.isRendering { renderModel.reset() }
                 }
                 .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -102,7 +105,7 @@ struct RenderedShareSheet: View {
                 .buttonStyle(.plain)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(ShareOverlayField.allCases) { field in
+                ForEach(offeredFields) { field in
                     let isOn = selectedFields.contains(field)
                     Button { toggle(field) } label: {
                         HStack(spacing: 8) {

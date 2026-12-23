@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 45 Swift sources = 25 shared app + 7 real-device + 13 core (all core
+**Production app target:** 46 Swift sources = 26 shared app + 7 real-device + 13 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 48 Swift sources = 25 shared app + 9 virtual-device + 14 core. It is
+**Virtual device target:** 49 Swift sources = 26 shared app + 9 virtual-device + 14 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -195,6 +195,10 @@ move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.js
 - Video window: recording start minus pre-roll to recording end plus post-roll, with no fixed
   duration cap. The 4 s harness fixture sets both rolls to zero. The virtual target also has no
   fixed cap; it renders at stop.
+- Video frame rate is chosen from `VideoFrameRate` (24/30/60) after applying the selected
+  `VideoResolution` preset; unsupported combinations fall back. In video mode `MotionTracker` is
+  restarted at the active camera frame rate to keep motion sampling cadence aligned with frames.
+  A low-rate `AVCaptureVideoDataOutput` tap supplies average scene luminance for the camera badge.
 - `CaptureSampleStore` keeps bounded, per-stream sample arrays and clips them for photo windows and
   the live HUD. During video recording, a `CaptureTelemetryRecorder` appends samples to JSON-Lines
   logs on disk (seeded with the pre-roll) so the whole recording is available without unbounded
@@ -275,7 +279,12 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - Media is played with AVKit `VideoPlayer` and images with `ZoomableImageView`. A shared
   `PlaybackClock` owns the video player, observes its frame-rate cadence and publishes the current
   time. `PlaybackSnapshot` binary-searches the nearest location/heading/orientation/sensor sample
-  to the frame so the playback readout card and compass/attitude readouts follow the video.
+  to the frame so the playback readout card and compass/attitude readouts follow the video. The
+  card also embeds a GPS map with a current-frame marker and a 16-band FFT audio spectrum.
+  `AudioSpectrumAnalyzer` decodes the movie's audio to mono Float32 LPCM at 11,025 Hz, runs a
+  1024-point Hann-windowed vDSP FFT at 30 frames per second, groups bins into logarithmically
+  spaced 60 Hz–5 kHz bands, and normalises each frame. This analysis is derived on demand, not
+  stored in the capture archive.
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
   text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. There
   is no full-width panel: the frame between and around the chips remains transparent. Video
@@ -349,10 +358,10 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 25 shared app files + 7 real-device files + 13 core files (core
+- Production `FieldCam` target: 26 shared app files + 7 real-device files + 13 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
-- Virtual `FieldCamVirtualDevice` target: the same 25 shared app files + 9 virtual-device files +
+- Virtual `FieldCamVirtualDevice` target: the same 26 shared app files + 9 virtual-device files +
   all 14 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally

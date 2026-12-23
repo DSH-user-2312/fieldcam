@@ -88,6 +88,8 @@ struct CameraScreen: View {
                 || oldValue.recordOrientation != newValue.recordOrientation
                 || oldValue.recordSensors != newValue.recordSensors
                 || oldValue.sensorSampleRateHz != newValue.sensorSampleRateHz
+                || oldValue.videoResolution != newValue.videoResolution
+                || oldValue.videoFrameRate != newValue.videoFrameRate
             guard affectsCamera else { return }
             model.settingsDidChange(newValue)
         }
@@ -278,6 +280,10 @@ struct CameraScreen: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            HStack {
+                Spacer()
+                CameraLiveMetricsView(camera: model.camera, showFPS: model.videoEnabled)
+            }
         }
         .padding(.top, 10)
     }
@@ -729,6 +735,33 @@ private struct MovableHUD: View {
 
     private func clampFraction(_ value: Double) -> CGFloat {
         CGFloat(min(max(value, 0), 1))
+    }
+}
+
+struct CameraLiveMetricsView: View {
+    @ObservedObject var camera: CameraController
+    let showFPS: Bool
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            if showFPS {
+                Text("FPS \(camera.videoFrameRate)")
+                    .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityIdentifier("camera.fpsCounter")
+            }
+            if let luminance = camera.luminance {
+                Text("LIGHT \(Int((luminance * 100).rounded()))%")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .accessibilityIdentifier("camera.luminance")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 0.8))
+        .accessibilityElement(children: .contain)
     }
 }
 

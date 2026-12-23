@@ -92,8 +92,10 @@ final class PlaybackClock: ObservableObject {
     @Published private(set) var currentTime: TimeInterval = 0
     @Published private(set) var nominalFrameRate: Double = 30
     @Published private(set) var isPlaying = false
+    @Published private(set) var audioSpectrum: AudioSpectrumAnalysis?
 
     private var loadedURL: URL?
+    private var audioTask: Task<Void, Never>?
     private var timeObserver: Any?
     private var statusObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
@@ -118,6 +120,15 @@ final class PlaybackClock: ObservableObject {
         currentTime = 0
         isPlaying = false
         nominalFrameRate = 30
+        audioSpectrum = nil
+        audioTask?.cancel()
+        audioTask = Task.detached(priority: .utility) { [weak self] in
+            let analysis = AudioSpectrumAnalyzer.analyze(url: url)
+            await MainActor.run {
+                guard let self, self.loadedURL == url else { return }
+                self.audioSpectrum = analysis
+            }
+        }
         installTimeObserver(framesPerSecond: 30)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
@@ -140,6 +151,9 @@ final class PlaybackClock: ObservableObject {
         player.pause()
         player.replaceCurrentItem(with: nil)
         loadedURL = nil
+        audioTask?.cancel()
+        audioTask = nil
+        audioSpectrum = nil
         currentTime = 0
         isPlaying = false
     }

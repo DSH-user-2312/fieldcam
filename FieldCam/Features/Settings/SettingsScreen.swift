@@ -281,6 +281,28 @@ struct SettingsScreen: View {
             )
             Divider().overlay(Theme.hairline)
             VStack(alignment: .leading, spacing: 7) {
+                Text("Video resolution")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                ChipSelector(
+                    options: VideoResolution.allCases.map { ChipOption(value: $0, label: $0.label) },
+                    selection: binding(\.videoResolution)
+                )
+            }
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Video frame rate")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                ChipSelector(
+                    options: VideoFrameRate.allCases.map { ChipOption(value: $0, label: $0.label) },
+                    selection: binding(\.videoFrameRate)
+                )
+            }
+            Text("Video only. If the camera cannot combine the requested resolution and frame rate, it falls back to the closest supported format; the live FPS counter shows what is actually active.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 7) {
                 Text("Self-timer")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)

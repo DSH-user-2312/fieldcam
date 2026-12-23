@@ -49,6 +49,41 @@ enum AppAppearance: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// User-selectable video capture sizes. The real camera falls back to the closest supported format.
+enum VideoResolution: String, CaseIterable, Codable, Identifiable {
+    case hd720
+    case hd1080
+    case uhd4K
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .hd720: return "720p"
+        case .hd1080: return "1080p"
+        case .uhd4K: return "4K"
+        }
+    }
+
+    var pixelWidth: Int {
+        switch self {
+        case .hd720: return 720
+        case .hd1080: return 1080
+        case .uhd4K: return 2160
+        }
+    }
+
+    var pixelHeight: Int { pixelWidth * 16 / 9 }
+}
+
+enum VideoFrameRate: Int, CaseIterable, Codable, Identifiable {
+    case fps24 = 24
+    case fps30 = 30
+    case fps60 = 60
+
+    var id: Int { rawValue }
+    var label: String { "\(rawValue) fps" }
+}
+
 /// User preferences persisted between launches. Video mode is intentionally NOT stored here:
 /// the camera always launches in Photo mode (the default camera mode).
 struct AppSettings: Codable, Equatable {
@@ -67,6 +102,8 @@ struct AppSettings: Codable, Equatable {
     var hudPositionY: Double = 0
     var hapticsEnabled: Bool = true
     var appearance: AppAppearance = .system
+    var videoResolution: VideoResolution = .hd1080
+    var videoFrameRate: VideoFrameRate = .fps30
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
@@ -74,6 +111,7 @@ struct AppSettings: Codable, Equatable {
         case gridEnabled, timerSeconds, flashModeRaw, showLiveHUD, hapticsEnabled
         case hudPositionX, hudPositionY
         case appearance
+        case videoResolution, videoFrameRate
     }
 
     init() {}
@@ -94,6 +132,8 @@ struct AppSettings: Codable, Equatable {
         hudPositionY = try c.decodeIfPresent(Double.self, forKey: .hudPositionY) ?? 0
         hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
         appearance = try c.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system
+        videoResolution = try c.decodeIfPresent(VideoResolution.self, forKey: .videoResolution) ?? .hd1080
+        videoFrameRate = try c.decodeIfPresent(VideoFrameRate.self, forKey: .videoFrameRate) ?? .fps30
     }
 
     var flashSetting: FlashSetting {

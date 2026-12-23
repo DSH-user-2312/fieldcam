@@ -14,6 +14,7 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
     case acceleration
     case rotation
     case pressure
+    case audioSpectrum
 
     var id: String { rawValue }
 
@@ -29,6 +30,7 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .acceleration: return "Acceleration"
         case .rotation: return "Rotation rate"
         case .pressure: return "Pressure"
+        case .audioSpectrum: return "Audio spectrum"
         }
     }
 
@@ -44,6 +46,7 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .acceleration: return "ACCELERATION"
         case .rotation: return "ROTATION"
         case .pressure: return "PRESSURE"
+        case .audioSpectrum: return "AUDIO SPECTRUM"
         }
     }
 
@@ -59,6 +62,7 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .acceleration: return "bolt"
         case .rotation: return "gyroscope"
         case .pressure: return "gauge"
+        case .audioSpectrum: return "waveform"
         }
     }
 
@@ -314,7 +318,8 @@ enum RenderedMediaExporter {
             throw RenderedMediaExportError.exportFailed(reader.error?.localizedDescription ?? "Could not start reading the movie.")
         }
 
-        let overlay = ShareOverlayRenderer(manifest: loaded.manifest, fields: fields)
+        let audioSpectrum = fields.contains(.audioSpectrum) ? AudioSpectrumAnalyzer.analyze(url: loaded.mediaURL) : nil
+        let overlay = ShareOverlayRenderer(manifest: loaded.manifest, fields: fields, audioSpectrum: audioSpectrum)
         let durationSeconds = max(0.001, duration.seconds)
         var lastReported = -1.0
         var frameCount = 0
@@ -504,12 +509,14 @@ enum RenderedMediaExporter {
 struct ShareOverlayRenderer {
     let manifest: CaptureManifest
     let fields: [ShareOverlayField]
+    private let audioSpectrum: AudioSpectrumAnalysis?
     private let dateFormatter: DateFormatter
     private let ciContext: CIContext
 
-    init(manifest: CaptureManifest, fields: Set<ShareOverlayField>) {
+    init(manifest: CaptureManifest, fields: Set<ShareOverlayField>, audioSpectrum: AudioSpectrumAnalysis? = nil) {
         self.manifest = manifest
         self.fields = ShareOverlayField.allCases.filter { fields.contains($0) }
+        self.audioSpectrum = audioSpectrum
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: manifest.device.timeZoneIdentifier) ?? .current
@@ -566,6 +573,8 @@ struct ShareOverlayRenderer {
         case .pressure:
             guard let pressure = snapshot.sensor?.pressureHectopascals else { return "—" }
             return String(format: "%.1f hPa", pressure)
+        case .audioSpectrum:
+            return ""
         }
     }
 
@@ -577,12 +586,15 @@ struct ShareOverlayRenderer {
         let width = size.width - margin * 2
         let columnGap = 16 * u
         let columnWidth = (width - columnGap) / 2
-        let entries = fields.map { (field: $0, value: value(for: $0, snapshot: snapshot)) }
+        let entries = fields.filter { $0 != .audioSpectrum }.map { (field: $0, value: value(for: $0, snapshot: snapshot)) }
         let rows = (entries.count + 1) / 2
         let rowHeight = 40 * u
         let rowGap = 8 * u
         let headerChipHeight = 22 * u
-        let contentHeight = padding * 2 + headerChipHeight + 8 * u + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap
+        let showsAudioSpectrum = fields.contains(.audioSpectrum) && audioSpectrum != nil
+        let waveGap = 8 * u
+        let waveHeight = 30 * u
+        let contentHeight = padding * 2 + headerChipHeight + 8 * u + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap + (showsAudioSpectrum ? waveGap + waveHeight : 0)
         let panel = CGRect(x: margin, y: size.height - margin - contentHeight, width: width, height: contentHeight)
 
         // Only the small chips behind the header and each reading get a backdrop. Everything
@@ -641,6 +653,40 @@ struct ShareOverlayRenderer {
                 drawChip(CGRect(x: chipX, y: rowY - 4 * u, width: chipWidth, height: rowHeight - 2 * u))
                 label.draw(at: CGPoint(x: textX, y: rowY), withAttributes: labelAttributes)
                 value.draw(at: CGPoint(x: textX, y: rowY + 12 * u), withAttributes: valueAttributes)
+            }
+        }
+        if showsAudioSpectrum, let audioSpectrum, let frame = audioSpectrum.frame(at: snapshot.playbackTime) {
+            let waveY = top + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap + waveGap
+            let waveRect = CGRect(x: panel.minX, y: waveY, width: width, height: waveHeight)
+            drawChip(waveRect)
+            let waveLabel = "MIC · AUDIO SPECTRUM" as NSString
+            let waveLabelAttributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 7.5 * u, weight: .heavy),
+                .foregroundColor: UIColor(white: 1, alpha: 0.62),
+                .kern: 0.5 * u
+            ]
+            let waveLabelSize = waveLabel.size(withAttributes: waveLabelAttributes)
+            waveLabel.draw(
+                at: CGPoint(x: waveRect.minX + 8 * u, y: waveRect.midY - waveLabelSize.height / 2),
+                withAttributes: waveLabelAttributes
+            )
+            let barsLeft = waveRect.minX + 8 * u + waveLabelSize.width + 10 * u
+            let barsRight = waveRect.maxX - 8 * u
+            let count = max(1, frame.levels.count)
+            let barGap = 2 * u
+            let barWidth = (barsRight - barsLeft - barGap * CGFloat(count - 1)) / CGFloat(count)
+            let barsBottom = waveRect.maxY - 6 * u
+            let barsHeight = waveHeight - 12 * u
+            for (index, level) in frame.levels.enumerated() {
+                let height = max(1.5 * u, barsHeight * CGFloat(max(0, min(1, level))))
+                let item = CGRect(
+                    x: barsLeft + CGFloat(index) * (barWidth + barGap),
+                    y: barsBottom - height,
+                    width: barWidth, height: height
+                )
+                let path = UIBezierPath(roundedRect: item, cornerRadius: min(barWidth, height) / 2)
+                UIColor(red: 0.31, green: 0.82, blue: 0.77, alpha: 0.94).setFill()
+                path.fill()
             }
         }
     }

@@ -3,6 +3,17 @@ import AVFoundation
 import UIKit
 import Combine
 import SwiftUI
+import CoreImage
+
+private extension VideoResolution {
+    var sessionPresets: [AVCaptureSession.Preset] {
+        switch self {
+        case .hd720: return [.hd1280x720]
+        case .hd1080: return [.hd1920x1080]
+        case .uhd4K: return [.hd4K3840x2160, .hd1920x1080]
+        }
+    }
+}
 
 /// AVFoundation camera pipeline: photo capture, 1080p movie recording with optional audio,
 /// lens switching, zoom, focus/exposure, flash and torch.
@@ -17,6 +28,10 @@ final class CameraController: NSObject, ObservableObject {
     private let sessionQueue = DispatchQueue(label: "com.fieldcam.camera.session")
     private let photoOutput = AVCapturePhotoOutput()
     private let movieOutput = AVCaptureMovieFileOutput()
+    private let videoDataOutput = AVCaptureVideoDataOutput()
+    private let videoDataQueue = DispatchQueue(label: "com.fieldcam.camera.video-data")
+    private let luminanceContext = CIContext(options: nil)
+    private var lastLuminanceTime = Date.distantPast
 
     // Session-queue-owned state.
     private var configured = false
@@ -24,6 +39,8 @@ final class CameraController: NSObject, ObservableObject {
     private var desiredLens: CameraLens = .wide
     private var desiredZoom: CGFloat = 1.0
     private var desiredVideoMode = false
+    private var desiredVideoResolution: VideoResolution = .hd1080
+    private var desiredVideoFrameRate: VideoFrameRate = .fps30
     private var videoInput: AVCaptureDeviceInput?
     private var audioInput: AVCaptureDeviceInput?
     private var activeDevice: AVCaptureDevice?
@@ -54,6 +71,9 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var isCapturingPhoto = false
     @Published private(set) var isTorchOn = false
     @Published private(set) var videoMode = false
+    @Published private(set) var videoFrameRate = 30
+    /// Average camera-scene luminance (0…1), sampled from the live video stream.
+    @Published private(set) var luminance: Double?
 
     var onPhotoCaptured: ((Result<PhotoCaptureOutput, Error>) -> Void)?
     var onVideoStarted: (() -> Void)?
@@ -232,11 +252,11 @@ final class CameraController: NSObject, ObservableObject {
         videoInput = nil
         audioInput = nil
 
-        let preset: AVCaptureSession.Preset = desiredVideoMode ? .hd1920x1080 : .photo
-        if session.canSetSessionPreset(preset) {
+        let presetCandidates: [AVCaptureSession.Preset] = desiredVideoMode
+            ? (desiredVideoResolution.sessionPresets + [.high])
+            : [.photo, .hd1920x1080, .high]
+        if let preset = presetCandidates.first(where: { session.canSetSessionPreset($0) }) {
             session.sessionPreset = preset
-        } else if session.canSetSessionPreset(.high) {
-            session.sessionPreset = .high
         }
 
         if !session.outputs.contains(photoOutput), session.canAddOutput(photoOutput) {
@@ -244,6 +264,11 @@ final class CameraController: NSObject, ObservableObject {
         }
         if !session.outputs.contains(movieOutput), session.canAddOutput(movieOutput) {
             session.addOutput(movieOutput)
+        }
+        if !session.outputs.contains(videoDataOutput), session.canAddOutput(videoDataOutput) {
+            videoDataOutput.alwaysDiscardsLateVideoFrames = true
+            videoDataOutput.setSampleBufferDelegate(self, queue: videoDataQueue)
+            session.addOutput(videoDataOutput)
         }
 
         do {
@@ -277,6 +302,17 @@ final class CameraController: NSObject, ObservableObject {
         let clampedZoom = max(1.0, min(desiredZoom, maxZoom))
         do {
             try device.lockForConfiguration()
+            if desiredVideoMode {
+                let targetFPS = Double(desiredVideoFrameRate.rawValue)
+                let supportsTarget = device.activeFormat.videoSupportedFrameRateRanges.contains {
+                    targetFPS >= $0.minFrameRate && targetFPS <= $0.maxFrameRate
+                }
+                if supportsTarget {
+                    let duration = CMTime(value: 1, timescale: CMTimeScale(desiredVideoFrameRate.rawValue))
+                    device.activeVideoMinFrameDuration = duration
+                    device.activeVideoMaxFrameDuration = duration
+                }
+            }
             device.videoZoomFactor = min(clampedZoom, device.activeFormat.videoMaxZoomFactor)
             if device.isFocusModeSupported(.continuousAutoFocus) {
                 device.focusMode = .continuousAutoFocus
@@ -289,6 +325,10 @@ final class CameraController: NSObject, ObservableObject {
             // Zoom setup failure is non-fatal; capture still works at default zoom.
         }
         desiredZoom = clampedZoom
+        let activeDuration = device.activeVideoMinFrameDuration
+        let snapshotFrameRate = (desiredVideoMode && activeDuration.isValid && activeDuration.seconds > 0)
+            ? Int((1.0 / activeDuration.seconds).rounded())
+            : desiredVideoFrameRate.rawValue
 
         if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
@@ -312,6 +352,7 @@ final class CameraController: NSObject, ObservableObject {
         let snapshotZoom = clampedZoom
         let snapshotVideo = desiredVideoMode
         let snapshotMagnifications = Self.lensMagnifications(for: snapshotPosition)
+        let snapshotFPS = snapshotFrameRate
         onMain {
             self.isConfigured = true
             self.isUnavailable = false
@@ -323,6 +364,7 @@ final class CameraController: NSObject, ObservableObject {
             self.maxZoomFactor = snapshotMaxZoom
             self.zoomFactor = snapshotZoom
             self.videoMode = snapshotVideo
+            self.videoFrameRate = snapshotFPS
             self.onStateChanged?()
         }
     }
@@ -347,6 +389,18 @@ final class CameraController: NSObject, ObservableObject {
                 self.applyConfigurationLocked(startIfNeeded: false)
                 AVCaptureDevice.requestAccess(for: .audio) { _ in apply() }
             } else {
+                self.applyConfigurationLocked(startIfNeeded: false)
+            }
+        }
+    }
+
+    func setVideoConfiguration(resolution: VideoResolution, frameRate: VideoFrameRate) {
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            let changed = self.desiredVideoResolution != resolution || self.desiredVideoFrameRate != frameRate
+            self.desiredVideoResolution = resolution
+            self.desiredVideoFrameRate = frameRate
+            if changed, self.configured {
                 self.applyConfigurationLocked(startIfNeeded: false)
             }
         }
@@ -542,6 +596,37 @@ final class CameraController: NSObject, ObservableObject {
     }
 }
 
+
+// MARK: - Live video analytics (luminance)
+
+extension CameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        // We only need a low-rate estimate for the live lighting readout; discard the rest cheaply.
+        let now = Date()
+        guard now.timeIntervalSince(lastLuminanceTime) >= 0.25 else { return }
+        lastLuminanceTime = now
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let image = CIImage(cvPixelBuffer: pixelBuffer)
+        let areaAverage = image.applyingFilter("CIAreaAverage", parameters: [
+            kCIInputExtentKey: CIVector(cgRect: image.extent)
+        ])
+        var rgba = [UInt8](repeating: 0, count: 4)
+        luminanceContext.render(
+            areaAverage,
+            toBitmap: &rgba,
+            rowBytes: 4,
+            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+            format: .RGBA8,
+            colorSpace: CGColorSpaceCreateDeviceRGB()
+        )
+        let value = (0.2126 * Double(rgba[0]) + 0.7152 * Double(rgba[1]) + 0.0722 * Double(rgba[2])) / 255.0
+        DispatchQueue.main.async { [weak self] in
+            self?.luminance = value
+        }
+        _ = output; _ = connection
+    }
+}
+
 // MARK: - AVCapturePhotoCaptureDelegate
 
 extension CameraController: AVCapturePhotoCaptureDelegate {
@@ -600,9 +685,19 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
                 let byteSize = (attributes?[.size] as? NSNumber)?.intValue ?? 0
                 if byteSize > 0 {
                     let elapsed = start.map { Date().timeIntervalSince($0) } ?? 0
-                    let duration = max(0.2, elapsed)
+                    let asset = AVURLAsset(url: outputFileURL)
+                    let assetDuration = asset.duration.seconds
+                    let duration = (assetDuration.isFinite && assetDuration > 0) ? assetDuration : max(0.2, elapsed)
+                    let videoTrack = asset.tracks(withMediaType: .video).first
+                    let transformed = videoTrack.map { $0.naturalSize.applying($0.preferredTransform) }
+                    let pixelWidth = Int(abs(transformed?.width ?? 1080))
+                    let pixelHeight = Int(abs(transformed?.height ?? 1920))
                     let thumbnail = CameraController.makeVideoThumbnail(url: outputFileURL, duration: duration)
-                    result = .success(VideoCaptureOutput(fileURL: outputFileURL, duration: duration, hasAudio: hasAudio, capturedAt: Date(), thumbnailJPEG: thumbnail))
+                    result = .success(VideoCaptureOutput(
+                        fileURL: outputFileURL, duration: duration, hasAudio: hasAudio,
+                        capturedAt: Date(), thumbnailJPEG: thumbnail,
+                        pixelWidth: max(1, pixelWidth), pixelHeight: max(1, pixelHeight)
+                    ))
                 } else {
                     result = .failure(CameraControllerError.recordingFailed("The recorded video could not be read."))
                 }
