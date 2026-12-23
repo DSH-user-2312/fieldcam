@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 41 Swift sources = 21 shared app + 7 real-device + 13 core (all core
+**Production app target:** 45 Swift sources = 25 shared app + 7 real-device + 13 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 44 Swift sources = 21 shared app + 9 virtual-device + 14 core. It is
+**Virtual device target:** 48 Swift sources = 25 shared app + 9 virtual-device + 14 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -318,10 +318,10 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 21 shared app files + 7 real-device files + 13 core files (core
+- Production `FieldCam` target: 25 shared app files + 7 real-device files + 13 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
-- Virtual `FieldCamVirtualDevice` target: the same 21 shared app files + 9 virtual-device files +
+- Virtual `FieldCamVirtualDevice` target: the same 25 shared app files + 9 virtual-device files +
   all 14 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally

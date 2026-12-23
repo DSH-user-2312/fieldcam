@@ -617,28 +617,7 @@ struct OverviewTabView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeading(title: "Data summary")
             if let location = manifest.summary.location {
-                let rows: [(String, String)]
-                if manifest.kind == .photo {
-                    let point = location.nearestLocation(to: manifest.window.shutter)
-                    rows = [
-                        ("Fixes", "\(location.sampleCount)"),
-                        ("Location", "\(AppFormat.coordinate(point.latitude, isLatitude: true)), \(AppFormat.coordinate(point.longitude, isLatitude: false))"),
-                        ("Altitude", String(format: "%.1f m (±%.1f m)", point.altitude, point.verticalAccuracy)),
-                        ("Horizontal accuracy", String(format: "±%.1f m", point.horizontalAccuracy)),
-                        ("Fix time (UTC)", DateCoding.iso8601String(from: point.timestamp))
-                    ]
-                } else {
-                    rows = [
-                        ("Fixes", "\(location.sampleCount)"),
-                        ("Distance travelled", String(format: "%.1f m", location.distanceMeters)),
-                        ("Mean speed", String(format: "%.2f m/s", location.meanSpeedMetersPerSecond)),
-                        ("Max speed", String(format: "%.2f m/s", location.maxSpeedMetersPerSecond)),
-                        ("Start", "\(AppFormat.coordinate(location.start.latitude, isLatitude: true)), \(AppFormat.coordinate(location.start.longitude, isLatitude: false))"),
-                        ("End", "\(AppFormat.coordinate(location.end.latitude, isLatitude: true)), \(AppFormat.coordinate(location.end.longitude, isLatitude: false))"),
-                        ("Start altitude", String(format: "%.1f m (±%.1f m)", location.start.altitude, location.start.verticalAccuracy))
-                    ]
-                }
-                SummaryCard(title: "Location", icon: "location.fill", tint: Theme.teal, rows: rows)
+                SummaryCard(title: "Location", icon: "location.fill", tint: Theme.teal, rows: locationSummaryRows(location))
             }
             if let orientation = manifest.summary.orientation {
                 SummaryCard(title: "Orientation & bearing", icon: "safari.fill", tint: Theme.sky, rows: [
@@ -664,6 +643,28 @@ struct OverviewTabView: View {
                 ])
             }
         }
+    }
+
+    private func locationSummaryRows(_ location: LocationSummary) -> [(String, String)] {
+        if manifest.kind == .photo {
+            let point = location.nearestLocation(to: manifest.window.shutter)
+            return [
+                ("Fixes", "\(location.sampleCount)"),
+                ("Location", "\(AppFormat.coordinate(point.latitude, isLatitude: true)), \(AppFormat.coordinate(point.longitude, isLatitude: false))"),
+                ("Altitude", String(format: "%.1f m (±%.1f m)", point.altitude, point.verticalAccuracy)),
+                ("Horizontal accuracy", String(format: "±%.1f m", point.horizontalAccuracy)),
+                ("Fix time (UTC)", DateCoding.iso8601String(from: point.timestamp))
+            ]
+        }
+        return [
+            ("Fixes", "\(location.sampleCount)"),
+            ("Distance travelled", String(format: "%.1f m", location.distanceMeters)),
+            ("Mean speed", String(format: "%.2f m/s", location.meanSpeedMetersPerSecond)),
+            ("Max speed", String(format: "%.2f m/s", location.maxSpeedMetersPerSecond)),
+            ("Start", "\(AppFormat.coordinate(location.start.latitude, isLatitude: true)), \(AppFormat.coordinate(location.start.longitude, isLatitude: false))"),
+            ("End", "\(AppFormat.coordinate(location.end.latitude, isLatitude: true)), \(AppFormat.coordinate(location.end.longitude, isLatitude: false))"),
+            ("Start altitude", String(format: "%.1f m (±%.1f m)", location.start.altitude, location.start.verticalAccuracy))
+        ]
     }
 
     private var integrityCard: some View {
