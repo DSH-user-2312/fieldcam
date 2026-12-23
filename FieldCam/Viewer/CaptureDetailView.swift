@@ -71,6 +71,7 @@ struct CaptureDetailView: View {
     @EnvironmentObject private var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = CaptureDetailModel()
+    @StateObject private var playback = PlaybackClock()
 
     @State private var selectedTab: DetailTab = .overview
     @State private var sheet: DetailSheet?
@@ -78,6 +79,7 @@ struct CaptureDetailView: View {
     @State private var renameDraft = ""
     @State private var showDeleteDialog = false
     @State private var showFullScreen = false
+    @State private var showRenderedShare = false
 
     private var currentRecord: CaptureRecord {
         library.records.first { $0.id == record.id } ?? record
@@ -101,6 +103,9 @@ struct CaptureDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 heroSection
                 titleAndActions
+                if currentRecord.kind == .video, let loaded = model.loaded {
+                    PlaybackReadoutCard(loaded: loaded, playback: playback)
+                }
                 tabStrip
                 tabContent
                     .alert("FieldCam", isPresented: Binding(
@@ -146,14 +151,24 @@ struct CaptureDetailView: View {
             }
         }
         .task(id: record.id) {
+            playback.unload()
             await model.load(zipURL: library.zipURL(for: record))
+            if let loaded = model.loaded, loaded.manifest.kind == .video {
+                playback.load(url: loaded.mediaURL)
+            }
         }
+        .onDisappear { playback.pause() }
         .sheet(item: $sheet) { active in
             switch active.kind {
             case .share(let items):
                 ShareSheet(items: items)
             case .raw(let selection):
                 RawFileSheet(selection: selection)
+            }
+        }
+        .sheet(isPresented: $showRenderedShare) {
+            if let loaded = model.loaded {
+                RenderedShareSheet(loaded: loaded)
             }
         }
         .alert("Rename capture", isPresented: $showRenameAlert) {
@@ -208,7 +223,7 @@ struct CaptureDetailView: View {
                 .padding(20)
             } else if let loaded = model.loaded {
                 if loaded.manifest.kind == .video {
-                    CaptureVideoPlayer(url: loaded.mediaURL)
+                    CaptureVideoPlayer(url: loaded.mediaURL, clock: playback)
                 } else if let image = UIImage(contentsOfFile: loaded.mediaURL.path) {
                     ZoomableImageView(image: image)
                 } else {
@@ -300,6 +315,10 @@ struct CaptureDetailView: View {
                 }
             }
 
+            SecondaryActionButton(title: "Share with Data Overlay", icon: "wand.and.stars", tint: Theme.violet, disabled: model.loaded == nil) {
+                showRenderedShare = true
+            }
+
             if let exported = currentRecord.exportedToPhotosAt {
                 Label("Saved to Photos · \(AppFormat.dateTime(exported))", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -356,7 +375,7 @@ struct CaptureDetailView: View {
             case .location:
                 LocationTabView(loaded: loaded)
             case .heading:
-                HeadingTabView(loaded: loaded)
+                HeadingTabView(loaded: loaded, playback: playback)
             case .motion:
                 MotionTabView(loaded: loaded)
             case .files:
@@ -438,7 +457,7 @@ struct CaptureDetailView: View {
             Color.black.ignoresSafeArea()
             if let loaded = model.loaded {
                 if loaded.manifest.kind == .video {
-                    CaptureVideoPlayer(url: loaded.mediaURL)
+                    CaptureVideoPlayer(url: loaded.mediaURL, clock: playback)
                         .ignoresSafeArea(edges: .bottom)
                 } else if let image = UIImage(contentsOfFile: loaded.mediaURL.path) {
                     ZoomableImageView(image: image)
@@ -598,15 +617,28 @@ struct OverviewTabView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeading(title: "Data summary")
             if let location = manifest.summary.location {
-                SummaryCard(title: "Location", icon: "location.fill", tint: Theme.teal, rows: [
-                    ("Fixes", "\(location.sampleCount)"),
-                    ("Distance travelled", String(format: "%.1f m", location.distanceMeters)),
-                    ("Mean speed", String(format: "%.2f m/s", location.meanSpeedMetersPerSecond)),
-                    ("Max speed", String(format: "%.2f m/s", location.maxSpeedMetersPerSecond)),
-                    ("Start", "\(AppFormat.coordinate(location.start.latitude, isLatitude: true)), \(AppFormat.coordinate(location.start.longitude, isLatitude: false))"),
-                    ("End", "\(AppFormat.coordinate(location.end.latitude, isLatitude: true)), \(AppFormat.coordinate(location.end.longitude, isLatitude: false))"),
-                    ("Start altitude", String(format: "%.1f m (±%.1f m)", location.start.altitude, location.start.verticalAccuracy))
-                ])
+                let rows: [(String, String)]
+                if manifest.kind == .photo {
+                    let point = location.nearestLocation(to: manifest.window.shutter)
+                    rows = [
+                        ("Fixes", "\(location.sampleCount)"),
+                        ("Location", "\(AppFormat.coordinate(point.latitude, isLatitude: true)), \(AppFormat.coordinate(point.longitude, isLatitude: false))"),
+                        ("Altitude", String(format: "%.1f m (±%.1f m)", point.altitude, point.verticalAccuracy)),
+                        ("Horizontal accuracy", String(format: "±%.1f m", point.horizontalAccuracy)),
+                        ("Fix time (UTC)", DateCoding.iso8601String(from: point.timestamp))
+                    ]
+                } else {
+                    rows = [
+                        ("Fixes", "\(location.sampleCount)"),
+                        ("Distance travelled", String(format: "%.1f m", location.distanceMeters)),
+                        ("Mean speed", String(format: "%.2f m/s", location.meanSpeedMetersPerSecond)),
+                        ("Max speed", String(format: "%.2f m/s", location.maxSpeedMetersPerSecond)),
+                        ("Start", "\(AppFormat.coordinate(location.start.latitude, isLatitude: true)), \(AppFormat.coordinate(location.start.longitude, isLatitude: false))"),
+                        ("End", "\(AppFormat.coordinate(location.end.latitude, isLatitude: true)), \(AppFormat.coordinate(location.end.longitude, isLatitude: false))"),
+                        ("Start altitude", String(format: "%.1f m (±%.1f m)", location.start.altitude, location.start.verticalAccuracy))
+                    ]
+                }
+                SummaryCard(title: "Location", icon: "location.fill", tint: Theme.teal, rows: rows)
             }
             if let orientation = manifest.summary.orientation {
                 SummaryCard(title: "Orientation & bearing", icon: "safari.fill", tint: Theme.sky, rows: [

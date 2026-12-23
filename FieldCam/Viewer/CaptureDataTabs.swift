@@ -8,6 +8,8 @@ struct LocationTabView: View {
 
     private var samples: [LocationSample] { loaded.locationSamples }
     private var summary: LocationSummary? { loaded.manifest.summary.location }
+    private var isPhoto: Bool { loaded.manifest.kind == .photo }
+    private var photoPoint: LocationSample? { loaded.photoLocationPoint }
 
     var body: some View {
         let items = samples
@@ -18,20 +20,26 @@ struct LocationTabView: View {
         let distanceUnit = distance >= 1000 ? "km" : "m"
 
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeading(title: "GPS track", subtitle: "\(summary?.sampleCount ?? items.count) fixes in the capture data window")
+            SectionHeading(title: isPhoto ? "Photo location" : "GPS track", subtitle: "\(summary?.sampleCount ?? items.count) fixes in the capture data window")
             if loaded.locationDataOmitted {
                 LargeCaptureDataNotice(
-                    title: "GPS charts not loaded",
+                    title: isPhoto ? "Photo location summary" : "GPS charts not loaded",
                     detail: "This is a long capture, so its location samples stay on disk to keep the viewer responsive. The manifest summary is shown below; open the Files tab to preview or share the raw JSON/CSV, or export the capture ZIP."
                 )
                 if let summary {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        StatTile(icon: "ruler", title: "DISTANCE", value: summary.distanceMeters >= 1000 ? String(format: "%.2f", summary.distanceMeters / 1000) : String(format: "%.1f", summary.distanceMeters), unit: summary.distanceMeters >= 1000 ? "km" : "m", tint: Theme.teal)
-                        StatTile(icon: "speedometer", title: "MAX SPEED", value: String(format: "%.2f", summary.maxSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
-                        StatTile(icon: "arrow.right.circle.fill", title: "MEAN SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.sky)
-                        StatTile(icon: "mappin.and.ellipse", title: "FIXES", value: "\(summary.sampleCount)", tint: Theme.violet)
+                    if isPhoto {
+                        let point = summary.nearestLocation(to: loaded.manifest.window.shutter)
+                        photoStatGrid(point: point, fixCount: summary.sampleCount)
+                        SummaryCard(title: "Photo location", icon: "mappin.and.ellipse", tint: Theme.teal, rows: photoLocationRows(at: point, fixCount: summary.sampleCount))
+                    } else {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            StatTile(icon: "ruler", title: "DISTANCE", value: summary.distanceMeters >= 1000 ? String(format: "%.2f", summary.distanceMeters / 1000) : String(format: "%.1f", summary.distanceMeters), unit: summary.distanceMeters >= 1000 ? "km" : "m", tint: Theme.teal)
+                            StatTile(icon: "speedometer", title: "MAX SPEED", value: String(format: "%.2f", summary.maxSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
+                            StatTile(icon: "arrow.right.circle.fill", title: "MEAN SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.sky)
+                            StatTile(icon: "mappin.and.ellipse", title: "FIXES", value: "\(summary.sampleCount)", tint: Theme.violet)
+                        }
+                        SummaryCard(title: "Track summary", icon: "map.fill", tint: Theme.teal, rows: trackRows(from: summary))
                     }
-                    SummaryCard(title: "Track summary", icon: "map.fill", tint: Theme.teal, rows: trackRows(from: summary))
                 }
             } else if items.isEmpty {
                 EmptyStateView(
@@ -39,6 +47,10 @@ struct LocationTabView: View {
                     title: "No GPS samples",
                     message: "The GPS toggle was on, but no location fixes were recorded in this capture window. Check Location permission and wait for a fix outdoors."
                 )
+            } else if isPhoto, let point = photoPoint {
+                CaptureMapView(samples: [point], singlePoint: true)
+                photoStatGrid(point: point, fixCount: items.count)
+                SummaryCard(title: "Photo location", icon: "mappin.and.ellipse", tint: Theme.teal, rows: photoLocationRows(at: point, fixCount: items.count))
             } else {
                 CaptureMapView(samples: items)
 
@@ -65,6 +77,28 @@ struct LocationTabView: View {
                 SummaryCard(title: "Track summary", icon: "map.fill", tint: Theme.teal, rows: trackRows(items: items))
             }
         }
+    }
+
+    private func photoStatGrid(point: LocationSample, fixCount: Int) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            StatTile(icon: "arrow.up.circle.fill", title: "ALTITUDE", value: String(format: "%.1f", point.altitude), unit: "m", tint: Theme.teal)
+            StatTile(icon: "location.fill", title: "H ACCURACY", value: String(format: "%.1f", point.horizontalAccuracy), unit: "m", tint: Theme.accent)
+            StatTile(icon: "location.circle.fill", title: "V ACCURACY", value: String(format: "%.1f", point.verticalAccuracy), unit: "m", tint: Theme.sky)
+            StatTile(icon: "mappin.and.ellipse", title: "FIXES", value: "\(fixCount)", tint: Theme.violet)
+        }
+    }
+
+    private func photoLocationRows(at point: LocationSample, fixCount: Int) -> [(String, String)] {
+        var rows: [(String, String)] = [
+            ("Coordinate", "\(AppFormat.coordinate(point.latitude, isLatitude: true)), \(AppFormat.coordinate(point.longitude, isLatitude: false))"),
+            ("Altitude", String(format: "%.2f m", point.altitude)),
+            ("Horizontal accuracy", String(format: "±%.1f m", point.horizontalAccuracy)),
+            ("Vertical accuracy", String(format: "±%.1f m", point.verticalAccuracy)),
+            ("Fix time (UTC)", DateCoding.iso8601String(from: point.timestamp)),
+            ("Fixes in window", "\(fixCount)")
+        ]
+        if let floor = point.floor { rows.insert(("Floor", "\(floor)"), at: 2) }
+        return rows
     }
 
     private func trackRows(from summary: LocationSummary) -> [(String, String)] {
@@ -109,6 +143,7 @@ struct LocationTabView: View {
 
 struct HeadingTabView: View {
     let loaded: LoadedCapture
+    @ObservedObject var playback: PlaybackClock
 
     private var orientations: [OrientationSample] { loaded.orientationSamples }
     private var headingSamples: [HeadingSample] { loaded.headingSamples }
@@ -126,19 +161,18 @@ struct HeadingTabView: View {
 
     private var finalOrientation: OrientationSample? { orientations.last }
 
-    private var headingChart: (x: [Double], rawY: [Double]) {
-        if !orientations.isEmpty {
-            let base = orientations[0].timestamp
-            let x = orientations.map { $0.timestamp.timeIntervalSince(base) }
-            let y = orientations.map { $0.trueHeadingDegrees ?? $0.magneticHeadingDegrees ?? $0.yawDegrees }
-            return (x, y)
-        }
-        let usable = headingSamples.compactMap { sample -> (Date, Double)? in
-            if let trueHeading = sample.trueHeading { return (sample.timestamp, trueHeading) }
-            return (sample.timestamp, sample.magneticHeading)
-        }
-        guard let base = usable.first?.0 else { return ([], []) }
-        return (usable.map { $0.0.timeIntervalSince(base) }, usable.map { $0.1 })
+    private var playbackSnapshot: PlaybackSnapshot? {
+        guard loaded.manifest.kind == .video else { return nil }
+        let snapshot = loaded.playbackSnapshot(at: playback.currentTime)
+        return snapshot.hasAnyReading ? snapshot : nil
+    }
+
+    private var displayedHeading: Double {
+        playbackSnapshot?.headingDegrees ?? finalHeading
+    }
+
+    private var displayedOrientation: OrientationSample? {
+        playbackSnapshot?.orientation ?? finalOrientation
     }
 
     var body: some View {
@@ -146,7 +180,10 @@ struct HeadingTabView: View {
         let sum = summary
 
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeading(title: "Orientation & bearing", subtitle: "Compass heading, roll, pitch and physical posture")
+            SectionHeading(
+                title: "Orientation & bearing",
+                subtitle: playbackSnapshot == nil ? "Compass heading, roll, pitch and physical posture" : "Compass heading, roll and pitch at the current video playback time"
+            )
 
             if loaded.orientationDataOmitted {
                 LargeCaptureDataNotice(
@@ -179,12 +216,12 @@ struct HeadingTabView: View {
                 )
             } else {
                 VStack(spacing: 12) {
-                    CompassDialView(heading: finalHeading)
+                    CompassDialView(heading: displayedHeading)
                         .padding(.top, 4)
                     HStack(spacing: 8) {
-                        AttitudeReadout(title: "ROLL", value: AppFormat.signed(finalOrientation?.rollDegrees ?? sum?.rollMeanDegrees ?? 0, decimals: 1), unit: "°")
-                        AttitudeReadout(title: "PITCH", value: AppFormat.fixed(finalOrientation?.pitchDegrees ?? sum?.pitchMeanDegrees ?? 0, decimals: 1), unit: "°")
-                        AttitudeReadout(title: "POSTURE", value: (finalOrientation?.posture ?? sum?.dominantPosture ?? .unknown).displayName)
+                        AttitudeReadout(title: "ROLL", value: AppFormat.signed(displayedOrientation?.rollDegrees ?? sum?.rollMeanDegrees ?? 0, decimals: 1), unit: "°")
+                        AttitudeReadout(title: "PITCH", value: AppFormat.fixed(displayedOrientation?.pitchDegrees ?? sum?.pitchMeanDegrees ?? 0, decimals: 1), unit: "°")
+                        AttitudeReadout(title: "POSTURE", value: (displayedOrientation?.posture ?? sum?.dominantPosture ?? .unknown).displayName)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -195,17 +232,6 @@ struct HeadingTabView: View {
                     StatTile(icon: "rotate.3d", title: "ROLL SWING", value: String(format: "%.1f", sum?.rollPeakToPeakDegrees ?? 0), unit: "°", tint: Theme.accent)
                     StatTile(icon: "rotate.3d.fill", title: "PITCH SWING", value: String(format: "%.1f", sum?.pitchPeakToPeakDegrees ?? 0), unit: "°", tint: Theme.teal)
                     StatTile(icon: "number", title: "ATTITUDE SAMPLES", value: "\(ori.count)", tint: Theme.violet)
-                }
-
-                let heading = headingChart
-                if heading.x.count > 1 {
-                    let unwrapped = ChartData.unwrappedHeading(elapsed: heading.x, headings: heading.rawY)
-                    TelemetryChartCard(
-                        title: "Heading over time",
-                        unit: "degrees (unwrapped)",
-                        series: ChartData.singleSeries(name: "Heading", color: Theme.sky, x: heading.x, y: unwrapped),
-                        footnote: String(format: "Unwrapped clockwise heading; final value %.0f° (true north when available).", finalHeading)
-                    )
                 }
 
                 if ori.count > 1 {

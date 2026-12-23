@@ -8,8 +8,10 @@ struct CompassDialView: View {
         ZStack {
             Circle()
                 .fill(Theme.surfaceAlt)
+                .frame(width: 228, height: 228)
             Circle()
                 .stroke(Theme.hairline, lineWidth: 1)
+                .frame(width: 228, height: 228)
 
             ZStack {
                 ForEach(0..<72, id: \.self) { index in
@@ -23,7 +25,7 @@ struct CompassDialView: View {
                     Text(label)
                         .font(.system(size: index == 0 ? 17 : 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(index == 0 ? Theme.accent : Color.white.opacity(0.82))
-                        .offset(y: -55)
+                        .offset(y: -126)
                         .rotationEffect(.degrees(Double(index) * 90))
                 }
             }
@@ -52,7 +54,7 @@ struct CompassDialView: View {
                     .foregroundStyle(Theme.textTertiary)
             }
         }
-        .frame(width: 228, height: 228)
+        .frame(width: 280, height: 280)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Compass heading")
         .accessibilityValue("\(Int(Self.normalized(heading).rounded())) degrees")

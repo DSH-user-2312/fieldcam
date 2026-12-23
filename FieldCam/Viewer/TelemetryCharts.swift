@@ -45,26 +45,6 @@ enum ChartData {
         [series(name: name, color: color, x: x, y: y)]
     }
 
-    /// Heading in degrees clockwise from north, unwrapped so a 359° -> 0° crossing does not draw a vertical spike.
-    static func unwrappedHeading(elapsed: [Double], headings: [Double]) -> [Double] {
-        var result: [Double] = []
-        result.reserveCapacity(headings.count)
-        var offset = 0.0
-        var previous: Double?
-        for (index, raw) in headings.enumerated() {
-            let normalized = normalize(raw)
-            if let prev = previous {
-                let delta = shortestDelta(from: prev, to: normalized)
-                offset += delta - (normalized - prev)
-            }
-            let unwrapped = normalized + offset
-            result.append(unwrapped)
-            previous = normalized
-            _ = index
-        }
-        return result
-    }
-
     static func normalize(_ degrees: Double) -> Double {
         let value = degrees.truncatingRemainder(dividingBy: 360)
         return value < 0 ? value + 360 : value

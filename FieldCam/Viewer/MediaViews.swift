@@ -4,18 +4,20 @@ import UIKit
 
 struct CaptureVideoPlayer: View {
     let url: URL
-    @State private var player: AVPlayer?
+    /// When supplied, the detail screen's PlaybackClock owns the player so the telemetry
+    /// readouts can follow the same playhead in the hero and full-screen viewers.
+    var clock: PlaybackClock? = nil
+    @State private var localPlayer: AVPlayer?
 
     var body: some View {
-        VideoPlayer(player: player)
+        VideoPlayer(player: clock?.player ?? localPlayer)
             .background(Color.black)
             .onAppear {
-                if player == nil {
-                    player = AVPlayer(url: url)
-                }
+                if clock == nil, localPlayer == nil { localPlayer = AVPlayer(url: url) }
             }
             .onDisappear {
-                player?.pause()
+                // The shared player is paused by CaptureDetailView when the screen leaves.
+                if clock == nil { localPlayer?.pause() }
             }
     }
 }

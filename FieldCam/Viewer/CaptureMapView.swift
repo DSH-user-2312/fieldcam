@@ -3,14 +3,20 @@ import MapKit
 
 struct CaptureMapView: View {
     let samples: [LocationSample]
+    /// A still photo has one location, not a start-to-end track.
+    var singlePoint: Bool = false
 
     var body: some View {
         Map(initialPosition: .region(Self.region(for: samples)), interactionModes: [.pan, .zoom]) {
-            if samples.count >= 2 {
+            if singlePoint, let point = samples.first {
+                Annotation("Photo location", coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude), anchor: .center) {
+                    MapPhotoBadge()
+                }
+            } else if samples.count >= 2 {
                 MapPolyline(coordinates: samples.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) })
                     .stroke(Theme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             }
-            if let first = samples.first, let last = samples.last {
+            if !singlePoint, let first = samples.first, let last = samples.last {
                 Annotation("Start", coordinate: CLLocationCoordinate2D(latitude: first.latitude, longitude: first.longitude), anchor: .center) {
                     MapEndpointBadge(text: "A", tint: Theme.teal)
                 }
@@ -62,6 +68,19 @@ struct MapEndpointBadge: View {
             Circle().stroke(Color.black.opacity(0.55), lineWidth: 2).frame(width: 24, height: 24)
             Text(text)
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .foregroundStyle(.black)
+        }
+        .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+    }
+}
+
+struct MapPhotoBadge: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.accent).frame(width: 28, height: 28)
+            Circle().stroke(Color.black.opacity(0.55), lineWidth: 2).frame(width: 28, height: 28)
+            Image(systemName: "mappin")
+                .font(.system(size: 13, weight: .heavy))
                 .foregroundStyle(.black)
         }
         .shadow(color: .black.opacity(0.4), radius: 3, y: 1)

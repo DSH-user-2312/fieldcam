@@ -1,0 +1,177 @@
+import SwiftUI
+
+/// Field picker and render progress for the burned-in share export.
+struct RenderedShareSheet: View {
+    let loaded: LoadedCapture
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var renderModel = RenderedShareModel()
+    @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRaw
+
+    private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
+    private var isVideo: Bool { loaded.manifest.kind == .video }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    introCard
+                    fieldPicker
+                    renderCard
+                    if let error = renderModel.errorMessage {
+                        Text(error)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.danger)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .cardStyle(padding: 14)
+                    }
+                    resultCard
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.screenGradient.ignoresSafeArea())
+            .navigationTitle("Share with Data")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var introCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "wand.and.stars")
+                    .foregroundStyle(Theme.accent)
+                Text("Render a shareable copy")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            Text(isVideo
+                 ? "Burn the selected readings into a copy of this video. The video is re-encoded as H.264 MP4 at its original size with the audio kept; the original capture is untouched."
+                 : "Burn the selected readings into a copy of this photo. The original capture is untouched.")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .cardStyle()
+    }
+
+    private var fieldPicker: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SectionHeading(title: "Data to embed")
+                Spacer()
+                Button(selectedFields.count == ShareOverlayField.allCases.count ? "Clear" : "Select all") {
+                    fieldsRaw = selectedFields.count == ShareOverlayField.allCases.count ? "" : ShareOverlayField.defaultSelectionRaw
+                    if !renderModel.isRendering { renderModel.reset() }
+                }
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.accent)
+                .buttonStyle(.plain)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(ShareOverlayField.allCases) { field in
+                    let isOn = selectedFields.contains(field)
+                    Button { toggle(field) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: field.icon)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(isOn ? Theme.accent : Theme.textTertiary)
+                                .frame(width: 16)
+                            Text(field.title)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(isOn ? Theme.textPrimary : Theme.textSecondary)
+                                .lineLimit(1)
+                            Spacer(minLength: 2)
+                            Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(isOn ? Theme.accent : Theme.textTertiary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 11)
+                        .background(isOn ? Theme.accent.opacity(0.10) : Theme.surfaceAlt.opacity(0.8), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isOn ? Theme.accent.opacity(0.38) : Theme.hairline, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(renderModel.isRendering)
+                }
+            }
+            Text("Readings follow the nearest recorded sample for video; a photo uses the samples nearest its shutter.")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .cardStyle()
+    }
+
+    private var renderCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PrimaryActionButton(
+                title: renderModel.isRendering ? "Rendering \(Int(renderModel.progress * 100))%…" : (isVideo ? "Render & Share Video" : "Render & Share Photo"),
+                icon: "sparkles",
+                isLoading: renderModel.isRendering,
+                disabled: selectedFields.isEmpty || loaded.mediaURL.path.isEmpty
+            ) {
+                renderModel.reset()
+                renderModel.render(loaded: loaded, fields: selectedFields)
+            }
+            if renderModel.isRendering {
+                ProgressView(value: renderModel.progress)
+                    .tint(Theme.accent)
+                Text(isVideo ? "Rendering \(Int(renderModel.progress * 100))% — keep this screen open. Long videos can take a while." : "Rendering the photo…")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+            } else if selectedFields.isEmpty {
+                Text("Choose at least one data field.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var resultCard: some View {
+        if let url = renderModel.outputURL {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Rendered copy ready", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.success)
+                Text(url.lastPathComponent)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineLimit(1)
+                ShareLink(item: url) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text(isVideo ? "Share Rendered Video" : "Share Rendered Photo")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(Color(hex: 0x1A1200))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                Text("The rendered copy is temporary. Share or save it now; the original capture archive is unchanged.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .cardStyle()
+        }
+    }
+
+    private func toggle(_ field: ShareOverlayField) {
+        var fields = selectedFields
+        if fields.contains(field) { fields.remove(field) } else { fields.insert(field) }
+        fieldsRaw = ShareOverlayField.rawValue(for: fields)
+        if !renderModel.isRendering { renderModel.reset() }
+    }
+}
