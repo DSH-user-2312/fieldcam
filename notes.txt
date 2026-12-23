@@ -1,0 +1,4 @@
+FOR ANYONE READING
+After testing and verifying the functional app, the IPA compilation should be started and push to Releases.
+Why is this note here? A guy decided that people should be able to download pre-built app without cloning or forking this repo
+Thank you for reading.
