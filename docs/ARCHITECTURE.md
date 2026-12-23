@@ -116,7 +116,7 @@ are `@Published` and updated on the main queue.
   interruption or storage pressure. The finished file is passed to the capture builder by URL and
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
   recording while room remains to finalize the archive.
-- Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
+- Hardware volume-button capture uses `AVCaptureEventInteraction` on iOS 17.2+. A `CaptureButtonInteractionController` installs it on the active window from `CameraScreen`, enables it only when capture can respond, and forwards `.ended` events to the same `shutterTapped()` path as the on-screen button. Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
   switching and zoom are clamped to the active format and per-lens UI caps. Telephoto magnification
   comes from the virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors` (for the

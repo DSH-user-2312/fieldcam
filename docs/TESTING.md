@@ -326,6 +326,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       telephoto's optical factor (0.5×, 1×, 2.5×, 5× on that model), selecting 2.5× switches to
       the telephoto device, and the HUD/manifest zoom readout stays accurate after the switch.
       Confirm front camera and non-telephoto devices keep their previous chip sets.
+- [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo. In Video
+      mode each starts and then stops recording. Cancel a self-timer countdown with a volume press;
+      confirm buttons do nothing while a capture is finalizing.
 - [ ] While recording, leave the phone untouched past the Auto-Lock interval and confirm the
       screen does not dim or lock during recording or finalization. Confirm the idle timer is
       restored after Stop/failure and that ordinary preview can still auto-lock.

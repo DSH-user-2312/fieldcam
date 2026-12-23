@@ -1,6 +1,46 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import AVKit
+
+/// Bridges iOS 17.2+'s hardware capture events (volume buttons) to the on-screen shutter action.
+@MainActor
+final class CaptureButtonInteractionController: NSObject, ObservableObject {
+    private var interaction: AnyObject?
+    private weak var window: UIWindow?
+    private var onTrigger: (() -> Void)?
+
+    var isEnabled = false {
+        didSet {
+            if #available(iOS 17.2, *), let interaction = interaction as? AVCaptureEventInteraction {
+                interaction.isEnabled = isEnabled
+            }
+        }
+    }
+
+    func install(on window: UIWindow, trigger: @escaping () -> Void) {
+        uninstall()
+        self.window = window
+        onTrigger = trigger
+        guard #available(iOS 17.2, *) else { return }
+        let interaction = AVCaptureEventInteraction { [weak self] event in
+            guard event.phase == .ended else { return }
+            self?.onTrigger?()
+        }
+        interaction.isEnabled = isEnabled
+        window.addInteraction(interaction)
+        self.interaction = interaction
+    }
+
+    func uninstall() {
+        if #available(iOS 17.2, *), let interaction = interaction as? AVCaptureEventInteraction {
+            window?.removeInteraction(interaction)
+        }
+        interaction = nil
+        window = nil
+        onTrigger = nil
+    }
+}
 
 struct CameraScreen: View {
     @EnvironmentObject private var app: AppEnvironment
@@ -10,6 +50,7 @@ struct CameraScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var model = CameraViewModel()
+    @StateObject private var captureButtonInteraction = CaptureButtonInteractionController()
     @State private var didAttach = false
     @State private var isVisible = false
     @State private var pinchBase: Double?
@@ -76,10 +117,15 @@ struct CameraScreen: View {
             } else {
                 model.resume()
             }
+            installCaptureButtonInteraction()
         }
         .onDisappear {
+            captureButtonInteraction.uninstall()
             isVisible = false
             if didAttach { model.pause() }
+        }
+        .onChange(of: acceptsCaptureButtonEvents) { _, enabled in
+            captureButtonInteraction.isEnabled = enabled
         }
         .onChange(of: settingsStore.settings) { oldValue, newValue in
             guard isVisible, didAttach else { return }
@@ -246,6 +292,24 @@ struct CameraScreen: View {
                 app.openTab(.settings)
             }
         }
+    }
+
+    // MARK: Hardware capture button
+
+    private var acceptsCaptureButtonEvents: Bool {
+        guard isVisible, didAttach else { return false }
+        return !model.isCapturing && !model.isFinalizing && !model.isStartingRecording
+    }
+
+    private func installCaptureButtonInteraction() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
+              let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first else { return }
+        let cameraModel = model
+        captureButtonInteraction.install(on: window) { [weak cameraModel] in
+            cameraModel?.shutterTapped()
+        }
+        captureButtonInteraction.isEnabled = acceptsCaptureButtonEvents
     }
 
     private var modeLine: String {
