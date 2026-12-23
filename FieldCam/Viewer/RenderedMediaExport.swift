@@ -593,7 +593,7 @@ struct ShareOverlayRenderer {
         let headerChipHeight = 22 * u
         let showsAudioSpectrum = fields.contains(.audioSpectrum) && audioSpectrum != nil
         let waveGap = 8 * u
-        let waveHeight = 30 * u
+        let waveHeight = 60 * u
         let contentHeight = padding * 2 + headerChipHeight + 8 * u + CGFloat(rows) * rowHeight + CGFloat(max(0, rows - 1)) * rowGap + (showsAudioSpectrum ? waveGap + waveHeight : 0)
         let panel = CGRect(x: margin, y: size.height - margin - contentHeight, width: width, height: contentHeight)
 

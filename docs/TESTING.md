@@ -284,10 +284,12 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Verify launch in Photo mode, portrait UI, tab bar behavior and the default System appearance
       on a physical device (the simulator virtual-device UI test covers launch and shared tab navigation).
 - [ ] With Portrait Orientation Lock enabled, rotate the phone to both landscape sides and back:
-      the camera preview, controls and other UI follow the phone. Confirm the preview is upright
-      and a photo taken in landscape is saved in the correct orientation. Start a recording, rotate
-      the phone again: UI and recorded orientation must stay locked until recording ends, then
-      resume following the phone. Repeat without orientation lock.
+      the camera preview, controls and other UI follow the phone. The portrait layout must be
+      rotated as a whole, with all buttons, HUD, top bar, shutter and bottom strip visible and no
+      clipping; the preview should be upright (not sideways) and a photo taken in landscape saved
+      in the correct orientation. Start a recording, rotate the phone again: UI and recorded
+      orientation must stay locked until recording ends, then resume following the phone. Repeat
+      without orientation lock.
 - [ ] Settings → Appearance: choose Light, Dark and System. Confirm the Library, detail/data
       viewer and Settings screens follow immediately, the choice survives relaunch, and Reset
       preferences returns it to System. Confirm the Camera viewfinder HUD stays dark and readable
@@ -326,6 +328,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       telephoto's optical factor (0.5×, 1×, 2.5×, 5× on that model), selecting 2.5× switches to
       the telephoto device, and the HUD/manifest zoom readout stays accurate after the switch.
       Confirm front camera and non-telephoto devices keep their previous chip sets.
+- [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
+      Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
+      height (60 units at 1080-wide base) without covering the data chips.
 - [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo. In Video
       mode each starts and then stops recording. Cancel a self-timer countdown with a volume press;
       confirm buttons do nothing while a capture is finalizing.

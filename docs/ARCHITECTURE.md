@@ -110,8 +110,12 @@ are `@Published` and updated on the main queue.
   interface orientation and requests `UIWindowScene.requestGeometryUpdate` while
   `FieldCamAppDelegate.supportedInterfaceOrientationsFor` narrows the allowed mask to that
   orientation. This ignores system Portrait Orientation Lock. Recording locks the orientation
-  (and stops orientation updates) until cleanup; `CameraPreviewView` updates its preview-layer
-  rotation from the current window-scene orientation on layout.
+  (and stops orientation updates) until cleanup. `RootView` keeps the app's portrait-proportioned
+  layout intact in landscape: it swaps the full-screen geometry, rotates the whole canvas by ±90°
+  for the current interface orientation, and remaps the window's safe-area edges into the
+  rotated canvas. This avoids reflowing the dense camera overlays into a short landscape height.
+  `CameraPreviewView` stays at the portrait 90° preview rotation because it is inside that root
+  transform; only the photo/movie capture connections follow the physical landscape angle.
 - Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
   interruption or storage pressure. The finished file is passed to the capture builder by URL and
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
@@ -294,7 +298,9 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   4096-point Hann-windowed vDSP FFT at 30 frames per second, groups bins into 64 logarithmically
   spaced bands from 31.25 Hz to 16 kHz, and normalises each frame. It streams through a sliding
   window so long movies do not require a huge sample buffer. This analysis is derived on demand,
-  not stored in the capture archive.
+  not stored in the capture archive. The in-app spectrum bars are 96 pt tall. The rendered
+  overlay's optional bottom spectrum strip is 60×u tall (u = frame width / 1080; double the
+  previous 30×u height).
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
   text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. There
   is no full-width panel: the frame between and around the chips remains transparent. Video

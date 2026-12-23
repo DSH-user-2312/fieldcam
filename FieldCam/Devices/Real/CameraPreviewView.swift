@@ -48,8 +48,9 @@ struct CameraPreviewView: UIViewRepresentable {
 
         func updateRotationForCurrentInterface() {
             guard let connection = previewLayer.connection else { return }
-            let orientation = window?.windowScene?.interfaceOrientation ?? .portrait
-            let angle = orientation.captureRotationAngle
+            // RootView rotates the complete portrait canvas for landscape. The preview layer is
+            // inside that transform, so its own connection keeps the portrait (90°) rotation.
+            let angle: CGFloat = 90
             if connection.isVideoRotationAngleSupported(angle), connection.videoRotationAngle != angle {
                 connection.videoRotationAngle = angle
             }

@@ -192,7 +192,7 @@ struct AudioSpectrumBars: View {
                 context.fill(Path(roundedRect: rect, cornerRadius: min(barWidth, height) / 2), with: shading)
             }
         }
-        .frame(height: 36)
+        .frame(height: 96)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Audio spectrum")
     }
