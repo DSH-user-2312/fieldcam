@@ -14,7 +14,7 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **19/19 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Swift core unit tests | **20/20 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **56/56 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` executed 19 XCTest cases with zero failures; the full test log is archived. Test names:
+`swift test` executed 20 XCTest cases with zero failures; the full test log is archived. Test names:
 
 | Area | Tests |
 |---|---|
@@ -109,7 +109,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 19 tests also passed in the macOS 15
+byte formats, not Apple-platform runtime behavior. The same 20 tests also passed in the macOS 15
 GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
 package and the virtual app target but is excluded from the production app target.
 
@@ -420,7 +420,7 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The current job runs, on macOS: the 19 core tests; the fresh five-capture harness and validator
+The current job runs, on macOS: the 20 core tests; the fresh five-capture harness and validator
 (176/176 and 571/571); the 56-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
