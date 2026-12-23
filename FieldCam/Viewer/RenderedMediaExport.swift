@@ -289,61 +289,117 @@ enum RenderedMediaExporter {
         var lastReported = -1.0
         var frameCount = 0
 
-        func waitForInput(_ input: AVAssetWriterInput) throws {
-            var polls = 0
-            while !input.isReadyForMoreMediaData {
-                if writer.status == .failed { throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.") }
-                guard writer.status == .writing else {
-                    throw RenderedMediaExportError.exportFailed("The movie writer stopped accepting frames (status \(writer.status.rawValue)).")
-                }
-                polls += 1
-                if polls > 15_000 {
-                    throw RenderedMediaExportError.exportFailed("The video encoder stopped accepting frames. Try a shorter clip or close other apps and retry.")
-                }
-                Thread.sleep(forTimeInterval: 0.002)
-            }
-        }
-
-        while let sample = videoOutput.copyNextSampleBuffer() {
-            if writer.status == .failed { throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.") }
-            let pts = CMSampleBufferGetPresentationTimeStamp(sample)
-            let seconds = max(0, pts.seconds)
-            let snapshot = loaded.playbackSnapshot(at: seconds)
-            var appendOK = true
-            var failureMessage = "Could not copy a rendered frame into its pixel buffer."
-            autoreleasepool {
-                guard let imageBuffer = CMSampleBufferGetImageBuffer(sample) else {
-                    failureMessage = "The reader returned a frame without an image buffer."
-                    appendOK = false
-                    return
-                }
-                guard let frame = overlay.renderVideoFrame(source: imageBuffer, snapshot: snapshot, size: renderSize) else {
-                    failureMessage = "A rendered frame could not be prepared for export."
-                    appendOK = false
-                    return
-                }
-                do { try waitForInput(videoInput) } catch { failureMessage = error.localizedDescription; appendOK = false; return }
-                guard let pool = pixelAdaptor.pixelBufferPool else { failureMessage = "The video writer did not provide a pixel buffer pool."; appendOK = false; return }
-                var buffer: CVPixelBuffer?
-                guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
-                      let buffer else { failureMessage = "A destination pixel buffer could not be allocated."; appendOK = false; return }
-                guard Self.copy(frame, into: buffer).allowsAppend else { appendOK = false; return }
-                if !pixelAdaptor.append(buffer, withPresentationTime: pts) {
-                    failureMessage = writer.error?.localizedDescription ?? "The movie writer rejected a rendered frame."
-                    appendOK = false
-                }
-            }
-            if !appendOK {
+        // AVAssetWriter applies backpressure to one input until it can interleave the other
+        // inputs' samples. Feeding every video frame first and all audio afterward can therefore
+        // stall the video input at an arbitrary percentage. Read and append both inputs in the
+        // same loop, only pulling from an output while its writer input is ready.
+        var videoFinished = false
+        var audioFinished = audioInput == nil
+        var idlePolls = 0
+        if let audioReader {
+            guard audioReader.startReading() else {
                 reader.cancelReading()
                 writer.cancelWriting()
                 try? FileManager.default.removeItem(at: outputURL)
-                throw RenderedMediaExportError.exportFailed(failureMessage)
+                throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Could not read the movie's audio.")
             }
-            frameCount += 1
-            let ratio = min(1, seconds / durationSeconds)
-            if ratio - lastReported >= 0.01 {
-                lastReported = ratio
-                progress(ratio)
+        }
+
+        while !videoFinished || !audioFinished {
+            if writer.status == .failed {
+                reader.cancelReading()
+                audioReader?.cancelReading()
+                writer.cancelWriting()
+                try? FileManager.default.removeItem(at: outputURL)
+                throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.")
+            }
+            var didWork = false
+
+            if !videoFinished && videoInput.isReadyForMoreMediaData {
+                if let sample = videoOutput.copyNextSampleBuffer() {
+                    let pts = CMSampleBufferGetPresentationTimeStamp(sample)
+                    let seconds = max(0, pts.seconds)
+                    let snapshot = loaded.playbackSnapshot(at: seconds)
+                    var appendOK = true
+                    var failureMessage = "Could not copy a rendered frame into its pixel buffer."
+                    autoreleasepool {
+                        guard let imageBuffer = CMSampleBufferGetImageBuffer(sample) else {
+                            failureMessage = "The reader returned a frame without an image buffer."
+                            appendOK = false
+                            return
+                        }
+                        guard let frame = overlay.renderVideoFrame(source: imageBuffer, snapshot: snapshot, size: renderSize) else {
+                            failureMessage = "A rendered frame could not be prepared for export."
+                            appendOK = false
+                            return
+                        }
+                        guard let pool = pixelAdaptor.pixelBufferPool else { failureMessage = "The video writer did not provide a pixel buffer pool."; appendOK = false; return }
+                        var buffer: CVPixelBuffer?
+                        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+                              let buffer else { failureMessage = "A destination pixel buffer could not be allocated."; appendOK = false; return }
+                        guard Self.copy(frame, into: buffer).allowsAppend else { appendOK = false; return }
+                        if !pixelAdaptor.append(buffer, withPresentationTime: pts) {
+                            failureMessage = writer.error?.localizedDescription ?? "The movie writer rejected a rendered frame."
+                            appendOK = false
+                        }
+                    }
+                    if !appendOK {
+                        reader.cancelReading()
+                        audioReader?.cancelReading()
+                        writer.cancelWriting()
+                        try? FileManager.default.removeItem(at: outputURL)
+                        throw RenderedMediaExportError.exportFailed(failureMessage)
+                    }
+                    frameCount += 1
+                    let ratio = min(1, seconds / durationSeconds)
+                    if ratio - lastReported >= 0.01 {
+                        lastReported = ratio
+                        progress(ratio)
+                    }
+                    didWork = true
+                } else {
+                    videoFinished = true
+                    videoInput.markAsFinished()
+                    didWork = true
+                }
+            }
+
+            if !audioFinished, let audioInput, let audioOutput, audioInput.isReadyForMoreMediaData {
+                if let sample = audioOutput.copyNextSampleBuffer() {
+                    if !audioInput.append(sample) {
+                        reader.cancelReading()
+                        audioReader?.cancelReading()
+                        writer.cancelWriting()
+                        try? FileManager.default.removeItem(at: outputURL)
+                        throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "Could not copy the movie's audio.")
+                    }
+                    didWork = true
+                } else {
+                    audioFinished = true
+                    audioInput.markAsFinished()
+                    didWork = true
+                }
+            }
+
+            if writer.status == .failed {
+                reader.cancelReading()
+                audioReader?.cancelReading()
+                writer.cancelWriting()
+                try? FileManager.default.removeItem(at: outputURL)
+                throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.")
+            }
+            if didWork {
+                idlePolls = 0
+            } else {
+                idlePolls += 1
+                if idlePolls > 15_000 {
+                    reader.cancelReading()
+                    audioReader?.cancelReading()
+                    writer.cancelWriting()
+                    try? FileManager.default.removeItem(at: outputURL)
+                    throw RenderedMediaExportError.exportFailed("The video encoder stopped accepting frames. Try a shorter clip or close other apps and retry.")
+                }
+                Thread.sleep(forTimeInterval: 0.002)
             }
         }
         if reader.status == .failed {
@@ -351,35 +407,10 @@ enum RenderedMediaExporter {
             try? FileManager.default.removeItem(at: outputURL)
             throw RenderedMediaExportError.exportFailed(reader.error?.localizedDescription ?? "Reading the movie failed.")
         }
-        videoInput.markAsFinished()
-
-        if let audioInput, let audioReader, let audioOutput {
-            guard audioReader.startReading() else {
-                writer.cancelWriting()
-                try? FileManager.default.removeItem(at: outputURL)
-                throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Could not read the movie's audio.")
-            }
-            while let sample = audioOutput.copyNextSampleBuffer() {
-                if writer.status == .failed { throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "The movie writer failed.") }
-                do {
-                    try waitForInput(audioInput)
-                } catch {
-                    writer.cancelWriting()
-                    try? FileManager.default.removeItem(at: outputURL)
-                    throw error
-                }
-                if !audioInput.append(sample) {
-                    writer.cancelWriting()
-                    try? FileManager.default.removeItem(at: outputURL)
-                    throw RenderedMediaExportError.exportFailed(writer.error?.localizedDescription ?? "Could not copy the movie's audio.")
-                }
-            }
-            if audioReader.status == .failed {
-                writer.cancelWriting()
-                try? FileManager.default.removeItem(at: outputURL)
-                throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Reading the movie's audio failed.")
-            }
-            audioInput.markAsFinished()
+        if let audioReader, audioReader.status == .failed {
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
+            throw RenderedMediaExportError.exportFailed(audioReader.error?.localizedDescription ?? "Reading the movie's audio failed.")
         }
 
         let semaphore = DispatchSemaphore(value: 0)

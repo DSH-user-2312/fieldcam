@@ -282,7 +282,9 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   frames come from an
   `AVAssetReaderVideoCompositionOutput` (preferred transform normalised to the rendered size),
   are composited with UIKit drawing, and are appended through an
-  `AVAssetWriterInputPixelBufferAdaptor`; the source audio is passed through. Rendered files are
+  `AVAssetWriterInputPixelBufferAdaptor`; the source audio is passed through. Video and audio are
+  appended in one interleaved loop as each writer input becomes ready (AVAssetWriter applies
+  backpressure until it can interleave inputs; all-video-then-all-audio stalls around 5%). Rendered files are
   temporary share copies and original archives are never modified. While a render is active the
   sheet disables interactive/button dismissal and holds `UIApplication.isIdleTimerDisabled` (restoring
   the previous value on finish/disappear), because auto-lock would suspend the CPU-bound export.
