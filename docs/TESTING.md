@@ -14,15 +14,15 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **21/21 passed** (Windows, and macOS CI) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Swift core unit tests | **22/22 passed** (macOS CI run [51628426743](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743)) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **57/57 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **59/59 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
-| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 16 Pro Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
-| Signed virtual-device runtime test | **Passed** — iPhone 16 Pro Simulator, iOS 18.5; XCUITest 1/1, capture validation 20/20 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 12 Pro Max Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
+| Signed virtual-device runtime test | **Passed** — iPhone 12 Pro Max Simulator, iOS 18.5; XCUITests 2/2, capture validation 23/23 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
 | Production-app runtime on hardware | **Not run** | — |
 | Physical iPhone functional test | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
@@ -30,9 +30,9 @@ in the same CI run but its hardware paths are not executed there.
 Most core checks ran locally on **Windows 11 x86_64 with Swift 6.4.4**. The GitHub Actions
 `macos-15` job (Xcode 16.4, Apple Swift 6.1.2, Python 3.15.3; runner result environment macOS
 15.8.3) repeats the core tests, harness and validator and runs the signed virtual-device build/UI
-test. The runtime-evidence run is
-[#50774417293](https://github.com/Minh123lc/fieldcam/actions/runs/50774417293)
-(2026-12-21 UTC; commit `9686971b4f2cbcf3dd4c31d633c9fe23b416220c`). The harness regenerates
+test. The v1.3.0 runtime-evidence run is
+[#51628426743](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743)
+(2026-12-24 UTC; commit `673d043f1738fe45007c782600323189edb9f420`). The harness regenerates
 capture UUIDs and timestamps each run; values in logs are from their run.
 
 ## Environment and commands
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` executed 21 XCTest cases with zero failures; the full test log is archived. Test names:
+`swift test` executed 22 XCTest cases with zero failures; the full test log is archived. Test names:
 
 | Area | Tests |
 |---|---|
@@ -106,10 +106,11 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Library/export | `testLibraryLifecycleAndExportAll`, `testLibraryRecoversFromCorruptIndex` |
 | Formatting | `testTitleAndFileComponentFormatting` |
 | Models / compatibility | `testDeviceInfoDecodesLegacyManifestWithoutAppIdentity`, `testFramePixelCopyFailuresDoNotAllowAppend` |
+| GPS-independent estimated velocity | `testEstimatedVelocityDatasetIsSeparateAndSummarized` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 21 tests also passed in the macOS 15
+byte formats, not Apple-platform runtime behavior. The same 22 tests also passed in the macOS 15
 GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
 package and the virtual app target but is excluded from the production app target.
 
@@ -172,13 +173,13 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **57 files** (42 app + 14 core + 1 UI test) returned exit code 0 with no
-diagnostics. The 42 app files are 26 shared app sources + 7 real-device sources + 9 virtual-device
-sources; the production target uses 26 + 7 + 13 core = 46, and the virtual target uses 26 + 9 + 14
-core = 49. The archived log records the command and exit code. It is a local syntax-only check;
+`swiftc -parse` over the **59 files** (44 app + 14 core + 1 UI test) returned exit code 0 with no
+diagnostics. The 44 app files are 26 shared app sources + 8 real-device sources + 10 virtual-device
+sources; the production target uses 26 + 8 + 13 core = 47, and the virtual target uses 26 + 10 + 14
+core = 50. The archived log records the command and exit code. It is a local syntax-only check;
 full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 57-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 59-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
@@ -519,8 +520,8 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The current job runs, on macOS: the 21 core tests; the fresh five-capture harness and validator
-(176/176 and 571/571); the 57-file syntax parse; `generate_xcodeproj.py` followed by
+The current job runs, on macOS: the 22 core tests; the fresh five-capture harness and validator
+(176/176 and 571/571); the 59-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
