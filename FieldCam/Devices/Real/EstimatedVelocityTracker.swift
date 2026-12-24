@@ -14,6 +14,7 @@ final class EstimatedVelocityTracker {
     private let pedometer = CMPedometer()
     private let staleAfter: TimeInterval = 3.0
     private var isRunning = false
+    private var generation = 0
     private var lastDistanceMeters: Double?
     private var lastSteps: Int?
     private var lastEndDate: Date?
@@ -31,6 +32,8 @@ final class EstimatedVelocityTracker {
             return
         }
         isRunning = true
+        generation &+= 1
+        let sessionGeneration = generation
         lastDistanceMeters = nil
         lastSteps = nil
         lastEndDate = nil
@@ -38,7 +41,7 @@ final class EstimatedVelocityTracker {
         onStatus?(.waiting)
         pedometer.startUpdates(from: Date()) { [weak self] data, error in
             DispatchQueue.main.async {
-                guard let self, self.isRunning else { return }
+                guard let self, self.isRunning, self.generation == sessionGeneration else { return }
                 if error != nil {
                     self.isRunning = false
                     self.staleCheck?.cancel()
@@ -55,6 +58,7 @@ final class EstimatedVelocityTracker {
     }
 
     func stop() {
+        generation &+= 1
         isRunning = false
         staleCheck?.cancel()
         staleCheck = nil
@@ -120,6 +124,7 @@ final class EstimatedVelocityTracker {
         staleCheck?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.isRunning, self.lastSampleReceivedAt != nil else { return }
+            self.lastSampleReceivedAt = nil
             self.onStatus?(.stale)
         }
         staleCheck = work

@@ -209,6 +209,8 @@ final class CameraViewModel: ObservableObject {
             DispatchQueue.main.async {
                 Task { @MainActor [weak self] in
                     guard let self, self.estimatedVelocityTrackerRunning || status == .off else { return }
+                    // Do not retain a numeric estimate once tracking is waiting/stale/unavailable.
+                    if status != .tracking { self.estimatedVelocity = nil }
                     self.estimatedVelocityStatus = status
                 }
             }

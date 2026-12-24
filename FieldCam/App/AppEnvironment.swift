@@ -112,7 +112,6 @@ final class DeviceOrientationController: ObservableObject {
             start()
         } else {
             stop()
-            enforcePortraitOutsideCamera()
         }
     }
 
@@ -163,8 +162,12 @@ final class DeviceOrientationController: ObservableObject {
     func stop() {
         motionManager.stopDeviceMotionUpdates()
         isRunning = false
+        isCameraTabActive = false
         pending = nil
         pendingCount = 0
+        // Every suspension (tab change or backgrounding) must also reconcile the supported
+        // orientation mask; otherwise a rotated camera can leak landscape into another screen.
+        enforcePortraitOutsideCamera()
     }
 
     func lock() { isLocked = true }

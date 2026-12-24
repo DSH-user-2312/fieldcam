@@ -107,6 +107,14 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20), "Detail should show the simulated provenance badge")
         attachScreenshot("04-capture-overview")
 
+        // Capture detail is a navigation destination in the portrait-only Library flow. Even with
+        // a physical simulator rotation and system orientation lock off it must stay upright.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.0)
+        waitForPortrait(app.windows.firstMatch)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 0.5)
+
         // 4b. The Share with Data Overlay picker offers the photo-only camera fields and
         // can render them together with the telemetry fields.
         checkRenderedPhotoCameraFields()
@@ -294,7 +302,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTAssertLessThanOrEqual(window.frame.width, window.frame.height,
-                                 "Library and Settings must remain portrait even while the camera orientation input is landscape")
+                                 "Library, Settings and capture detail must remain portrait even while the camera orientation input is landscape")
     }
     /// Waits for the first candidate that exists, preferring the earlier (identifier-based) query.
     private func waitForAny(_ candidates: [XCUIElement], timeout: TimeInterval) -> XCUIElement? {
