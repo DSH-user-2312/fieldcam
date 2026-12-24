@@ -104,6 +104,15 @@ final class DeviceOrientationController: ObservableObject {
     private var isRunning = false
 
     func start() {
+#if VIRTUAL_DEVICE
+        // The Simulator has no physical device-motion source. The virtual-only UI-test
+        // launch value drives the same interface-orientation request as a real rotation.
+        if let forced = virtualTestOrientation {
+            latestPhysical = forced
+            if !isLocked { setInterfaceOrientation(forced) }
+            return
+        }
+#endif
         guard !isRunning, motionManager.isDeviceMotionAvailable else { return }
         isRunning = true
         motionManager.deviceMotionUpdateInterval = 0.2
@@ -114,6 +123,16 @@ final class DeviceOrientationController: ObservableObject {
             }
         }
     }
+
+#if VIRTUAL_DEVICE
+    private var virtualTestOrientation: UIInterfaceOrientation? {
+        switch ProcessInfo.processInfo.environment["FIELDCAM_VDEV_ORIENTATION"] {
+        case "landscapeLeft": return .landscapeLeft
+        case "landscapeRight": return .landscapeRight
+        default: return nil
+        }
+    }
+#endif
 
     func stop() {
         motionManager.stopDeviceMotionUpdates()

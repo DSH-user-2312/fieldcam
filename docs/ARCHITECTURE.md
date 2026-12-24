@@ -114,9 +114,10 @@ are `@Published` and updated on the main queue.
   for both interface orientations (no whole-canvas transform), so labels remain upright in
   landscape. The landscape clipping fix is in `CameraScreen`: its readability backdrop gradients
   are sized from the available height instead of fixed 190/390 pt values; those fixed heights
-  previously forced the overlay stack taller than the screen. `CameraPreviewView` uses the
-  window-scene interface orientation for the preview-layer angle, matching the photo/movie
-  capture connections.
+  previously forced the overlay stack taller than the screen. Landscape further caps the top/bottom
+  gradients at 120/165 pt (28%/38% of viewport height), versus 190/390 pt at 32%/55% in portrait.
+  `CameraPreviewView` uses the window-scene interface orientation for the preview-layer angle,
+  matching the photo/movie capture connections.
 - Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
   interruption or storage pressure. The finished file is passed to the capture builder by URL and
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
@@ -125,7 +126,7 @@ are `@Published` and updated on the main queue.
 - Photo-mode Night mode (`nightModeEnabled`) calls `AVCaptureDevice.setExposureModeCustom`: `nightExposurePlan` lengthens the current auto exposure (up to a 3 s target, capped by the active format's maxExposureDuration) while lowering ISO by the same factor—no lower than the format's minISO—to keep brightness and reduce noise. Auto exposure is restored after the photo finishes. Apple's own Night mode instead captures and fuses multiple frames over a user-visible 1–3 s handheld window (iOS 14+; longer modes require a tripod), and Apple's DTS says that computational pipeline is not exposed to third-party apps. This remains an original single long-exposure approximation. The mode line shows `NIGHT` while enabled; Video mode ignores the setting.
 - The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Resolution and Frame rate, plus sensor sample rate. Photo/Video mode lives on the camera-screen slider instead. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
 - Photo/Video mode is a two-position PHOTO/VIDEO slider above the shutter (tap either half, drag, or use the accessibility adjustable action). It is back on the camera screen, not in FieldCam Controls; the old Video tile was removed and the slider is disabled while capture is locked.
-- The capture button stays anchored at the charging port through orientation changes. Portrait keeps the bottom-centre shutter. Landscape hides the bottom-row copy and overlays the same `shutterButton` at the vertical centre of the charging-port edge: leading (x = 72 pt) for `landscapeLeft`, whose UIKit definition puts the home button on the left, and trailing (width − 72 pt) for `landscapeRight`. A full-screen GeometryReader ignores safe areas. The bottom HStack keeps only library and Flip/snapshot, so no second shutter appears.
+- The capture button stays anchored at the charging port through orientation changes. Portrait keeps the bottom-centre shutter. Landscape hides the bottom-row copy and overlays the same `shutterButton` at the vertical centre of the charging-port edge: leading (x = 72 pt) for `landscapeLeft`, whose UIKit definition puts the home button on the left, and trailing (width − 72 pt) for `landscapeRight`. A full-screen GeometryReader ignores safe areas. Landscape collapses the bottom controls into one HStack rail: Library, zoom chips, a 190 pt Photo/Video slider, then Flip/snapshot. Those controls share one row instead of three stacked central rows, and the bottom row has no shutter copy, so no second shutter appears. The exposure control is capped at 360 pt in landscape (it used to fill the width and overlap the side shutter).
 - While recording, the front/rear flip button becomes the **camera snapshot** button (icon changes to a camera). `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation; the button reverts to Flip when recording ends.
 - Photo EXIF carries the nearest GPS fix (when available) and an EXIF UserComment containing app version, camera position/lens, zoom, flash, resolution and Night mode state, plus aperture (FNumber), focal length, exposure time/shutter speed and ISO read from the captured JPEG's EXIF when present. This is Photo-mode-only metadata; ImageIO rewrites metadata without changing pixels.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
@@ -178,6 +179,8 @@ permission as granted. `VirtualDeviceInfoProvider` reports the simulated model a
 **iPhone 12 Pro Max** while retaining virtual provenance (`FieldCam Virtual` app name and
 `com.fieldcam.app.virtual` bundle id). The backend's `CaptureOrigin` reports `source = .simulated`
 and stores the simulation configuration in the capture.
+
+The virtual target's Debug configuration defines `VIRTUAL_DEVICE`. Its UI tests can therefore set the virtual-only `FIELDCAM_VDEV_ORIENTATION` launch environment value to `landscapeLeft` or `landscapeRight`; this calls the same interface-orientation request path as CoreMotion, because the Simulator has no physical rotation source. The production target is compiled without that condition and has no orientation override or simulation environment handling.
 
 `VirtualDeviceConfiguration` is compiled only into the virtual target. It reads optional
 `FIELDCAM_VDEV_SCENARIO` (`walk`/`drive`/`still`), `FIELDCAM_VDEV_SEED`, `FIELDCAM_VDEV_RATE`

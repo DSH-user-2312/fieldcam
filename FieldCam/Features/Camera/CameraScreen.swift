@@ -239,8 +239,8 @@ struct CameraScreen: View {
         ZStack {
             // Readability gradients.
             GeometryReader { geo in
-                let topHeight = min(190, geo.size.height * 0.32)
-                let bottomHeight = min(390, geo.size.height * 0.55)
+                let topHeight = min(isLandscapeInterface ? 120 : 190, geo.size.height * (isLandscapeInterface ? 0.28 : 0.32))
+                let bottomHeight = min(isLandscapeInterface ? 165 : 390, geo.size.height * (isLandscapeInterface ? 0.38 : 0.55))
                 VStack(spacing: 0) {
                     LinearGradient(colors: [Color.black.opacity(0.72), Color.black.opacity(0.0)], startPoint: .top, endPoint: .bottom)
                         .frame(height: topHeight)
@@ -463,77 +463,100 @@ struct CameraScreen: View {
         }
     }
 
+    @ViewBuilder
     private var bottomControls: some View {
         VStack(spacing: 10) {
             if model.showExposureSlider {
                 exposureControl
+                    .frame(maxWidth: isLandscapeInterface ? 360 : .infinity)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            zoomChips
-
-            CameraModeSlider(
-                videoEnabled: model.videoEnabled,
-                disabled: model.areControlsLocked
-            ) { enabled in
-                model.setVideoEnabled(enabled)
-            }
-            .frame(maxWidth: 220)
-
-            HStack {
-                Button {
-                    model.pause()
-                    app.openTab(.library)
-                } label: {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                        if let url = library.latestThumbnailURL {
-                            LocalThumbnailView(url: url, kind: library.records.first?.kind ?? .photo, cornerRadius: 15)
-                                .frame(width: 52, height: 52)
-                        } else {
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.88))
-                        }
-                    }
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .stroke(Color.white.opacity(0.28), lineWidth: 1.5)
-                    )
+            if isLandscapeInterface {
+                // Keep the middle of a wide viewfinder clear: zoom and Photo/Video share
+                // one rail with the Library and Flip/snapshot buttons.
+                HStack(spacing: 10) {
+                    libraryButton
+                    Spacer(minLength: 6)
+                    zoomChips
+                    cameraModeSlider
+                        .frame(width: 190)
+                    Spacer(minLength: 6)
+                    flipOrSnapshotButton
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open capture library")
-                .accessibilityIdentifier("camera.openLibrary")
-
-                Spacer()
-
-                if !isLandscapeInterface {
+                .padding(.horizontal, 4)
+            } else {
+                zoomChips
+                cameraModeSlider
+                    .frame(maxWidth: 220)
+                HStack {
+                    libraryButton
+                    Spacer()
                     shutterButton
                     Spacer()
+                    flipOrSnapshotButton
                 }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
 
-                if model.isRecording {
-                    GlassIconButton(systemName: "camera.fill", tint: .white, size: 52) {
-                        model.captureSnapshotDuringRecording()
-                    }
-                    .disabled(model.isCapturingSnapshot || model.isFinalizing)
-                    .accessibilityLabel("Take photo while recording")
-                    .accessibilityIdentifier("camera.snapshotDuringRecording")
-                    .frame(width: 52, height: 52)
+    private var cameraModeSlider: some View {
+        CameraModeSlider(
+            videoEnabled: model.videoEnabled,
+            disabled: model.areControlsLocked
+        ) { enabled in
+            model.setVideoEnabled(enabled)
+        }
+    }
+
+    private var libraryButton: some View {
+        Button {
+            model.pause()
+            app.openTab(.library)
+        } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                if let url = library.latestThumbnailURL {
+                    LocalThumbnailView(url: url, kind: library.records.first?.kind ?? .photo, cornerRadius: 15)
+                        .frame(width: 52, height: 52)
                 } else {
-                    GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera.fill", tint: .white, size: 52) {
-                        model.flipCamera()
-                    }
-                    .disabled(model.areControlsLocked)
-                    .opacity(model.areControlsLocked ? 0.45 : 1)
-                    .frame(width: 52, height: 52)
-                    .accessibilityLabel("Flip camera")
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.88))
                 }
             }
-            .padding(.horizontal, 4)
+            .frame(width: 52, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .stroke(Color.white.opacity(0.28), lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open capture library")
+        .accessibilityIdentifier("camera.openLibrary")
+    }
+
+    @ViewBuilder
+    private var flipOrSnapshotButton: some View {
+        if model.isRecording {
+            GlassIconButton(systemName: "camera.fill", tint: .white, size: 52) {
+                model.captureSnapshotDuringRecording()
+            }
+            .disabled(model.isCapturingSnapshot || model.isFinalizing)
+            .accessibilityLabel("Take photo while recording")
+            .accessibilityIdentifier("camera.snapshotDuringRecording")
+            .frame(width: 52, height: 52)
+        } else {
+            GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera.fill", tint: .white, size: 52) {
+                model.flipCamera()
+            }
+            .disabled(model.areControlsLocked)
+            .opacity(model.areControlsLocked ? 0.45 : 1)
+            .frame(width: 52, height: 52)
+            .accessibilityLabel("Flip camera")
         }
     }
 

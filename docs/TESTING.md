@@ -339,10 +339,14 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       mode line must switch both ways. Photo is the default on every launch, the control is
       disabled while capture is locked, and no Video tile remains in FieldCam Controls.
 - [ ] Rotate from portrait to both landscape orientations. In portrait the shutter is
-      bottom-centre. In landscape it must be vertically centred on the charging-port edge:
-      the left edge when the home button/charging port is left, the right edge when it is right.
-      Confirm the charging port always points to the shutter, that only one capture button is
-      present, and that the library and flip (or snapshot) controls remain reachable. While
+      bottom-centre and the zoom chips/Photo/Video slider sit above the bottom row. In landscape
+      the shutter must be vertically centred on the charging-port edge: the left edge when the
+      home button/charging port is left, the right edge when it is right. Library, zoom chips,
+      Photo/Video slider and flip/snapshot must share one bottom rail (not three stacked central
+      rows), with zoom and the slider at the same vertical centre. Open exposure compensation:
+      the slider should be a narrow ~360 pt panel, not span the viewfinder or cross the shutter.
+      Confirm only one capture button is present, the library and flip (or snapshot) controls
+      remain reachable, and the landscape gradients no longer darken most of the screen. While
       recording, the shutter stays on the locked recording orientation.
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
@@ -581,6 +585,14 @@ virtual target. Defaults (with no environment) are `walk`, seed `20261220`, 20 H
   Lab` text;
 - after scrolling, the About card shows the simulated model `iPhone 12 Pro Max` and the row is
   hittable (the app identity stays FieldCam Virtual).
+
+The separate `testLandscapeControlsStayCompact` test uses the virtual-only launch value
+`FIELDCAM_VDEV_ORIENTATION=landscapeLeft`, then relaunches with `landscapeRight`. It waits for a
+landscape window, asserts the shutter is near the matching charging-port edge, that zoom and the
+Photo/Video slider share one horizontal row, that opening exposure compensation yields a slider
+narrower than 280 pt, and that the exposure control does not intersect the shutter. The override
+calls the same interface-orientation request path as CoreMotion; it is compiled only into the
+virtual target's Debug build via the `VIRTUAL_DEVICE` flag.
 
 The detailed result numbers below are from the earlier iPhone 16 Pro run and retain its old device-model string. The current simulator-selection artifact records the model chosen for a run.
 

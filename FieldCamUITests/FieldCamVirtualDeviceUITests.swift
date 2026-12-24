@@ -16,7 +16,6 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         app.launchEnvironment["FIELDCAM_VDEV_LAT"] = "10.7769"
         app.launchEnvironment["FIELDCAM_VDEV_LON"] = "106.7009"
         app.launchEnvironment["FIELDCAM_VDEV_NOISE"] = "1.0"
-        app.launch()
     }
 
     override func tearDownWithError() throws {
@@ -26,6 +25,8 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
     }
 
     func testVirtualDeviceCaptureFlow() throws {
+        launchApp()
+
         // 1. Camera screen shows the virtual-device feed through the normal capture UI.
         let modeLine = require([
             app.staticTexts["camera.modeLine"],
@@ -127,6 +128,83 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         attachScreenshot("06-virtual-device-about")
     }
 
+    /// The Simulator cannot generate CoreMotion rotation. The virtual target maps this launch
+    /// environment value through the same interface-orientation request path as a real turn.
+    func testLandscapeControlsStayCompact() throws {
+        launchApp(orientation: "landscapeLeft")
+        _ = require([
+            app.staticTexts["camera.modeLine"],
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "SIMULATED")).firstMatch,
+        ], "simulated camera mode line", timeout: 60)
+
+        waitForLandscape(app.windows.firstMatch)
+        let window = app.windows.firstMatch
+        let shutter = require([
+            app.buttons["camera.shutter"],
+            app.buttons["Take photo"],
+        ], "landscape camera shutter", timeout: 20)
+        let modeSlider = app.descendants(matching: .any)["camera.modeSlider"]
+        XCTAssertTrue(modeSlider.waitForExistence(timeout: 20), "Landscape rail should include the Photo/Video slider")
+        XCTAssertTrue(modeSlider.isHittable, "Landscape Photo/Video slider should remain hittable")
+        let zoomOne = app.buttons["Zoom 1 times"].firstMatch
+        XCTAssertTrue(zoomOne.waitForExistence(timeout: 20), "Landscape rail should include the zoom chips")
+        XCTAssertTrue(zoomOne.isHittable, "Landscape zoom chips should remain hittable")
+
+        // The lower controls are one horizontal rail rather than three stacked rows.
+        XCTAssertLessThan(abs(modeSlider.frame.midY - zoomOne.frame.midY), 24,
+                          "Zoom chips and Photo/Video slider should share one landscape row")
+        XCTAssertLessThan(shutter.frame.midX, window.frame.width * 0.22,
+                          "Landscape-left shutter should stay on the left charging-port edge")
+        XCTAssertFalse(shutter.frame.intersects(modeSlider.frame),
+                       "Shutter must not cover the landscape control rail")
+
+        // Opening exposure compensation must not restore the old nearly full-width bar.
+        let exposureButton = app.buttons["camera.exposureButton"]
+        XCTAssertTrue(exposureButton.waitForExistence(timeout: 20), "Exposure button should exist")
+        exposureButton.tap()
+        let exposureSlider = app.sliders.firstMatch
+        XCTAssertTrue(exposureSlider.waitForExistence(timeout: 5), "Exposure slider should appear")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertLessThan(exposureSlider.frame.width, 280,
+                          "Landscape exposure slider should have a compact control width")
+        XCTAssertFalse(shutter.frame.intersects(exposureSlider.frame),
+                       "Exposure control must not overlap the charging-port shutter in landscape")
+        attachScreenshot("07-landscape-compact-left")
+
+        // Rotate the other way: the shutter follows the charging port to the trailing edge.
+        app.terminate()
+        app.launchEnvironment["FIELDCAM_VDEV_ORIENTATION"] = "landscapeRight"
+        app.launch()
+        _ = require([
+            app.staticTexts["camera.modeLine"],
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "SIMULATED")).firstMatch,
+        ], "simulated camera mode line", timeout: 60)
+        waitForLandscape(app.windows.firstMatch)
+        let rightWindow = app.windows.firstMatch
+        let rightShutter = require([
+            app.buttons["camera.shutter"],
+            app.buttons["Take photo"],
+        ], "landscape-right camera shutter", timeout: 20)
+        XCTAssertGreaterThan(rightShutter.frame.midX, rightWindow.frame.width * 0.78,
+                              "Landscape-right shutter should stay on the right charging-port edge")
+        attachScreenshot("08-landscape-compact-right")
+    }
+
+    private func launchApp(orientation: String? = nil) {
+        if let orientation {
+            app.launchEnvironment["FIELDCAM_VDEV_ORIENTATION"] = orientation
+        }
+        app.launch()
+    }
+
+    private func waitForLandscape(_ window: XCUIElement) {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline && window.frame.width <= window.frame.height {
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTAssertGreaterThan(window.frame.width, window.frame.height,
+                             "Virtual orientation override should rotate the interface into landscape")
+    }
     /// Waits for the first candidate that exists, preferring the earlier (identifier-based) query.
     private func waitForAny(_ candidates: [XCUIElement], timeout: TimeInterval) -> XCUIElement? {
         let deadline = Date().addingTimeInterval(timeout)

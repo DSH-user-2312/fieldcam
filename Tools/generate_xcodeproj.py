@@ -399,13 +399,13 @@ def main() -> int:
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "20",
+        "CURRENT_PROJECT_VERSION": "21",
         "DEVELOPMENT_TEAM": "",
         "ENABLE_PREVIEWS": True,
         "GENERATE_INFOPLIST_FILE": False,
         "INFOPLIST_FILE": plist_rel,
         "IPHONEOS_DEPLOYMENT_TARGET": DEPLOYMENT_TARGET,
-        "MARKETING_VERSION": "1.2.1",
+        "MARKETING_VERSION": "1.2.2",
         "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID,
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SUPPORTS_MACCATALYST": False,
@@ -436,7 +436,11 @@ def main() -> int:
         "INFOPLIST_FILE": plist_virtual_rel,
         "PRODUCT_BUNDLE_IDENTIFIER": VIRTUAL_BUNDLE_ID,
     }
-    objects[virtual_debug_id] = {"isa": "XCBuildConfiguration", "buildSettings": common_virtual_target, "name": "Debug"}
+    virtual_debug_target = {
+        **common_virtual_target,
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "DEBUG VIRTUAL_DEVICE",
+    }
+    objects[virtual_debug_id] = {"isa": "XCBuildConfiguration", "buildSettings": virtual_debug_target, "name": "Debug"}
     objects[virtual_release_id] = {"isa": "XCBuildConfiguration", "buildSettings": common_virtual_target, "name": "Release"}
     objects[oid("configlist", VIRTUAL_APP_NAME)] = {
         "isa": "XCConfigurationList",
@@ -449,12 +453,12 @@ def main() -> int:
     ui_test_release_id = oid("config", "uitests", "Release")
     common_ui_test_target = {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "20",
+        "CURRENT_PROJECT_VERSION": "21",
         "DEVELOPMENT_TEAM": "",
         "GENERATE_INFOPLIST_FILE": True,
         "IPHONEOS_DEPLOYMENT_TARGET": DEPLOYMENT_TARGET,
         "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"],
-        "MARKETING_VERSION": "1.2.1",
+        "MARKETING_VERSION": "1.2.2",
         "PRODUCT_BUNDLE_IDENTIFIER": UI_TEST_BUNDLE_ID,
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SWIFT_VERSION": SWIFT_VERSION,
