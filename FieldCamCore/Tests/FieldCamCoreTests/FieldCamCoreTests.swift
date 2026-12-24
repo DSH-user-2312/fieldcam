@@ -745,7 +745,22 @@ final class FieldCamCoreTests: XCTestCase {
                 return lhs.speed < rhs.speed
             }
         }
-        XCTAssertEqual(canonical(locationDoc.samples), canonical(expectedGPS))
+        let actualGPS = canonical(locationDoc.samples)
+        let orderedExpectedGPS = canonical(expectedGPS)
+        XCTAssertEqual(actualGPS.count, orderedExpectedGPS.count)
+        // Times are serialized at millisecond precision; compare values with tolerances rather
+        // than Date/struct bit equality. This still proves the GPS samples were not modified.
+        for (actual, expected) in zip(actualGPS, orderedExpectedGPS) {
+            XCTAssertEqual(actual.timestamp.timeIntervalSince1970, expected.timestamp.timeIntervalSince1970, accuracy: 0.001)
+            XCTAssertEqual(actual.latitude, expected.latitude, accuracy: 1e-12)
+            XCTAssertEqual(actual.longitude, expected.longitude, accuracy: 1e-12)
+            XCTAssertEqual(actual.altitude, expected.altitude, accuracy: 1e-12)
+            XCTAssertEqual(actual.horizontalAccuracy, expected.horizontalAccuracy, accuracy: 1e-12)
+            XCTAssertEqual(actual.verticalAccuracy, expected.verticalAccuracy, accuracy: 1e-12)
+            XCTAssertEqual(actual.speed, expected.speed, accuracy: 1e-12)
+            XCTAssertEqual(actual.course, expected.course, accuracy: 1e-12)
+            XCTAssertEqual(actual.floor, expected.floor)
+        }
         XCTAssertEqual(manifest.summary.location?.sampleCount, expectedGPS.count)
 
         // Older captures have no estimatedVelocitySamples key and must still decode.
