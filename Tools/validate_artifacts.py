@@ -305,6 +305,7 @@ class Validator:
             'headings': next((f.get('recordCount') or 0 for f in file_list if f.get('role') == 'heading-csv'), 0),
             'orientations': next((f.get('recordCount') or 0 for f in file_list if f.get('role') == 'orientation-csv'), 0),
             'sensors': next((f.get('recordCount') or 0 for f in file_list if f.get('role') == 'sensors-csv'), 0),
+            'estimatedVelocities': next((f.get('recordCount') or 0 for f in file_list if f.get('role') == 'estimated-velocity-csv'), 0),
         }, f'{tag}: library sample counts agree with manifest recordCounts')
 
         # Presence/gating matrix for the three optional data domains.
