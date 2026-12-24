@@ -434,6 +434,14 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] "Share with Data Overlay": toggle fields, render a photo and a video, verify the burned-in
       values follow the capture timeline, the video keeps audio, and the system ShareLink opens.
       Confirm cancel/leave does not touch the original archive and the output is temporary.
+- [ ] For a photo, confirm the picker adds Camera & lens, Zoom, Aperture, Focal length, Shutter
+      speed and ISO; for a video confirm those are not offered while Audio spectrum is. Render a
+      photo with camera fields and verify they appear as burned-in chips with real values (missing
+      EXIF reads —). Inspect the rendered JPEG in Photos or an EXIF viewer: original EXIF, GPS,
+      TIFF and FieldCam UserComment metadata is preserved, orientation is upright and dimensions
+      match the output. The original capture and its ZIP stay unchanged.
+- [ ] Edit Select all/Clear in a photo picker, switch to a video picker and back, and verify the
+      correct offered fields stay selected and render still allows a non-empty selection.
 - [ ] Start a long video render and leave the phone idle past the Auto-Lock interval: the screen
       must stay awake, Done/interactive dismissal must be blocked, progress must keep moving, and
       Auto-Lock must be restored afterwards. Cover a render interrupted by backgrounding and a

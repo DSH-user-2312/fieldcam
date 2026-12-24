@@ -106,6 +106,10 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20), "Detail should show the simulated provenance badge")
         attachScreenshot("04-capture-overview")
 
+        // 4b. The Share with Data Overlay picker offers the photo-only camera fields and
+        // can render them together with the telemetry fields.
+        checkRenderedPhotoCameraFields()
+
         // Go back to the library using the navigation bar.
         app.navigationBars["Capture"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["CAPTURE ARCHIVE"].waitForExistence(timeout: 20), "Back should return to the library")
@@ -126,6 +130,35 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(deviceModel.waitForExistence(timeout: 20), "Settings should identify the virtual device")
         XCTAssertTrue(deviceModel.isHittable, "The virtual-device About row should be visible after scrolling")
         attachScreenshot("06-virtual-device-about")
+    }
+
+    /// Opens the burned-in overlay picker for the photo and verifies the new camera fields.
+    private func checkRenderedPhotoCameraFields() {
+        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Share with Data Overlay")).firstMatch
+        for _ in 0..<3 where !open.isHittable { app.swipeUp() }
+        XCTAssertTrue(open.isHittable, "Share with Data Overlay should be reachable on the photo detail")
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Share with Data"].waitForExistence(timeout: 20), "Rendered overlay picker should open")
+
+        for title in ["Camera & lens", "Zoom", "Aperture", "Focal length", "Shutter speed", "ISO"] {
+            let field = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            for _ in 0..<5 where !field.isHittable { app.swipeUp() }
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "Photo overlay should offer the \(title) camera field")
+            XCTAssertTrue(field.isHittable, "The \(title) camera field should be visible in the picker")
+        }
+
+        let render = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Render & Share Photo")).firstMatch
+        for _ in 0..<3 where !render.isHittable { app.swipeUp() }
+        XCTAssertTrue(render.isHittable, "The photo render button should be reachable after scrolling the camera fields")
+        render.tap()
+        XCTAssertTrue(app.buttons["renderedShare.saveToPhotos"].waitForExistence(timeout: 60),
+                      "Rendering the photo with camera fields should finish")
+        XCTAssertTrue(app.descendants(matching: .any)["renderedShare.preview"].waitForExistence(timeout: 20),
+                      "The rendered photo preview should appear")
+        attachScreenshot("09-rendered-photo-camera-fields")
+
+        app.navigationBars["Share with Data"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Capture"].waitForExistence(timeout: 20), "Done should return to capture detail")
     }
 
     /// The Simulator cannot generate CoreMotion rotation. The virtual target maps this launch

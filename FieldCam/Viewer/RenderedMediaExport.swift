@@ -1,7 +1,9 @@
 import Foundation
 import AVFoundation
 import CoreImage
+import ImageIO
 import UIKit
+import UniformTypeIdentifiers
 
 enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
     case timestamp
@@ -15,6 +17,12 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
     case rotation
     case pressure
     case audioSpectrum
+    case camera
+    case zoom
+    case aperture
+    case focalLength
+    case shutterSpeed
+    case iso
 
     var id: String { rawValue }
 
@@ -31,6 +39,12 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .rotation: return "Rotation rate"
         case .pressure: return "Pressure"
         case .audioSpectrum: return "Audio spectrum"
+        case .camera: return "Camera & lens"
+        case .zoom: return "Zoom"
+        case .aperture: return "Aperture"
+        case .focalLength: return "Focal length"
+        case .shutterSpeed: return "Shutter speed"
+        case .iso: return "ISO"
         }
     }
 
@@ -47,6 +61,12 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .rotation: return "ROTATION"
         case .pressure: return "PRESSURE"
         case .audioSpectrum: return "AUDIO SPECTRUM"
+        case .camera: return "CAMERA"
+        case .zoom: return "ZOOM"
+        case .aperture: return "APERTURE"
+        case .focalLength: return "FOCAL LENGTH"
+        case .shutterSpeed: return "SHUTTER"
+        case .iso: return "ISO"
         }
     }
 
@@ -63,6 +83,20 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
         case .rotation: return "gyroscope"
         case .pressure: return "gauge"
         case .audioSpectrum: return "waveform"
+        case .camera: return "camera.fill"
+        case .zoom: return "plus.magnifyingglass"
+        case .aperture: return "camera.aperture"
+        case .focalLength: return "ruler"
+        case .shutterSpeed: return "camera.shutter.button"
+        case .iso: return "circle.lefthalf.filled"
+        }
+    }
+
+    /// Camera/lens and exposure readings are only available for still photos.
+    var isPhotoOnly: Bool {
+        switch self {
+        case .camera, .zoom, .aperture, .focalLength, .shutterSpeed, .iso: return true
+        default: return false
         }
     }
 
@@ -75,6 +109,65 @@ enum ShareOverlayField: String, CaseIterable, Identifiable, Sendable {
 
     static func rawValue(for fields: Set<ShareOverlayField>) -> String {
         allCases.filter { fields.contains($0) }.map(\.rawValue).joined(separator: ",")
+    }
+}
+
+/// Photo-only camera metadata that is not stored in CaptureManifest. Exposure values are read
+/// from the captured JPEG's EXIF, formatted for the optional on-image camera fields.
+struct PhotoCameraMetadata: Equatable, Sendable {
+    var aperture: Double?
+    var focalLengthMM: Double?
+    var focalLength35mm: Double?
+    var exposureTimeSeconds: Double?
+    var iso: Int?
+
+    static let empty = PhotoCameraMetadata()
+
+    init(properties: [String: Any] = [:]) {
+        let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] ?? [:]
+        aperture = (exif[kCGImagePropertyExifFNumber as String] as? NSNumber)?.doubleValue
+        focalLengthMM = (exif[kCGImagePropertyExifFocalLength as String] as? NSNumber)?.doubleValue
+        focalLength35mm = (exif[kCGImagePropertyExifFocalLenIn35mmFilm as String] as? NSNumber)?.doubleValue
+        exposureTimeSeconds = (exif[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue
+        iso = (exif[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.intValue
+    }
+
+    static func read(from url: URL) -> PhotoCameraMetadata {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] else {
+            return .empty
+        }
+        return PhotoCameraMetadata(properties: properties)
+    }
+
+    /// Prefer the photographer-facing full-frame equivalent when the camera wrote one.
+    var apertureText: String? {
+        guard let aperture, aperture.isFinite, aperture > 0 else { return nil }
+        return String(format: "f/%.1f", aperture)
+    }
+
+    var focalLengthText: String? {
+        if let focalLength35mm, focalLength35mm.isFinite, focalLength35mm > 0 {
+            return String(format: "%.0f mm eq.", focalLength35mm)
+        }
+        if let focalLengthMM, focalLengthMM.isFinite, focalLengthMM > 0 {
+            return String(format: "%.1f mm", focalLengthMM)
+        }
+        return nil
+    }
+
+    var shutterSpeedText: String? {
+        guard let exposureTimeSeconds, exposureTimeSeconds.isFinite, exposureTimeSeconds > 0 else { return nil }
+        if exposureTimeSeconds >= 1 {
+            return String(format: "%.1f s", exposureTimeSeconds)
+        }
+        let denominator = max(1, Int((1.0 / exposureTimeSeconds).rounded()))
+        return "1/\(denominator) s"
+    }
+
+    var isoText: String? {
+        guard let iso, iso > 0 else { return nil }
+        return String(iso)
     }
 }
 
@@ -198,12 +291,14 @@ enum RenderedMediaExporter {
         } else {
             size = image.size
         }
-        let renderer = ShareOverlayRenderer(manifest: loaded.manifest, fields: fields)
+        let renderer = ShareOverlayRenderer(
+            manifest: loaded.manifest,
+            fields: fields,
+            photoCameraMetadata: PhotoCameraMetadata.read(from: loaded.mediaURL)
+        )
         let output = renderer.render(base: image, snapshot: loaded.playbackSnapshot(at: 0), canvasSize: size)
         if Task.isCancelled { throw CancellationError() }
-        guard let data = output.jpegData(compressionQuality: 0.94) else {
-            throw RenderedMediaExportError.exportFailed("The rendered image could not be encoded.")
-        }
+        let data = try renderedJPEGData(output, originalMetadataFrom: loaded.mediaURL, canvasSize: size)
         let url = uniqueOutputURL(extension: "jpg")
         do {
             try data.write(to: url, options: .atomic)
@@ -211,6 +306,45 @@ enum RenderedMediaExporter {
             throw RenderedMediaExportError.exportFailed(error.localizedDescription)
         }
         return url
+    }
+
+    /// Encode the composited photo while carrying over the original capture's EXIF, GPS,
+    /// TIFF and other metadata. The pixels have been redrawn into an upright UIKit context,
+    /// so orientation is reset to up and stored dimensions match the rendered canvas.
+    private static func renderedJPEGData(_ image: UIImage, originalMetadataFrom url: URL, canvasSize: CGSize) throws -> Data {
+        guard let cgImage = image.cgImage else {
+            throw RenderedMediaExportError.exportFailed("The rendered image could not be encoded.")
+        }
+        var metadata: [String: Any] = [:]
+        if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] {
+            metadata = properties
+        }
+        let pixelWidth = Int(canvasSize.width.rounded())
+        let pixelHeight = Int(canvasSize.height.rounded())
+        metadata[kCGImagePropertyOrientation as String] = 1
+        metadata[kCGImagePropertyPixelWidth as String] = pixelWidth
+        metadata[kCGImagePropertyPixelHeight as String] = pixelHeight
+        if var tiff = metadata[kCGImagePropertyTIFFDictionary as String] as? [String: Any] {
+            tiff[kCGImagePropertyTIFFOrientation as String] = 1
+            metadata[kCGImagePropertyTIFFDictionary as String] = tiff
+        }
+        if var exif = metadata[kCGImagePropertyExifDictionary as String] as? [String: Any] {
+            exif[kCGImagePropertyExifPixelXDimension as String] = pixelWidth
+            exif[kCGImagePropertyExifPixelYDimension as String] = pixelHeight
+            metadata[kCGImagePropertyExifDictionary as String] = exif
+        }
+        metadata[kCGImageDestinationLossyCompressionQuality as String] = 0.94
+
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
+            throw RenderedMediaExportError.exportFailed("The rendered image could not be encoded.")
+        }
+        CGImageDestinationAddImage(destination, cgImage, metadata as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else {
+            throw RenderedMediaExportError.exportFailed("The rendered image could not be encoded.")
+        }
+        return data as Data
     }
 
     // MARK: Video
@@ -510,13 +644,25 @@ struct ShareOverlayRenderer {
     let manifest: CaptureManifest
     let fields: [ShareOverlayField]
     private let audioSpectrum: AudioSpectrumAnalysis?
+    private let photoCameraMetadata: PhotoCameraMetadata
     private let dateFormatter: DateFormatter
     private let ciContext: CIContext
 
-    init(manifest: CaptureManifest, fields: Set<ShareOverlayField>, audioSpectrum: AudioSpectrumAnalysis? = nil) {
+    init(
+        manifest: CaptureManifest,
+        fields: Set<ShareOverlayField>,
+        audioSpectrum: AudioSpectrumAnalysis? = nil,
+        photoCameraMetadata: PhotoCameraMetadata = .empty
+    ) {
         self.manifest = manifest
-        self.fields = ShareOverlayField.allCases.filter { fields.contains($0) }
+        let allowedFields = fields.filter { field in
+            if field == .audioSpectrum { return manifest.kind == .video }
+            if field.isPhotoOnly { return manifest.kind == .photo }
+            return true
+        }
+        self.fields = ShareOverlayField.allCases.filter { allowedFields.contains($0) }
         self.audioSpectrum = audioSpectrum
+        self.photoCameraMetadata = manifest.kind == .photo ? photoCameraMetadata : .empty
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: manifest.device.timeZoneIdentifier) ?? .current
@@ -540,6 +686,20 @@ struct ShareOverlayRenderer {
         guard let baseCG = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return nil }
         let base = UIImage(cgImage: baseCG, scale: 1, orientation: .up)
         return render(base: base, snapshot: snapshot, canvasSize: size).cgImage
+    }
+
+    private func cameraLensName(_ raw: String) -> String {
+        switch raw {
+        case "ultraWide": return "Ultra Wide"
+        case "telephoto": return "Telephoto"
+        case "wide": return "Wide"
+        default: return raw.capitalized
+        }
+    }
+
+    private func cameraDescription(_ camera: CameraInfo) -> String {
+        let position = camera.position.lowercased() == "front" ? "Front" : "Back"
+        return "\(position) · \(cameraLensName(camera.lens))"
     }
 
     private func value(for field: ShareOverlayField, snapshot: PlaybackSnapshot) -> String {
@@ -575,6 +735,20 @@ struct ShareOverlayRenderer {
             return String(format: "%.1f hPa", pressure)
         case .audioSpectrum:
             return ""
+        case .camera:
+            guard let camera = manifest.camera else { return "—" }
+            return cameraDescription(camera)
+        case .zoom:
+            guard let camera = manifest.camera else { return "—" }
+            return AppFormat.zoom(camera.zoomFactor)
+        case .aperture:
+            return photoCameraMetadata.apertureText ?? "—"
+        case .focalLength:
+            return photoCameraMetadata.focalLengthText ?? "—"
+        case .shutterSpeed:
+            return photoCameraMetadata.shutterSpeedText ?? "—"
+        case .iso:
+            return photoCameraMetadata.isoText ?? "—"
         }
     }
 

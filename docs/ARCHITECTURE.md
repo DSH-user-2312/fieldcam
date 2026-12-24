@@ -330,7 +330,15 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
   text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. Its
   header chip includes the `FieldCamLogo` asset (copied from the app icon) beside the label. There
-  is no full-width panel: the frame between and around the chips remains transparent. Video
+  is no full-width panel: the frame between and around the chips remains transparent. Photos
+  additionally offer photo-only camera fields: Camera & lens and Zoom (from `manifest.camera`),
+  plus Aperture, Focal length (35 mm equivalent preferred when EXIF provides one), Shutter speed
+  and ISO (read from the original JPEG's EXIF via ImageIO; missing values render as an em dash).
+  Those fields are filtered out of the picker and renderer for video; audio spectrum remains
+  video-only. Photo output is encoded with `CGImageDestination`, carrying over the source JPEG's
+  EXIF, GPS, TIFF and other metadata rather than dropping it with `UIImage.jpegData`; orientation
+  metadata is reset to up and the stored pixel dimensions are updated to the rendered canvas.
+  Video
   frames come from an
   `AVAssetReaderVideoCompositionOutput` (preferred transform normalised to the rendered size),
   are composited with UIKit drawing, and are appended through an

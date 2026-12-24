@@ -14,11 +14,16 @@ struct RenderedShareSheet: View {
     @State private var saveError: String?
     @AppStorage("FieldCam.shareOverlayFields") private var fieldsRaw = ShareOverlayField.defaultSelectionRawValue
 
-    private var selectedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
+    private var storedFields: Set<ShareOverlayField> { ShareOverlayField.fields(from: fieldsRaw) }
     private var isVideo: Bool { loaded.manifest.kind == .video }
     private var offeredFields: [ShareOverlayField] {
-        ShareOverlayField.allCases.filter { $0 != .audioSpectrum || isVideo }
+        ShareOverlayField.allCases.filter { field in
+            if field == .audioSpectrum { return isVideo }
+            if field.isPhotoOnly { return !isVideo }
+            return true
+        }
     }
+    private var selectedFields: Set<ShareOverlayField> { storedFields.intersection(Set(offeredFields)) }
 
     var body: some View {
         NavigationStack {
@@ -104,7 +109,13 @@ struct RenderedShareSheet: View {
                 SectionHeading(title: "Data to embed")
                 Spacer()
                 Button(selectedFields.count == offeredFields.count ? "Clear" : "Select all") {
-                    fieldsRaw = selectedFields.count == offeredFields.count ? "" : ShareOverlayField.rawValue(for: Set(offeredFields))
+                    var fields = storedFields
+                    if selectedFields.count == offeredFields.count {
+                        fields.subtract(Set(offeredFields))
+                    } else {
+                        fields.formUnion(offeredFields)
+                    }
+                    fieldsRaw = ShareOverlayField.rawValue(for: fields)
                     if !renderModel.isRendering { renderModel.reset() }
                 }
                 .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -139,6 +150,10 @@ struct RenderedShareSheet: View {
                 }
             }
             Text("Readings follow the nearest recorded sample for video; a photo uses the samples nearest its shutter.")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Camera fields come from the captured photo's manifest and EXIF and are offered for photos only; missing values show as —.")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -257,7 +272,7 @@ struct RenderedShareSheet: View {
     }
 
     private func toggle(_ field: ShareOverlayField) {
-        var fields = selectedFields
+        var fields = storedFields
         if fields.contains(field) { fields.remove(field) } else { fields.insert(field) }
         fieldsRaw = ShareOverlayField.rawValue(for: fields)
         if !renderModel.isRendering { renderModel.reset() }
