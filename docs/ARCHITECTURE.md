@@ -123,7 +123,8 @@ are `@Published` and updated on the main queue.
   recording while room remains to finalize the archive.
 - Hardware volume-button capture is availability-branched in `CameraScreen` and enabled only when capture can respond: iOS 18+ uses SwiftUI `onCameraCaptureEvent(isEnabled:action:)`, while iOS 17.2–17.x attaches `AVCaptureEventInteraction` to a real `UIView` in the hierarchy via `CaptureEventInteractionView`. Both forward `.ended` events to the same `shutterTapped()` path as the on-screen button (photo, start/stop video, cancel countdown), never adjust system volume, and are disabled while finalizing/starting. Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Photo-mode Night mode (`nightModeEnabled`) calls `AVCaptureDevice.setExposureModeCustom`: `nightExposurePlan` lengthens the current auto exposure (up to a 3 s target, capped by the active format's maxExposureDuration) while lowering ISO by the same factor—no lower than the format's minISO—to keep brightness and reduce noise. Auto exposure is restored after the photo finishes. Apple's own Night mode instead captures and fuses multiple frames over a user-visible 1–3 s handheld window (iOS 14+; longer modes require a tripod), and Apple's DTS says that computational pipeline is not exposed to third-party apps. This remains an original single long-exposure approximation. The mode line shows `NIGHT` while enabled; Video mode ignores the setting.
-- A **TAKE PHOTO** pill appears while recording. `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation. The shutter stays busy until the snapshot is saved.
+- The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Video, Resolution and Frame rate, plus sensor sample rate. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
+- While recording, the front/rear flip button becomes the **camera snapshot** button (icon changes to a camera). `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation; the button reverts to Flip when recording ends.
 - Photo EXIF carries the nearest GPS fix (when available) and an EXIF UserComment containing app version, camera position/lens, zoom, flash, resolution and Night mode state, plus aperture (FNumber), focal length, exposure time/shutter speed and ISO read from the captured JPEG's EXIF when present. This is Photo-mode-only metadata; ImageIO rewrites metadata without changing pixels.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
   switching and zoom are clamped to the active format and per-lens device-zoom caps (back wide
@@ -132,8 +133,9 @@ are `@Published` and updated on the main queue.
   the 5× display cap limited it to 2× device / 5× display). Telephoto magnification comes from the
   virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors`; separate physical
   devices are still selected for ultra-wide, wide and telephoto. When telephoto is active its
-  dynamically computed maximum-zoom chip is appended to the zoom chips. Lens switching remains
-  locked while a recording is active.
+  dynamically computed maximum-zoom chip is appended to the zoom chips. A pinch held at the active
+  lens’s zoom minimum/maximum for 0.2 s switches to the neighbouring available lens and carries
+  the requested display zoom across. Lens switching remains locked while a recording is active.
 - Microphone permission is requested when Video mode is enabled. If audio is denied, video still
   records without an audio track and `camera.hasAudio` reflects that.
 - `CameraPreviewView` is a `UIViewRepresentable` wrapping an `AVCaptureVideoPreviewLayer`; taps
@@ -316,7 +318,8 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   overlay's optional bottom spectrum strip is 60×u tall (u = frame width / 1080; double the
   previous 30×u height).
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
-  text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. There
+  text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. Its
+  header chip includes the `FieldCamLogo` asset (copied from the app icon) beside the label. There
   is no full-width panel: the frame between and around the chips remains transparent. Video
   frames come from an
   `AVAssetReaderVideoCompositionOutput` (preferred transform normalised to the rendered size),
@@ -336,8 +339,8 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## 8. Settings and design system
 
-- `SettingsScreen` groups Appearance, Data recording, Camera controls, Storage, Permissions, Bug
-  reports, About & privacy. Appearance is a System / Light / Dark chip selector backed by
+- `SettingsScreen` groups Appearance, Storage, Permissions, Bug reports, and About & privacy;
+  camera controls live in the Camera-screen FieldCam Controls menu instead of duplicating here. Appearance is a System / Light / Dark chip selector backed by
   `AppSettings.appearance`; it also shows live permission statuses, storage totals, app/device
   metadata and a reset. Bug reports links to the repository's new-issue form with app version,
   device model, iOS version and a short template prefilled through URL query items; it never

@@ -60,6 +60,7 @@ struct CameraScreen: View {
     @State private var didAttach = false
     @State private var isVisible = false
     @State private var pinchBase: Double?
+    @State private var showCameraControls = false
     @State private var topBarMaxY: CGFloat = 0
     @State private var bottomControlsMinY: CGFloat = .infinity
 
@@ -118,6 +119,10 @@ struct CameraScreen: View {
         .modifier(CameraHardwareCaptureModifier(isEnabled: acceptsCaptureButtonEvents) {
             model.shutterTapped()
         })
+        .sheet(isPresented: $showCameraControls) {
+            CameraControlsMenu(model: model)
+                .environmentObject(settingsStore)
+        }
         .onAppear {
             isVisible = true
             if !didAttach {
@@ -190,6 +195,7 @@ struct CameraScreen: View {
             }
             .onEnded { _ in
                 pinchBase = nil
+                model.endPinch()
             }
     }
 
@@ -294,6 +300,11 @@ struct CameraScreen: View {
             CameraTopButton(icon: "sun.max.fill", tint: model.showExposureSlider ? Theme.accent : .white, isActive: model.showExposureSlider) {
                 model.toggleExposureSlider()
             }
+            CameraTopButton(icon: "ellipsis.circle.fill") {
+                showCameraControls = true
+            }
+            .accessibilityLabel("Camera controls menu")
+            .accessibilityIdentifier("camera.controlsMenu")
             CameraTopButton(icon: "gearshape.fill") {
                 model.pause()
                 app.openTab(.settings)
@@ -427,34 +438,6 @@ struct CameraScreen: View {
 
             zoomChips
 
-            featureToggleStrip
-
-            if model.isRecording {
-                Button {
-                    model.captureSnapshotDuringRecording()
-                } label: {
-                    HStack(spacing: 6) {
-                        if model.isCapturingSnapshot {
-                            ProgressView().tint(.white).scaleEffect(0.7)
-                        } else {
-                            Image(systemName: "camera.fill")
-                        }
-                        Text(model.isCapturingSnapshot ? "SAVING PHOTO…" : "TAKE PHOTO")
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
-                            .tracking(0.6)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.8))
-                }
-                .buttonStyle(.plain)
-                .disabled(model.isCapturingSnapshot || model.isFinalizing)
-                .accessibilityLabel("Take photo while recording")
-                .accessibilityIdentifier("camera.snapshotDuringRecording")
-            }
-
             HStack {
                 Button {
                     model.pause()
@@ -497,13 +480,23 @@ struct CameraScreen: View {
 
                 Spacer()
 
-                GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera.fill", tint: .white, size: 52) {
-                    model.flipCamera()
+                if model.isRecording {
+                    GlassIconButton(systemName: "camera.fill", tint: .white, size: 52) {
+                        model.captureSnapshotDuringRecording()
+                    }
+                    .disabled(model.isCapturingSnapshot || model.isFinalizing)
+                    .accessibilityLabel("Take photo while recording")
+                    .accessibilityIdentifier("camera.snapshotDuringRecording")
+                    .frame(width: 52, height: 52)
+                } else {
+                    GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera.fill", tint: .white, size: 52) {
+                        model.flipCamera()
+                    }
+                    .disabled(model.areControlsLocked)
+                    .opacity(model.areControlsLocked ? 0.45 : 1)
+                    .frame(width: 52, height: 52)
+                    .accessibilityLabel("Flip camera")
                 }
-                .disabled(model.areControlsLocked && !model.isRecording)
-                .opacity(model.areControlsLocked && !model.isRecording ? 0.45 : 1)
-                .frame(width: 52, height: 52)
-                .accessibilityLabel("Flip camera")
             }
             .padding(.horizontal, 4)
         }
@@ -600,6 +593,125 @@ struct CameraScreen: View {
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+// MARK: - Camera controls menu
+
+/// Compact 3-column camera controls menu (camera-app style). All camera shortcut settings live
+/// here so they do not also need duplicate switches in the Settings tab.
+private struct CameraControlsMenu: View {
+    @ObservedObject var model: CameraViewModel
+    @EnvironmentObject private var settingsStore: SettingsStore
+    @Environment(\.dismiss) private var dismiss
+
+    private var settings: AppSettings { settingsStore.settings }
+    private var locked: Bool { model.areControlsLocked }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Tap a tile to toggle a control or cycle its value. Changes apply live to the camera.")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                        CameraControlTile(title: "Flash", icon: model.flashMode.icon, value: model.flashMode.label, tint: Theme.accent, isOn: model.flashMode != .off, disabled: locked) { model.cycleFlash() }
+                        CameraControlTile(title: "Timer", icon: "timer", value: model.timerSeconds == 0 ? "Off" : "\(model.timerSeconds)s", tint: Theme.accent, isOn: model.timerSeconds > 0, disabled: locked) { model.cycleTimer() }
+                        CameraControlTile(title: "Night mode", icon: "moon.stars.fill", value: settings.nightModeEnabled ? "On" : "Off", tint: Theme.violet, isOn: settings.nightModeEnabled, disabled: locked) { toggle(\.nightModeEnabled) }
+                        CameraControlTile(title: "Grid", icon: "grid", value: settings.gridEnabled ? "On" : "Off", tint: Theme.teal, isOn: settings.gridEnabled, disabled: locked) { toggle(\.gridEnabled) }
+                        CameraControlTile(title: "Live HUD", icon: "waveform.badge.magnifyingglass", value: settings.showLiveHUD ? "On" : "Off", tint: Theme.sky, isOn: settings.showLiveHUD, disabled: locked) { toggle(\.showLiveHUD) }
+                        CameraControlTile(title: "Haptics", icon: "iphone.radiowaves.left.and.right", value: settings.hapticsEnabled ? "On" : "Off", tint: Theme.accent, isOn: settings.hapticsEnabled, disabled: locked) { toggle(\.hapticsEnabled) }
+                        CameraControlTile(title: "GPS", icon: "location.fill", value: settings.recordLocation ? "On" : "Off", tint: Theme.teal, isOn: settings.recordLocation, disabled: locked) { toggle(\.recordLocation) }
+                        CameraControlTile(title: "Heading", icon: "location.north.fill", value: settings.recordOrientation ? "On" : "Off", tint: Theme.sky, isOn: settings.recordOrientation, disabled: locked) { toggle(\.recordOrientation) }
+                        CameraControlTile(title: "Sensors", icon: "waveform.path.ecg", value: settings.recordSensors ? "On" : "Off", tint: Theme.violet, isOn: settings.recordSensors, disabled: locked) { toggle(\.recordSensors) }
+                        CameraControlTile(title: "Video", icon: "video.fill", value: model.videoEnabled ? "On" : "Off", tint: Theme.danger, isOn: model.videoEnabled, disabled: locked) { model.setVideoEnabled(!model.videoEnabled) }
+                        CameraControlTile(title: "Resolution", icon: "aspectratio", value: settings.videoResolution.label, tint: Theme.sky, isOn: true, disabled: locked) { cycleVideoResolution() }
+                        CameraControlTile(title: "Frame rate", icon: "speedometer", value: settings.videoFrameRate.label, tint: Theme.accent, isOn: true, disabled: locked) { cycleVideoFrameRate() }
+                    }
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Sensor sample rate")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.textPrimary)
+                        ChipSelector(
+                            options: [ChipOption(value: 10.0, label: "10 Hz"), ChipOption(value: 20.0, label: "20 Hz"), ChipOption(value: 50.0, label: "50 Hz")],
+                            selection: Binding(get: { settingsStore.settings.sensorSampleRateHz }, set: { settingsStore.settings.sensorSampleRateHz = $0 })
+                        )
+                        .disabled(locked)
+                    }
+                    Text("These controls replace the duplicated switches in Settings. Sample-rate, sensitivity, export and appearance preferences remain in Settings.")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(16)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle("FieldCam Controls")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func toggle(_ keyPath: WritableKeyPath<AppSettings, Bool>) {
+        settingsStore.settings[keyPath: keyPath].toggle()
+    }
+
+    private func cycleVideoResolution() {
+        let options = VideoResolution.allCases
+        let current = options.firstIndex(of: settings.videoResolution) ?? 0
+        settingsStore.settings.videoResolution = options[(current + 1) % options.count]
+    }
+
+    private func cycleVideoFrameRate() {
+        let options = VideoFrameRate.allCases
+        let current = options.firstIndex(of: settings.videoFrameRate) ?? 0
+        settingsStore.settings.videoFrameRate = options[(current + 1) % options.count]
+    }
+}
+
+private struct CameraControlTile: View {
+    let title: String
+    let icon: String
+    let value: String
+    let tint: Color
+    let isOn: Bool
+    let disabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(isOn ? tint : Theme.textSecondary)
+                Text(title)
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(value)
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(isOn ? tint : Theme.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 86)
+            .padding(.horizontal, 4)
+            .background((isOn ? tint.opacity(0.14) : Theme.surfaceAlt.opacity(0.7)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isOn ? tint.opacity(0.45) : Theme.hairline, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+        .accessibilityLabel("\(title), \(value)")
     }
 }
 

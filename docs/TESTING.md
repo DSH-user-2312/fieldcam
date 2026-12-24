@@ -323,7 +323,10 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Grant camera permission, deny it once, and re-enable it in Settings; confirm guidance/errors.
 - [ ] Capture a photo; confirm shutter feedback, thumbnail update, library entry and toast.
 - [ ] Switch front/back; verify preview, mirroring, available zoom chips and lens names.
-- [ ] Test pinch zoom and every zoom chip within per-lens caps.
+- [ ] Test pinch zoom and every zoom chip within per-lens caps. Hold a pinch at a lens's
+      minimum/maximum for 0.2 s: verify it switches to the neighbouring lens (including
+      wide ↔ ultra-wide and wide ↔ telephoto) and keeps the requested display zoom. Release early
+      to confirm no unintended switch.
 - [ ] On a triple-camera iPhone (e.g. iPhone 12 Pro Max), verify the rear lens chips include the
       telephoto's optical factor (0.5×, 1×, 2.5×, 5× on that model), selecting 2.5× switches to
       the telephoto device and adds its dynamic maximum-zoom chip (12.5× on that model). Pinch
@@ -331,8 +334,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       switch. Confirm front camera and non-telephoto devices keep their previous chip sets.
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
-      height (60 units at 1080-wide base) without covering the data chips.
-- [ ] Enable Settings → Camera controls → Night mode (long exposure) in Photo mode: the mode line
+      height (60 units at 1080-wide base) without covering the data chips. Confirm the FieldCam
+      app logo is visible in the rendered header chip for both photo and video.
+- [ ] Enable FieldCam Controls (••• menu) → Night mode (long exposure) in Photo mode: the mode line
       shows NIGHT. Take photos in low light with the phone steady; verify the photo is brighter /
       lower-noise than Night off and that the normal camera exposure returns after capture. The
       plan targets up to 3 s (use a tripod for very long exposures); the active format may limit it.
@@ -340,13 +344,19 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Inspect a captured photo's EXIF UserComment: contains FieldCam version, camera position/lens,
       zoom, flash, resolution, Night mode state, and aperture / focal length / shutter speed / ISO
       when present. Verify GPS EXIF remains correct.
-- [ ] Start video recording; tap TAKE PHOTO while it is recording. Confirm a new photo ZIP is saved,
-      the movie continues, its recording pill/timer still runs, and stopping afterwards produces a
-      valid video covering the whole recording. Confirm the shutter is busy only while the photo saves.
+- [ ] Start video recording; verify the front/rear switch becomes a camera snapshot button (icon
+      changes). Tap it: confirm a new photo ZIP is saved, the movie continues, its recording
+      pill/timer still runs, and stopping afterwards produces a valid video covering the whole
+      recording. Confirm the flip button returns after stop and the shutter is busy only while the
+      photo saves.
 - [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo and the system volume does not change. In Video mode each starts and then stops recording. Cancel a self-timer countdown with a volume press; confirm buttons do nothing while a capture is finalizing.
 - [ ] While recording, leave the phone untouched past the Auto-Lock interval and confirm the
       screen does not dim or lock during recording or finalization. Confirm the idle timer is
       restored after Stop/failure and that ordinary preview can still auto-lock.
+- [ ] Open the ••• FieldCam Controls menu: exercise every tile (Flash, Timer, Night mode, Grid,
+      Live HUD, Haptics, GPS, Heading, Sensors, Video, Resolution, Frame rate) and sensor sample
+      rate; confirm values change live, all tiles disable while capture is locked, and the former
+      Data recording / Camera controls cards are gone from Settings.
 - [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom
       controls, does not clip, remembers its position after changing tabs or relaunching, and
       resets with a double-tap or Settings → Reset preferences. Confirm Show live HUD still hides it.

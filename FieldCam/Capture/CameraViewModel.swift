@@ -56,6 +56,9 @@ final class CameraViewModel: ObservableObject {
 
     private var activeCountdownTask: Task<Void, Never>?
     private var focusTask: Task<Void, Never>?
+    private var pendingLensSwitchTask: Task<Void, Never>?
+    private var pendingLensSwitchDirection = 0
+    private var pendingLensSwitchTarget: Double?
     private var recordingTimer: Timer?
     private var activeRecordingStart: Date?
     private var activeRecordingOptions: CaptureOptions?
@@ -392,6 +395,7 @@ final class CameraViewModel: ObservableObject {
 
     func selectZoomChip(_ chip: Double) {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
+        cancelPendingLensSwitch()
         haptic(.light)
         if chip < 0.99 {
             guard camera.availableLenses.contains(.ultraWide) else { return }
@@ -431,31 +435,82 @@ final class CameraViewModel: ObservableObject {
         }
     }
 
-    func applyPinch(scale: Double, baseDisplayZoom: Double) {
-        guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
-        let rawTarget = baseDisplayZoom * scale
-        let magnification = Double(camera.lensMagnifications[cameraLens] ?? 1.0)
-        if cameraLens == .ultraWide {
-            let target = max(0.5, min(rawTarget, 1.0))
-            zoomReadout = target
-            selectedLensChip = matchingChip(for: target)
-            camera.setZoomFactor(CGFloat(target / max(0.1, magnification)))
-        } else if cameraLens == .telephoto {
-            let minimum = max(1.0, magnification)
-            let target = max(minimum, min(rawTarget, maximumDisplayZoom))
-            zoomReadout = target
-            selectedLensChip = matchingChip(for: target)
-            camera.setZoomFactor(CGFloat(target / max(0.1, magnification)))
-        } else {
-            let target = max(1.0, min(rawTarget, maximumDisplayZoom))
-            zoomReadout = target
-            selectedLensChip = matchingChip(for: target)
-            camera.setZoomFactor(CGFloat(target))
+    private var minimumDisplayZoom: Double {
+        Double(camera.lensMagnifications[cameraLens] ?? 1.0)
+    }
+
+    /// Lens order for a continuous pinch across the current lens's optical/zoom bounds.
+    private func neighboringLens(inDirection direction: Int) -> CameraLens? {
+        let ordered = camera.availableLenses.sorted {
+            (camera.lensMagnifications[$0] ?? 1.0) < (camera.lensMagnifications[$1] ?? 1.0)
         }
+        guard let index = ordered.firstIndex(of: cameraLens) else { return nil }
+        let next = index + (direction > 0 ? 1 : -1)
+        guard ordered.indices.contains(next) else { return nil }
+        return ordered[next]
+    }
+
+    private func cancelPendingLensSwitch() {
+        pendingLensSwitchTask?.cancel()
+        pendingLensSwitchTask = nil
+        pendingLensSwitchDirection = 0
+        pendingLensSwitchTarget = nil
+    }
+
+    /// Call when the pinch gesture ends so an abandoned boundary hold can never switch lenses.
+    func endPinch() { cancelPendingLensSwitch() }
+
+    private func scheduleLensSwitch(direction: Int, rawTarget: Double) {
+        pendingLensSwitchTarget = rawTarget
+        if pendingLensSwitchTask != nil, pendingLensSwitchDirection == direction { return }
+        pendingLensSwitchTask?.cancel()
+        pendingLensSwitchDirection = direction
+        pendingLensSwitchTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.completePendingLensSwitch()
+        }
+    }
+
+    private func completePendingLensSwitch() {
+        pendingLensSwitchTask = nil
+        let direction = pendingLensSwitchDirection
+        let rawTarget = pendingLensSwitchTarget ?? zoomReadout
+        pendingLensSwitchDirection = 0
+        pendingLensSwitchTarget = nil
+        guard let next = neighboringLens(inDirection: direction) else { return }
+        let magnification = Double(camera.lensMagnifications[next] ?? 1.0)
+        zoomReadout = rawTarget
+        selectedLensChip = matchingChip(for: rawTarget)
+        camera.selectLens(next, zoom: CGFloat(rawTarget / max(0.1, magnification)))
+        haptic(.light)
+    }
+
+    func applyPinch(scale: Double, baseDisplayZoom: Double) {
+        guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else {
+            cancelPendingLensSwitch()
+            return
+        }
+        let rawTarget = baseDisplayZoom * scale
+        let minimum = minimumDisplayZoom
+        let maximum = maximumDisplayZoom
+        if rawTarget > maximum + 0.02, neighboringLens(inDirection: 1) != nil {
+            scheduleLensSwitch(direction: 1, rawTarget: rawTarget)
+        } else if rawTarget < minimum - 0.02, neighboringLens(inDirection: -1) != nil {
+            scheduleLensSwitch(direction: -1, rawTarget: rawTarget)
+        } else {
+            cancelPendingLensSwitch()
+        }
+        let magnification = Double(camera.lensMagnifications[cameraLens] ?? 1.0)
+        let target = max(minimum, min(rawTarget, maximum))
+        zoomReadout = target
+        selectedLensChip = matchingChip(for: target)
+        camera.setZoomFactor(CGFloat(target / max(0.1, magnification)))
     }
 
     func flipCamera() {
         guard !isRecording, !isStartingRecording, !isFinalizing, !isCapturing, countdown == nil else { return }
+        cancelPendingLensSwitch()
         cancelCountdown()
         haptic(.light)
         exposureBias = 0

@@ -85,8 +85,6 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 16) {
                     headerCard
                     appearanceCard
-                    dataRecordingCard
-                    cameraDefaultsCard
                     storageCard
                     permissionsCard
                     bugReportCard
