@@ -133,7 +133,7 @@ Launch-environment configuration for the virtual target (never read by productio
 `20261220`, 20 Hz and base coordinates 10.7769, 106.7009. The CI UI test uses `walk` / seed
 `24680` / 20 Hz at 10.7769, 106.7009.
 
-The app targets iPhone (`TARGETED_DEVICE_FAMILY = 1`) and supports portrait plus both landscape orientations. In landscape, the portrait-proportioned layout is rotated as a whole (with safe areas remapped) so controls do not reflow or clip. The UI follows physical gravity via CoreMotion even when Portrait Orientation Lock is enabled; orientation is locked while recording.
+The app targets iPhone (`TARGETED_DEVICE_FAMILY = 1`) and supports portrait plus both landscape orientations. In landscape it uses the normal responsive layout (labels stay upright); the camera overlay's backdrop gradients scale with screen height so controls do not clip. The UI follows physical gravity via CoreMotion even when Portrait Orientation Lock is enabled; orientation is locked while recording.
 the `FieldCamCore` sources directly into the app targets (13 production, 14 virtual, including the
 simulator only in the virtual target), so the Xcode targets do not need Swift Package resolution;
 the package remains the way to run the core tests.

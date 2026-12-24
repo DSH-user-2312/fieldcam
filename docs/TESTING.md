@@ -284,10 +284,10 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Verify launch in Photo mode, portrait UI, tab bar behavior and the default System appearance
       on a physical device (the simulator virtual-device UI test covers launch and shared tab navigation).
 - [ ] With Portrait Orientation Lock enabled, rotate the phone to both landscape sides and back:
-      the camera preview, controls and other UI follow the phone. The portrait layout must be
-      rotated as a whole, with all buttons, HUD, top bar, shutter and bottom strip visible and no
-      clipping; the preview should be upright (not sideways) and a photo taken in landscape saved
-      in the correct orientation. Start a recording, rotate the phone again: UI and recorded
+      the camera preview, controls and other UI follow the phone using a normal, unrotated
+      landscape layout. Labels must stay upright/horizontal; all buttons, HUD, top bar, shutter
+      and bottom strip must be visible with no clipping. The preview should be upright and a photo
+      taken in landscape saved in the correct orientation. Start a recording, rotate the phone again: UI and recorded
       orientation must stay locked until recording ends, then resume following the phone. Repeat
       without orientation lock.
 - [ ] Settings → Appearance: choose Light, Dark and System. Confirm the Library, detail/data

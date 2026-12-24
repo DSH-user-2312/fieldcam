@@ -194,16 +194,19 @@ struct CameraScreen: View {
     private var overlays: some View {
         ZStack {
             // Readability gradients.
-            VStack(spacing: 0) {
-                LinearGradient(colors: [Color.black.opacity(0.72), Color.black.opacity(0.0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 190)
-                    .allowsHitTesting(false)
-                Spacer()
-                LinearGradient(colors: [Color.black.opacity(0.0), Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 390)
-                    .allowsHitTesting(false)
+            GeometryReader { geo in
+                let topHeight = min(190, geo.size.height * 0.32)
+                let bottomHeight = min(390, geo.size.height * 0.55)
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [Color.black.opacity(0.72), Color.black.opacity(0.0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: topHeight)
+                    Spacer(minLength: 0)
+                    LinearGradient(colors: [Color.black.opacity(0.0), Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: bottomHeight)
+                }
             }
             .ignoresSafeArea()
+            .allowsHitTesting(false)
 
             if isHUDVisible, topBarMaxY > 0, bottomControlsMinY.isFinite {
                 GeometryReader { geo in

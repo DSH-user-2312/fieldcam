@@ -110,12 +110,13 @@ are `@Published` and updated on the main queue.
   interface orientation and requests `UIWindowScene.requestGeometryUpdate` while
   `FieldCamAppDelegate.supportedInterfaceOrientationsFor` narrows the allowed mask to that
   orientation. This ignores system Portrait Orientation Lock. Recording locks the orientation
-  (and stops orientation updates) until cleanup. `RootView` keeps the app's portrait-proportioned
-  layout intact in landscape: it swaps the full-screen geometry, rotates the whole canvas by ±90°
-  for the current interface orientation, and remaps the window's safe-area edges into the
-  rotated canvas. This avoids reflowing the dense camera overlays into a short landscape height.
-  `CameraPreviewView` stays at the portrait 90° preview rotation because it is inside that root
-  transform; only the photo/movie capture connections follow the physical landscape angle.
+  (and stops orientation updates) until cleanup. `RootView` uses the normal responsive layout
+  for both interface orientations (no whole-canvas transform), so labels remain upright in
+  landscape. The landscape clipping fix is in `CameraScreen`: its readability backdrop gradients
+  are sized from the available height instead of fixed 190/390 pt values; those fixed heights
+  previously forced the overlay stack taller than the screen. `CameraPreviewView` uses the
+  window-scene interface orientation for the preview-layer angle, matching the photo/movie
+  capture connections.
 - Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
   interruption or storage pressure. The finished file is passed to the capture builder by URL and
   streamed into the ZIP; it is not read into memory. A low-storage check in the view model stops
