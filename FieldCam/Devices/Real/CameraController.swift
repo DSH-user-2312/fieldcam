@@ -172,10 +172,19 @@ final class CameraController: NSObject, ObservableObject {
         return values
     }
 
+    /// Returns a *device* zoom factor. The back wide/tele caps are 5× of the selected lens's
+    /// own field of view (matching the Camera app's ~5× digital crop): a 2.5× telephoto therefore
+    /// reaches a 12.5× display zoom. The previous code divided a 5× display cap by the lens
+    /// magnification, artificially stopping that telephoto at 5× display (2× device).
     private static func maxZoom(for lens: CameraLens, position: CameraPosition, device: AVCaptureDevice?) -> CGFloat {
-        let maxDisplayZoom: CGFloat = lens == .ultraWide ? 1.0 : (position == .front ? 4.0 : 5.0)
-        let magnification = displayMagnification(for: lens, position: position)
-        let requestedDeviceZoom = max(1.0, maxDisplayZoom / max(0.1, magnification))
+        let requestedDeviceZoom: CGFloat
+        if position == .front {
+            requestedDeviceZoom = 4.0
+        } else if lens == .ultraWide {
+            requestedDeviceZoom = 2.0
+        } else {
+            requestedDeviceZoom = 5.0
+        }
         let deviceCap = CGFloat(device?.activeFormat.videoMaxZoomFactor ?? requestedDeviceZoom)
         return max(1.0, min(requestedDeviceZoom, deviceCap))
     }

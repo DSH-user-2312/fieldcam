@@ -126,10 +126,14 @@ are `@Published` and updated on the main queue.
 - A **TAKE PHOTO** pill appears while recording. `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation. The shutter stays busy until the snapshot is saved.
 - Photo EXIF carries the nearest GPS fix (when available) and an EXIF UserComment containing app version, camera position/lens, zoom, flash, resolution and Night mode state; ImageIO rewrites metadata without changing pixels.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
-  switching and zoom are clamped to the active format and per-lens UI caps. Telephoto magnification
-  comes from the virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors` (for the
-  iPhone 12 Pro Max this yields 2.5×); separate physical devices are still selected for ultra-wide,
-  wide and telephoto. Lens switching remains locked while a recording is active.
+  switching and zoom are clamped to the active format and per-lens device-zoom caps (back wide
+  and telephoto 5×, ultra-wide 2×, front 4×). Display zoom is the selected lens's magnification ×
+  the device factor, so the 2.5× telephoto on an iPhone 12 Pro Max now reaches 12.5× (previously
+  the 5× display cap limited it to 2× device / 5× display). Telephoto magnification comes from the
+  virtual triple/dual camera's `virtualDeviceSwitchOverVideoZoomFactors`; separate physical
+  devices are still selected for ultra-wide, wide and telephoto. When telephoto is active its
+  dynamically computed maximum-zoom chip is appended to the zoom chips. Lens switching remains
+  locked while a recording is active.
 - Microphone permission is requested when Video mode is enabled. If audio is denied, video still
   records without an audio track and `camera.hasAudio` reflects that.
 - `CameraPreviewView` is a `UIViewRepresentable` wrapping an `AVCaptureVideoPreviewLayer`; taps

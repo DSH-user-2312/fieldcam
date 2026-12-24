@@ -326,8 +326,9 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Test pinch zoom and every zoom chip within per-lens caps.
 - [ ] On a triple-camera iPhone (e.g. iPhone 12 Pro Max), verify the rear lens chips include the
       telephoto's optical factor (0.5×, 1×, 2.5×, 5× on that model), selecting 2.5× switches to
-      the telephoto device, and the HUD/manifest zoom readout stays accurate after the switch.
-      Confirm front camera and non-telephoto devices keep their previous chip sets.
+      the telephoto device and adds its dynamic maximum-zoom chip (12.5× on that model). Pinch
+      zoom can reach that maximum, and the HUD/manifest zoom readout stays accurate after the
+      switch. Confirm front camera and non-telephoto devices keep their previous chip sets.
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
       height (60 units at 1080-wide base) without covering the data chips.

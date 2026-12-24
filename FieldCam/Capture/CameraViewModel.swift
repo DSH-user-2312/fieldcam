@@ -371,6 +371,10 @@ final class CameraViewModel: ObservableObject {
             if roundedTelephoto < 4.96 {
                 chips.append(5.0)
             }
+            if cameraLens == .telephoto {
+                let maximum = (maximumDisplayZoom * 10).rounded() / 10
+                if maximum > (chips.last ?? 0) + 0.4 { chips.append(maximum) }
+            }
         } else {
             chips.append(2.0)
             chips.append(3.0)
