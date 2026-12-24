@@ -338,13 +338,12 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       plan targets up to 3 s (use a tripod for very long exposures); the active format may limit it.
       Confirm Video mode ignores it and that the setting survives relaunch.
 - [ ] Inspect a captured photo's EXIF UserComment: contains FieldCam version, camera position/lens,
-      zoom, flash, resolution and Night mode state. Verify GPS EXIF remains correct.
+      zoom, flash, resolution, Night mode state, and aperture / focal length / shutter speed / ISO
+      when present. Verify GPS EXIF remains correct.
 - [ ] Start video recording; tap TAKE PHOTO while it is recording. Confirm a new photo ZIP is saved,
       the movie continues, its recording pill/timer still runs, and stopping afterwards produces a
       valid video covering the whole recording. Confirm the shutter is busy only while the photo saves.
-- [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo. In Video
-      mode each starts and then stops recording. Cancel a self-timer countdown with a volume press;
-      confirm buttons do nothing while a capture is finalizing.
+- [ ] On iOS 17.2+ press Volume Up and Volume Down in Photo mode: each takes a photo and the system volume does not change. In Video mode each starts and then stops recording. Cancel a self-timer countdown with a volume press; confirm buttons do nothing while a capture is finalizing.
 - [ ] While recording, leave the phone untouched past the Auto-Lock interval and confirm the
       screen does not dim or lock during recording or finalization. Confirm the idle timer is
       restored after Stop/failure and that ordinary preview can still auto-lock.

@@ -639,7 +639,7 @@ final class CameraViewModel: ObservableObject {
                 let pixelHeight = Int(rawImage.size.height * rawImage.scale)
                 info.resolution = "\(pixelWidth)x\(pixelHeight)"
             }
-            let comment = Self.photoMetadataComment(info: info, nightMode: nightMode)
+            let comment = Self.photoMetadataComment(info: info, nightMode: nightMode, imageData: output.data)
             let photoData = Self.embeddedPhotoMetadataJPEG(output.data, location: photoLocation, comment: comment) ?? output.data
             let image = UIImage(data: photoData) ?? rawImage
             let thumbnail = image.flatMap { Self.thumbnailJPEG(from: $0, maxDimension: 480) }
@@ -980,12 +980,39 @@ final class CameraViewModel: ObservableObject {
     }
 
     /// Plain-ASCII text stored in EXIF UserComment so other viewers can show which FieldCam
-    /// camera mode produced the image.
-    private static func photoMetadataComment(info: CameraInfo, nightMode: Bool) -> String {
+    /// camera mode produced the image. Photo-only lens settings come from the captured JPEG's EXIF.
+    private static func photoMetadataComment(info: CameraInfo, nightMode: Bool, imageData: Data) -> String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
         let zoom = String(format: "%.2fx", info.zoomFactor)
         let resolution = info.resolution ?? "unknown"
-        return "FieldCam \(version) | photo | camera=\(info.position)/\(info.lens) | zoom=\(zoom) | flash=\(info.flashMode) | resolution=\(resolution) | nightMode=\(nightMode ? "on" : "off")"
+        var parts = [
+            "FieldCam \(version)", "photo", "camera=\(info.position)/\(info.lens)",
+            "zoom=\(zoom)", "flash=\(info.flashMode)", "resolution=\(resolution)",
+            "nightMode=\(nightMode ? "on" : "off")"
+        ]
+        if let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+           let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] {
+            if let fNumber = exif[kCGImagePropertyExifFNumber as String] as? NSNumber {
+                parts.append(String(format: "aperture=f/%.1f", fNumber.doubleValue))
+            }
+            if let focalLength = exif[kCGImagePropertyExifFocalLength as String] as? NSNumber {
+                parts.append(String(format: "focalLength=%.1fmm", focalLength.doubleValue))
+            }
+            if let exposure = exif[kCGImagePropertyExifExposureTime as String] as? NSNumber {
+                let seconds = exposure.doubleValue
+                if seconds > 0, seconds < 1 {
+                    parts.append(String(format: "shutter=1/%.0fs", 1.0 / seconds))
+                } else if seconds > 0 {
+                    parts.append(String(format: "shutter=%.2fs", seconds))
+                }
+            }
+            if let isoValues = exif[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber],
+               let iso = isoValues.first {
+                parts.append("ISO=\(iso.intValue)")
+            }
+        }
+        return parts.joined(separator: " | ")
     }
 
     private static func thumbnailJPEG(from image: UIImage, maxDimension: CGFloat) -> Data? {
