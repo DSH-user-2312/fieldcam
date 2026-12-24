@@ -59,6 +59,16 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         let firstLocation = location.label
         Thread.sleep(forTimeInterval: 2.0)
         XCTAssertNotEqual(firstLocation, location.label, "Virtual GPS channel should update live")
+        // The Photo/Video slider is on the camera screen (not inside the controls sheet) and
+        // switches the live mode both ways without creating extra captures.
+        let modeSlider = app.descendants(matching: .any)["camera.modeSlider"]
+        XCTAssertTrue(modeSlider.waitForExistence(timeout: 20), "Photo/Video mode slider should be on the camera screen")
+        XCTAssertTrue(modeSlider.isHittable, "Photo/Video mode slider should be tappable")
+        XCTAssertEqual(modeSlider.value as? String, "Photo")
+        modeSlider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["VIDEO · SIMULATED"].waitForExistence(timeout: 10), "Tapping the slider should enter Video mode")
+        modeSlider.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["PHOTO · SIMULATED"].waitForExistence(timeout: 10), "Tapping the slider back should return to Photo mode")
         attachScreenshot("01-camera-simulated-feed")
 
         // 2. Shutter runs the app's photo and ZIP packaging pipeline.
@@ -108,7 +118,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Simulation Lab"].exists, "The app must not embed a simulation lab")
         attachScreenshot("05-settings")
 
-        let deviceModel = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "FieldCam Virtual Device")).firstMatch
+        let deviceModel = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "iPhone 12 Pro Max")).firstMatch
         for _ in 0..<8 where !deviceModel.isHittable {
             app.swipeUp()
         }

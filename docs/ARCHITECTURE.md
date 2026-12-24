@@ -123,7 +123,9 @@ are `@Published` and updated on the main queue.
   recording while room remains to finalize the archive.
 - Hardware volume-button capture is availability-branched in `CameraScreen` and enabled only when capture can respond: iOS 18+ uses SwiftUI `onCameraCaptureEvent(isEnabled:action:)`, while iOS 17.2–17.x attaches `AVCaptureEventInteraction` to a real `UIView` in the hierarchy via `CaptureEventInteractionView`. Both forward `.ended` events to the same `shutterTapped()` path as the on-screen button (photo, start/stop video, cancel countdown), never adjust system volume, and are disabled while finalizing/starting. Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Photo-mode Night mode (`nightModeEnabled`) calls `AVCaptureDevice.setExposureModeCustom`: `nightExposurePlan` lengthens the current auto exposure (up to a 3 s target, capped by the active format's maxExposureDuration) while lowering ISO by the same factor—no lower than the format's minISO—to keep brightness and reduce noise. Auto exposure is restored after the photo finishes. Apple's own Night mode instead captures and fuses multiple frames over a user-visible 1–3 s handheld window (iOS 14+; longer modes require a tripod), and Apple's DTS says that computational pipeline is not exposed to third-party apps. This remains an original single long-exposure approximation. The mode line shows `NIGHT` while enabled; Video mode ignores the setting.
-- The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Video, Resolution and Frame rate, plus sensor sample rate. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
+- The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Resolution and Frame rate, plus sensor sample rate. Photo/Video mode lives on the camera-screen slider instead. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
+- Photo/Video mode is a two-position PHOTO/VIDEO slider above the shutter (tap either half, drag, or use the accessibility adjustable action). It is back on the camera screen, not in FieldCam Controls; the old Video tile was removed and the slider is disabled while capture is locked.
+- The capture button stays anchored at the charging port through orientation changes. Portrait keeps the bottom-centre shutter. Landscape hides the bottom-row copy and overlays the same `shutterButton` at the vertical centre of the charging-port edge: leading (x = 72 pt) for `landscapeLeft`, whose UIKit definition puts the home button on the left, and trailing (width − 72 pt) for `landscapeRight`. A full-screen GeometryReader ignores safe areas. The bottom HStack keeps only library and Flip/snapshot, so no second shutter appears.
 - While recording, the front/rear flip button becomes the **camera snapshot** button (icon changes to a camera). `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation; the button reverts to Flip when recording ends.
 - Photo EXIF carries the nearest GPS fix (when available) and an EXIF UserComment containing app version, camera position/lens, zoom, flash, resolution and Night mode state, plus aperture (FNumber), focal length, exposure time/shutter speed and ISO read from the captured JPEG's EXIF when present. This is Photo-mode-only metadata; ImageIO rewrites metadata without changing pixels.
 - Tap-to-focus/expose and exposure bias lock/config the active device when supported. Lens
@@ -166,11 +168,16 @@ the same renderer so a recording looks like the viewfinder. Virtual clips have n
 harness and browser preview use the separate offline Python-generated demo media in `DemoMedia/`,
 not this renderer.
 
+`VirtualCameraController` models the physical test phone's camera hardware: rear ultra-wide,
+wide and telephoto lenses with 0.5×, 1× and 2.5× magnifications, device-zoom caps of 2×, 5× and
+5× (display-zoom caps 1×, 5× and 12.5×), and a front wide camera capped at 4×.
+
 `VirtualLocationTracker` and `VirtualMotionTracker` publish deterministic samples from the core
 `SensorSimulator` at the configured rate. `VirtualPermissionsCenter` reports every simulated
-permission as granted. `VirtualDeviceInfoProvider` identifies the app as a virtual device. The
-backend's `CaptureOrigin` reports `source = .simulated` and stores the simulation configuration in
-the capture.
+permission as granted. `VirtualDeviceInfoProvider` reports the simulated model as
+**iPhone 12 Pro Max** while retaining virtual provenance (`FieldCam Virtual` app name and
+`com.fieldcam.app.virtual` bundle id). The backend's `CaptureOrigin` reports `source = .simulated`
+and stores the simulation configuration in the capture.
 
 `VirtualDeviceConfiguration` is compiled only into the virtual target. It reads optional
 `FIELDCAM_VDEV_SCENARIO` (`walk`/`drive`/`still`), `FIELDCAM_VDEV_SEED`, `FIELDCAM_VDEV_RATE`

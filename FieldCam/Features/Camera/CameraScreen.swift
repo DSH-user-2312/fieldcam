@@ -112,6 +112,18 @@ struct CameraScreen: View {
             .ignoresSafeArea()
 
             overlays
+
+            if isLandscapeInterface {
+                GeometryReader { geo in
+                    shutterButton
+                        .position(
+                            x: chargingPortIsLeading ? 72 : geo.size.width - 72,
+                            y: geo.size.height / 2
+                        )
+                }
+                .ignoresSafeArea()
+                .zIndex(5)
+            }
         }
         .background(Color.black)
         .environment(\.colorScheme, .dark)
@@ -168,6 +180,28 @@ struct CameraScreen: View {
         } message: {
             Text(model.alertMessage ?? "")
         }
+    }
+
+    private var isLandscapeInterface: Bool {
+        let orientation = orientationController.interfaceOrientation
+        return orientation == .landscapeLeft || orientation == .landscapeRight
+    }
+
+    /// UIInterfaceOrientation.landscapeLeft means the home button (charging port) is on the left.
+    private var chargingPortIsLeading: Bool {
+        orientationController.interfaceOrientation == .landscapeLeft
+    }
+
+    private var shutterButton: some View {
+        ShutterButton(
+            isVideoMode: model.videoEnabled,
+            isRecording: model.isRecording,
+            isBusy: model.isCapturing || model.isCapturingSnapshot || model.isFinalizing || model.isStartingRecording,
+            zoomLabel: AppFormat.zoom(model.zoomReadout)
+        ) {
+            model.shutterTapped()
+        }
+        .accessibilityIdentifier("camera.shutter")
     }
 
     // MARK: Preview
@@ -438,6 +472,14 @@ struct CameraScreen: View {
 
             zoomChips
 
+            CameraModeSlider(
+                videoEnabled: model.videoEnabled,
+                disabled: model.areControlsLocked
+            ) { enabled in
+                model.setVideoEnabled(enabled)
+            }
+            .frame(maxWidth: 220)
+
             HStack {
                 Button {
                     model.pause()
@@ -468,17 +510,10 @@ struct CameraScreen: View {
 
                 Spacer()
 
-                ShutterButton(
-                    isVideoMode: model.videoEnabled,
-                    isRecording: model.isRecording,
-                    isBusy: model.isCapturing || model.isCapturingSnapshot || model.isFinalizing || model.isStartingRecording,
-                    zoomLabel: AppFormat.zoom(model.zoomReadout)
-                ) {
-                    model.shutterTapped()
+                if !isLandscapeInterface {
+                    shutterButton
+                    Spacer()
                 }
-                .accessibilityIdentifier("camera.shutter")
-
-                Spacer()
 
                 if model.isRecording {
                     GlassIconButton(systemName: "camera.fill", tint: .white, size: 52) {
@@ -625,7 +660,6 @@ private struct CameraControlsMenu: View {
                         CameraControlTile(title: "GPS", icon: "location.fill", value: settings.recordLocation ? "On" : "Off", tint: Theme.teal, isOn: settings.recordLocation, disabled: locked) { toggle(\.recordLocation) }
                         CameraControlTile(title: "Heading", icon: "location.north.fill", value: settings.recordOrientation ? "On" : "Off", tint: Theme.sky, isOn: settings.recordOrientation, disabled: locked) { toggle(\.recordOrientation) }
                         CameraControlTile(title: "Sensors", icon: "waveform.path.ecg", value: settings.recordSensors ? "On" : "Off", tint: Theme.violet, isOn: settings.recordSensors, disabled: locked) { toggle(\.recordSensors) }
-                        CameraControlTile(title: "Video", icon: "video.fill", value: model.videoEnabled ? "On" : "Off", tint: Theme.danger, isOn: model.videoEnabled, disabled: locked) { model.setVideoEnabled(!model.videoEnabled) }
                         CameraControlTile(title: "Resolution", icon: "aspectratio", value: settings.videoResolution.label, tint: Theme.sky, isOn: true, disabled: locked) { cycleVideoResolution() }
                         CameraControlTile(title: "Frame rate", icon: "speedometer", value: settings.videoFrameRate.label, tint: Theme.accent, isOn: true, disabled: locked) { cycleVideoFrameRate() }
                     }
@@ -639,7 +673,7 @@ private struct CameraControlsMenu: View {
                         )
                         .disabled(locked)
                     }
-                    Text("These controls replace the duplicated switches in Settings. Sample-rate, sensitivity, export and appearance preferences remain in Settings.")
+                    Text("Photo/Video mode uses the slider above the shutter. These controls replace the duplicated switches in Settings; export and appearance preferences remain in Settings.")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -743,6 +777,65 @@ struct CameraTopButton: View {
             .frame(width: 40, height: 40)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Two-position Photo/Video mode slider, replacing the removed Video toggle tile.
+private struct CameraModeSlider: View {
+    let videoEnabled: Bool
+    let disabled: Bool
+    let onChange: (Bool) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let half = geo.size.width / 2
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.black.opacity(0.38))
+                Capsule()
+                    .fill(Theme.accent)
+                    .frame(width: half)
+                    .offset(x: videoEnabled ? half : 0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: videoEnabled)
+                HStack(spacing: 0) {
+                    Text("PHOTO")
+                        .foregroundStyle(videoEnabled ? Color.white.opacity(0.65) : Color(hex: 0x1A1200))
+                        .frame(maxWidth: .infinity)
+                    Text("VIDEO")
+                        .foregroundStyle(videoEnabled ? Color(hex: 0x1A1200) : Color.white.opacity(0.65))
+                        .frame(maxWidth: .infinity)
+                }
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .tracking(0.6)
+                .allowsHitTesting(false)
+            }
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0).onEnded { value in
+                guard !disabled else { return }
+                let next = value.location.x >= half
+                if next != videoEnabled {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onChange(next)
+                }
+            })
+            .opacity(disabled ? 0.55 : 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Camera mode")
+            .accessibilityIdentifier("camera.modeSlider")
+            .accessibilityValue(videoEnabled ? "Video" : "Photo")
+            .accessibilityAdjustableAction { direction in
+                guard !disabled else { return }
+                let next: Bool
+                switch direction {
+                case .increment: next = true
+                case .decrement: next = false
+                @unknown default: return
+                }
+                if next != videoEnabled { onChange(next) }
+            }
+        }
+        .frame(height: 42)
     }
 }
 

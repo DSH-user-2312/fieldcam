@@ -97,10 +97,16 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     private func applyCurrentConfiguration() {
-        let lenses: [CameraLens] = desiredPosition == .back ? [.ultraWide, .wide] : [.wide]
+        let lenses: [CameraLens] = desiredPosition == .back ? [.ultraWide, .wide, .telephoto] : [.wide]
         availableLenses = lenses
         lensMagnifications = Dictionary(uniqueKeysWithValues: lenses.map { lens in
-            (lens, lens == .ultraWide ? CGFloat(0.5) : CGFloat(1.0))
+            let magnification: CGFloat
+            switch lens {
+            case .ultraWide: magnification = 0.5
+            case .wide: magnification = 1.0
+            case .telephoto: magnification = 2.5
+            }
+            return (lens, magnification)
         })
         if !availableLenses.contains(desiredLens) {
             desiredLens = .wide
@@ -115,10 +121,14 @@ final class CameraController: NSObject, ObservableObject {
         videoMode = desiredVideoMode
     }
 
+    /// Mirrors the real iPhone 12 Pro Max profile: 5× device zoom for wide and the 2.5×
+    /// telephoto (12.5× display), 2× for the 0.5× ultra-wide (1× display), 4× front.
     private func maximumZoom(for lens: CameraLens, position: CameraPosition) -> CGFloat {
-        let maxDisplayZoom: CGFloat = lens == .ultraWide ? 1.0 : (position == .front ? 4.0 : 5.0)
-        let magnification: CGFloat = lens == .ultraWide ? 0.5 : 1.0
-        return max(1.0, maxDisplayZoom / magnification)
+        if position == .front { return 4.0 }
+        switch lens {
+        case .ultraWide: return 2.0
+        case .wide, .telephoto: return 5.0
+        }
     }
 
     // MARK: Controls

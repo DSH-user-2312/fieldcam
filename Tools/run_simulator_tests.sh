@@ -22,8 +22,25 @@ VIRTUAL_BUNDLE_ID="com.fieldcam.app.virtual"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-echo "== Selecting an available iPhone Simulator =="
-SIM_LINE="$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | head -n 1 || true)"
+echo "== Selecting an iPhone 12 Pro Max Simulator =="
+# Match the physical test phone when the runner image already offers that simulator.
+SIM_LINE="$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone 12 Pro Max \(' | head -n 1 || true)"
+if [ -z "$SIM_LINE" ]; then
+  echo "No existing iPhone 12 Pro Max simulator; creating one with the installed iOS runtime."
+  DEVICE_TYPE_ID="$(xcrun simctl list devicetypes | grep -F 'iPhone 12 Pro Max (' | sed -nE 's/.*\(([^)]+)\).*/\1/p' | head -n 1 || true)"
+  RUNTIME_ID="$(xcrun simctl list runtimes available | grep -E '^iOS ' | awk '{for(i=1;i<=NF;i++) if($i ~ /^com\.apple\.CoreSimulator\.SimRuntime\.iOS/) {print $i; exit}}' || true)"
+  if [ -n "$DEVICE_TYPE_ID" ] && [ -n "$RUNTIME_ID" ]; then
+    CREATED_UDID="$(xcrun simctl create "FieldCam iPhone 12 Pro Max" "$DEVICE_TYPE_ID" "$RUNTIME_ID" 2>/dev/null || true)"
+    if printf '%s' "$CREATED_UDID" | grep -Eq '^[0-9A-Fa-f-]{36}$'; then
+      echo "Created iPhone 12 Pro Max simulator $CREATED_UDID with $RUNTIME_ID"
+      SIM_LINE="    iPhone 12 Pro Max ($CREATED_UDID) (Shutdown)"
+    fi
+  fi
+fi
+if [ -z "$SIM_LINE" ]; then
+  echo "WARNING: iPhone 12 Pro Max simulator is unavailable; falling back to the first available iPhone." >&2
+  SIM_LINE="$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | head -n 1 || true)"
+fi
 if [ -z "$SIM_LINE" ]; then
   echo "No available iPhone Simulator found. Available devices:" >&2
   xcrun simctl list devices available >&2 || true
@@ -34,8 +51,8 @@ if ! printf '%s' "$SIM_UDID" | grep -Eq '^[0-9A-Fa-f-]{36}$'; then
   echo "Could not parse simulator UDID from: $SIM_LINE" >&2
   exit 1
 fi
-echo "Selected simulator: $SIM_LINE"
-echo "Simulator UDID: $SIM_UDID"
+echo "Selected simulator: $SIM_LINE" | tee "$OUT/simulator-selection.txt"
+echo "Simulator UDID: $SIM_UDID" | tee -a "$OUT/simulator-selection.txt"
 xcodebuild -version | tee "$OUT/xcode-version.log"
 swift --version | tee "$OUT/swift-version.log"
 

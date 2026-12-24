@@ -332,6 +332,18 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       the telephoto device and adds its dynamic maximum-zoom chip (12.5× on that model). Pinch
       zoom can reach that maximum, and the HUD/manifest zoom readout stays accurate after the
       switch. Confirm front camera and non-telephoto devices keep their previous chip sets.
+      In the virtual app, confirm the same rear lens chips and 12.5× telephoto maximum, and that
+      Settings → About reports `iPhone 12 Pro Max` while the app identity stays FieldCam Virtual.
+- [ ] Confirm the **PHOTO / VIDEO** slider is on the camera screen above the shutter (not in the
+      ••• menu). Tap both halves, drag between them, and use VoiceOver's adjustable action; the
+      mode line must switch both ways. Photo is the default on every launch, the control is
+      disabled while capture is locked, and no Video tile remains in FieldCam Controls.
+- [ ] Rotate from portrait to both landscape orientations. In portrait the shutter is
+      bottom-centre. In landscape it must be vertically centred on the charging-port edge:
+      the left edge when the home button/charging port is left, the right edge when it is right.
+      Confirm the charging port always points to the shutter, that only one capture button is
+      present, and that the library and flip (or snapshot) controls remain reachable. While
+      recording, the shutter stays on the locked recording orientation.
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
       height (60 units at 1080-wide base) without covering the data chips. Confirm the FieldCam
@@ -354,9 +366,10 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       screen does not dim or lock during recording or finalization. Confirm the idle timer is
       restored after Stop/failure and that ordinary preview can still auto-lock.
 - [ ] Open the ••• FieldCam Controls menu: exercise every tile (Flash, Timer, Night mode, Grid,
-      Live HUD, Haptics, GPS, Heading, Sensors, Video, Resolution, Frame rate) and sensor sample
-      rate; confirm values change live, all tiles disable while capture is locked, and the former
-      Data recording / Camera controls cards are gone from Settings.
+      Live HUD, Haptics, GPS, Heading, Sensors, Resolution, Frame rate) and sensor sample rate;
+      confirm values change live, all tiles disable while capture is locked, and the former
+      Data recording / Camera controls cards are gone from Settings. Confirm Video is only on
+      the Photo/Video slider above the shutter.
 - [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom
       controls, does not clip, remembers its position after changing tabs or relaunching, and
       resets with a double-tap or Settings → Reset preferences. Confirm Show live HUD still hides it.
@@ -365,7 +378,8 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Cycle flash auto/on/off in Photo mode; verify capture metadata and flash behavior.
 - [ ] Set self-timer 3 s and 10 s; cancel by changing tabs if supported; verify countdown/capture.
 - [ ] Toggle rule-of-thirds grid and live HUD.
-- [ ] Switch to Video; start/stop; verify recording pill, timer, red shutter state and resulting MP4.
+- [ ] Switch to Video with the on-screen slider; start/stop; verify recording pill, timer, red
+      shutter state and resulting MP4. Confirm the slider stays disabled while recording.
 - [ ] Test video with Flash On (torch) and Off.
 - [ ] Test microphone allow and deny; confirm videos still work and `hasAudio` is accurate.
 - [ ] Record past 60 seconds (ideally several minutes), stop manually, and verify the saved MP4
@@ -525,7 +539,10 @@ bash Tools/run_simulator_tests.sh
 
 What that script does:
 
-1. finds and boots the first available iPhone Simulator;
+1. selects an available **iPhone 12 Pro Max** Simulator; if none is pre-created but the runner
+   has its device type and an iOS runtime, it creates one, and only if that is impossible falls
+   back (with a warning) to the first available iPhone. The chosen name/UDID is written to
+   `artifacts/simulator/simulator-selection.txt`;
 2. builds the **FieldCam** scheme with `build-for-testing`, ad-hoc Simulator signing
    (`CODE_SIGN_IDENTITY=-`, `CODE_SIGNING_REQUIRED=YES`, `CODE_SIGNING_ALLOWED=YES`), producing
    both `FieldCam.app` and `FieldCamVirtualDevice.app`;
@@ -556,11 +573,16 @@ virtual target. Defaults (with no environment) are `walk`, seed `20261220`, 20 H
 - camera mode line contains `SIMULATED` (the mode line is `PHOTO · SIMULATED`); HUD stream badge is
   `LIVE SIM FEED`;
 - virtual GPS, heading and motion HUD labels exist and the GPS value changes over two seconds;
+- the Photo/Video slider exists on the camera screen, enters Video mode, and returns to Photo mode
+  (`VIDEO · SIMULATED` / `PHOTO · SIMULATED` mode lines) without adding captures;
 - the shutter shows a `Photo saved as ZIP …` toast;
 - Library shows `1 capture` and a `SIM` badge; opening the capture shows `Capture` and `SIMULATED`;
 - the tab bar reaches Settings; there is no `settings.openSimulationLab` button and no `Simulation
   Lab` text;
-- after scrolling, the About card shows `FieldCam Virtual Device` and the row is hittable.
+- after scrolling, the About card shows the simulated model `iPhone 12 Pro Max` and the row is
+  hittable (the app identity stays FieldCam Virtual).
+
+The detailed result numbers below are from the earlier iPhone 16 Pro run and retain its old device-model string. The current simulator-selection artifact records the model chosen for a run.
 
 Results:
 

@@ -1,8 +1,8 @@
 import Foundation
 import UIKit
 
-/// Virtual-device identity. The app's capture manifest therefore names the virtual device rather
-/// than pretending to be physical iPhone hardware.
+/// Virtual-device identity. The model string mirrors the target physical test hardware
+/// (iPhone 12 Pro Max), while appName/appId/provenance still mark the run as virtual/simulated.
 enum DeviceInfoProvider {
     static func current() -> DeviceInfo {
         let bundle = Bundle.main
@@ -13,7 +13,7 @@ enum DeviceInfoProvider {
             ?? "FieldCam Virtual"
         let appId = bundle.bundleIdentifier ?? "com.fieldcam.app.virtual"
         return DeviceInfo(
-            model: "FieldCam Virtual Device",
+            model: "iPhone 12 Pro Max",
             systemName: UIDevice.current.systemName,
             systemVersion: UIDevice.current.systemVersion,
             appVersion: version,
