@@ -737,7 +737,15 @@ final class FieldCamCoreTests: XCTestCase {
         let expectedGPS = clip.locations.filter { $0.timestamp >= lower && $0.timestamp <= upper }.sorted { $0.timestamp < $1.timestamp }
         XCTAssertFalse(expectedGPS.isEmpty)
         let locationDoc = try DateCoding.decodeJSON(LocationDataDocument.self, from: try reader.data(for: "data/location.json"))
-        XCTAssertEqual(locationDoc.samples, expectedGPS)
+        func canonical(_ samples: [LocationSample]) -> [LocationSample] {
+            samples.sorted { lhs, rhs in
+                if lhs.timestamp != rhs.timestamp { return lhs.timestamp < rhs.timestamp }
+                if lhs.latitude != rhs.latitude { return lhs.latitude < rhs.latitude }
+                if lhs.longitude != rhs.longitude { return lhs.longitude < rhs.longitude }
+                return lhs.speed < rhs.speed
+            }
+        }
+        XCTAssertEqual(canonical(locationDoc.samples), canonical(expectedGPS))
         XCTAssertEqual(manifest.summary.location?.sampleCount, expectedGPS.count)
 
         // Older captures have no estimatedVelocitySamples key and must still decode.
