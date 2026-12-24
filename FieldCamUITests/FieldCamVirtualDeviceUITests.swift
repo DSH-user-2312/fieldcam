@@ -240,7 +240,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
             app.buttons["Open capture library"],
         ], "open capture library from landscape", timeout: 20)
         openLibrary.tap()
-        XCTAssertTrue(app.staticTexts["CAPTURE ARCHIVE"].waitForExistence(timeout: 20), "Library should open from landscape camera")
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 20), "Library should open from landscape camera")
         waitForPortrait(app.windows.firstMatch)
         attachScreenshot("07b-library-portrait")
         let settingsTab = app.tabBars.buttons["Settings"]
