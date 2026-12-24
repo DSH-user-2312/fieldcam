@@ -16,13 +16,17 @@ public enum CRC32 {
 
     /// Feeds a chunk into a running CRC. Start at 0xFFFFFFFF and finalize with `finalize`.
     static func update(_ crc: UInt32, data: Data) -> UInt32 {
-        var value = crc
         data.withUnsafeBytes { raw in
-            for byte in raw {
-                value = table[Int((value ^ UInt32(byte)) & 0xFF)] ^ (value >> 8)
-            }
+            var value = crc
+            for byte in raw { value = updateByte(value, byte) }
+            return value
         }
-        return value
+    }
+
+    /// One unfinalized table step. ZipCrypto's key schedule uses this raw CRC step
+    /// without the normal start/final XOR.
+    static func updateByte(_ crc: UInt32, _ byte: UInt8) -> UInt32 {
+        table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
     }
 
     static func finalize(_ crc: UInt32) -> UInt32 { crc ^ 0xFFFFFFFF }

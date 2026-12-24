@@ -17,8 +17,9 @@ This document describes schema version 1 as produced by the Swift implementation
 - **Angles** for course/headings are degrees clockwise from true north; yaw is normalized to
   `0..<360`. Roll and pitch are signed attitude angles in degrees.
 - **Integrity**: SHA-256 is lowercase hex. ZIP entries use CRC-32 and stored (method 0) or deflate
-  (method 8) compression; entries are never encrypted. Captures use classic ZIP records normally and
-  ZIP64 records when an entry or the archive would exceed 4 GiB.
+  (method 8) compression. Capture archives are never encrypted. Optional password-protected export
+  ZIPs use traditional PKWARE ZipCrypto (legacy, weak) with the ZIP encrypted flag. Captures use
+  classic ZIP records normally and ZIP64 records when an entry or the archive would exceed 4 GiB.
 - **Naming**: archive and thumbnail filenames derive from the lowercase/uppercase UUID string as
   produced by Foundation (`<UUID>.zip`, `<UUID>.jpg`).
 
@@ -251,9 +252,9 @@ A GeoJSON `FeatureCollection` named `FieldCam location <capture id>` with:
 2. One `Point` feature per location sample in time order with properties
    `{ captureId, kind: "sample", timestamp, altitudeMeters, speedMetersPerSecond, courseDegrees, horizontalAccuracyMeters, verticalAccuracyMeters }`.
 
-## 2. Export-all bundle
+## 2. Export bundle (all or selected captures)
 
-`CaptureLibrary.exportAll()` (also triggered by **Export All Data as ZIP**) produces one ZIP:
+`CaptureLibrary.exportAll()` / `exportSelection(_:)` (the Library’s **Export Multiple as ZIP** selection flow) produce one ZIP with the same member layout. An optional password applies traditional PKWARE ZipCrypto to every member.
 
 | Member | Content |
 |---|---|

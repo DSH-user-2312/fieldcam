@@ -61,6 +61,20 @@ final class LibraryStore: ObservableObject {
         return result
     }
 
+    /// Exports only the selected captures into one ZIP (optionally password-protected).
+    func exportSelection(ids: Set<UUID>, password: String? = nil) async throws -> LibraryExportResult {
+        isExporting = true
+        defer { isExporting = false }
+        let root = library.rootURL
+        let selected = ids
+        let result = try await Task.detached(priority: .userInitiated) {
+            let backgroundLibrary = try CaptureLibrary(rootURL: root)
+            return try backgroundLibrary.exportSelection(selected, password: password)
+        }.value
+        reload()
+        return result
+    }
+
     func delete(id: UUID) throws {
         try library.delete(id: id)
         reload()

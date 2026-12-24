@@ -45,6 +45,13 @@ struct LibraryScreen: View {
     @State private var renameTargetID: UUID?
     @State private var renameDraft = ""
     @State private var showRenameAlert = false
+    @State private var exportPromptIDs = Set<UUID>()
+    @State private var showExportPasswordSheet = false
+    @State private var exportingCount = 0
+
+    private var allFilteredRecordsSelected: Bool {
+        !filteredRecords.isEmpty && filteredRecords.allSatisfy { selectedIDs.contains($0.id) }
+    }
 
     private var filteredRecords: [CaptureRecord] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -150,13 +157,13 @@ struct LibraryScreen: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        exportAll()
-                    } label: {
-                        Label("Export All", systemImage: "archivebox.fill")
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                    if selectionMode {
+                        Button(allFilteredRecordsSelected ? "Deselect All" : "Select All") {
+                            toggleAllFilteredSelection()
+                        }
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .disabled(filteredRecords.isEmpty || library.isExporting)
                     }
-                    .disabled(library.records.isEmpty || library.isExporting)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -166,6 +173,13 @@ struct LibraryScreen: View {
             }
             .sheet(item: $sharePayload) { payload in
                 ShareSheet(items: payload.items)
+            }
+            .sheet(isPresented: $showExportPasswordSheet) {
+                let ids = exportPromptIDs
+                ExportZIPPasswordSheet(captureCount: ids.count) { password in
+                    exportPromptIDs.removeAll()
+                    exportSelected(ids: ids, password: password)
+                }
             }
             .alert("Rename capture", isPresented: $showRenameAlert) {
                 TextField("Capture title", text: $renameDraft)
@@ -226,6 +240,11 @@ struct LibraryScreen: View {
                 } label: {
                     Label("Share ZIP", systemImage: "square.and.arrow.up")
                 }
+                Button {
+                    requestExport(ids: [record.id])
+                } label: {
+                    Label("Export ZIP with Password…", systemImage: "lock.doc")
+                }
                 Button(role: .destructive) {
                     pendingDeleteIDs = [record.id]
                     showDeleteConfirm = true
@@ -262,17 +281,32 @@ struct LibraryScreen: View {
                         .foregroundStyle(Theme.accent)
                 }
             }
-            PrimaryActionButton(
-                title: library.isExporting ? "Building ZIP archive…" : "Export All Data as ZIP",
-                icon: "square.and.arrow.up.on.square",
-                isLoading: library.isExporting
-            ) {
-                exportAll()
+            if selectionMode {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(selectedIDs.isEmpty ? "Select captures to export" : "\(selectedIDs.count) capture\(selectedIDs.count == 1 ? "" : "s") selected")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Tap a card to select or deselect it. Use Select All / Deselect All at the top right, then Export Selected as ZIP below.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Theme.surfaceAlt.opacity(0.75), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else {
+                PrimaryActionButton(
+                    title: "Export Multiple as ZIP",
+                    icon: "square.and.arrow.up.on.square",
+                    isLoading: library.isExporting
+                ) {
+                    beginMultiExportSelection()
+                }
+                Text("Select any number of captures to bundle into one ZIP with README.txt, export_manifest.json, catalog.csv and their capture archives. Password protection is optional.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text("One ZIP containing README.txt, export_manifest.json, catalog.csv and every capture archive. Share it to Files, AirDrop or another app.")
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .background(
@@ -323,7 +357,16 @@ struct LibraryScreen: View {
     // MARK: Bottom bars and overlays
 
     private var selectionBar: some View {
-        HStack(spacing: 10) {
+        VStack(spacing: 8) {
+            PrimaryActionButton(
+                title: selectedIDs.isEmpty ? "Export Selected as ZIP" : "Export Selected as ZIP (\(selectedIDs.count))",
+                icon: "square.and.arrow.up.on.square",
+                isLoading: library.isExporting,
+                disabled: selectedIDs.isEmpty
+            ) { requestSelectedExport() }
+            .accessibilityIdentifier("library.exportSelected")
+
+            HStack(spacing: 10) {
             Button {
                 shareSelected()
             } label: {
@@ -357,6 +400,7 @@ struct LibraryScreen: View {
             }
             .buttonStyle(.plain)
             .disabled(selectedIDs.isEmpty)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
@@ -375,7 +419,7 @@ struct LibraryScreen: View {
                 Text("Building ZIP archive…")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
-                Text("Packaging \(library.records.count) capture\(library.records.count == 1 ? "" : "s") with catalog and manifest.")
+                Text("Packaging \(exportingCount == 0 ? library.records.count : exportingCount) capture\((exportingCount == 0 ? library.records.count : exportingCount) == 1 ? "" : "s") with catalog and manifest.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -452,13 +496,45 @@ struct LibraryScreen: View {
         sharePayload = SharePayload(items: urls)
     }
 
-    private func exportAll() {
+    private func beginMultiExportSelection() {
         guard !library.records.isEmpty, !library.isExporting else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            selectedIDs.removeAll()
+            selectionMode = true
+        }
+    }
+
+    private func toggleAllFilteredSelection() {
+        if allFilteredRecordsSelected {
+            selectedIDs.removeAll()
+        } else {
+            selectedIDs = Set(filteredRecords.map { $0.id })
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func requestSelectedExport() {
+        requestExport(ids: selectedIDs)
+    }
+
+    private func requestExport(ids: Set<UUID>) {
+        guard !ids.isEmpty, !library.isExporting else { return }
+        exportPromptIDs = ids
+        showExportPasswordSheet = true
+    }
+
+    private func exportSelected(ids: Set<UUID>, password: String?) {
+        guard !ids.isEmpty, !library.isExporting else { return }
+        exportingCount = ids.count
         Task {
+            defer { exportingCount = 0 }
             do {
-                let result = try await library.exportAll()
+                let result = try await library.exportSelection(ids: ids, password: password)
                 let omitted = result.omittedCaptureIDs.isEmpty ? "" : " · \(result.omittedCaptureIDs.count) missing archive(s) skipped"
-                app.showToast("Exported \(result.captureCount) capture\(result.captureCount == 1 ? "" : "s") · \(AppFormat.bytes(Int64(result.archiveBytes)))\(omitted)", style: .success, icon: "archivebox.fill")
+                let locked = password == nil ? "" : " · password-protected"
+                app.showToast("Exported \(result.captureCount) capture\(result.captureCount == 1 ? "" : "s") · \(AppFormat.bytes(Int64(result.archiveBytes)))\(omitted)\(locked)", style: .success, icon: "archivebox.fill")
+                selectedIDs.removeAll()
+                selectionMode = false
                 sharePayload = SharePayload(items: [result.url])
             } catch {
                 app.showToast(error.localizedDescription, style: .error)
@@ -493,6 +569,79 @@ struct LibraryScreen: View {
         } catch {
             app.showToast(error.localizedDescription, style: .error)
         }
+    }
+}
+
+// MARK: - Export password sheet
+
+/// Optional ZipCrypto password prompt for a selected-capture export. The password is only used
+/// for this export; FieldCam never stores it.
+private struct ExportZIPPasswordSheet: View {
+    let captureCount: Int
+    let onExport: (String?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var confirmation = ""
+    @State private var validationMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("Export \(captureCount) capture\(captureCount == 1 ? "" : "s") as one ZIP. Leave both password fields empty for an unprotected archive.")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    SecureField("Password (optional)", text: $password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField("Confirm password", text: $confirmation)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    if let validationMessage {
+                        Text(validationMessage)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.danger)
+                    }
+                }
+                Section {
+                    Text("Password protection uses traditional ZIP encryption (ZipCrypto), which many zip tools can open. It is legacy encryption, not strong modern encryption — avoid using it for sensitive data. FieldCam does not store the password; if you lose it, the ZIP cannot be recovered.")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .navigationTitle("Export ZIP")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Export") { submit() }
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+
+    private func submit() {
+        if password.isEmpty {
+            if !confirmation.isEmpty {
+                validationMessage = "Confirm password is filled in but the password is empty."
+                return
+            }
+            onExport(nil)
+            dismiss()
+            return
+        }
+        guard password == confirmation else {
+            validationMessage = "Passwords do not match."
+            return
+        }
+        validationMessage = nil
+        let chosen = password
+        onExport(chosen)
+        dismiss()
     }
 }
 

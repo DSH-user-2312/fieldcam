@@ -421,8 +421,16 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       submitted by the app itself and that the user is warned not to include private data.
 - [ ] Save photo and video to Photos (add-only allow, deny, then grant in Settings); verify
       `exportedToPhotosAt` and the Saved state.
-- [ ] Export All Data as ZIP; verify the export contains README/export_manifest/catalog/snapshots;
-      compare embedded capture bytes with originals.
+- [ ] Tap Export Multiple as ZIP: selection mode starts with none selected. Select some cards,
+      use Select All and Deselect All (toolbar), then Export Selected as ZIP. Verify the archive
+      contains README/export_manifest/catalog and only the selected captures; compare embedded
+      bytes with originals and confirm unselected captures were not included.
+- [ ] Export with a password: verify an ordinary unzip tool opens it with the password and rejects
+      the wrong/no password; leaving both fields empty exports an unprotected ZIP. Confirm the
+      context-menu Export ZIP with Password… path works for one capture. Remember ZipCrypto is
+      legacy encryption and only a compatibility-level protection.
+- [ ] Verify the selected-export mapping still exports all when Select All is used, and that the
+      export lastExportedAt updates only for included records.
 - [ ] Confirm the Documents/FieldCam folder is visible and usable in the Files app.
 - [ ] Force an unreadable index / missing archive in a simulator build and verify recovery and
       diagnostics.

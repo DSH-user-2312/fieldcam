@@ -274,9 +274,15 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - Captures are built in `tmp/` and moved into place; index writes use Foundation atomic writes.
 - The index is newest-first by `createdAt` (UUID breaks ties). A corrupt index is copied to a
   backup and the library recovers empty; records whose archive disappeared are reconciled on load.
-- `exportAll` builds README + `export_manifest.json` + `catalog.csv` and streams each capture ZIP
-  into the bundle with method 0 so the archive bytes stay identical (ZIP64 automatically for large
-  bundles); it reports omitted missing archives and marks `lastExportedAt` on included records.
+- `exportAll`/`exportSelection` build README + `export_manifest.json` + `catalog.csv` and stream
+  only the requested capture ZIPs into the bundle with method 0 so the archive bytes stay identical
+  (ZIP64 automatically for large bundles); they report omitted missing archives and mark
+  `lastExportedAt` on included records. Library’s **Export Multiple as ZIP** enters selection mode
+  (Select All / Deselect All) and calls `exportSelection`; no Export-all UI button remains.
+- Optional export passwords set the ZIP general-purpose encryption bit and write the traditional
+  PKWARE ZipCrypto 12-byte header and keystream (`ZipCrypto` in `ZipWriter`). This is legacy,
+  standards-compatible encryption, not modern strong encryption; capture archives and ordinary
+  exports remain unencrypted. `ZipArchiveReader` intentionally rejects encrypted entries.
 - `rename` is index-and-future-export-only, intentionally leaving already-written archive content
   immutable. Delete removes archive, thumbnail and record; old export bundles are left untouched.
 

@@ -298,13 +298,28 @@ public final class CaptureLibrary {
     // MARK: Export all
 
     /// Creates one ZIP containing README.txt, export_manifest.json, catalog.csv and every capture ZIP under captures/.
-    public func exportAll(toDirectory: URL? = nil, date: Date = Date(), generator: String = CaptureBuilder.generatorName) throws -> LibraryExportResult {
+    public func exportAll(toDirectory: URL? = nil, date: Date = Date(), generator: String = CaptureBuilder.generatorName, password: String? = nil) throws -> LibraryExportResult {
+        try export(captureIDs: nil, toDirectory: toDirectory, date: date, generator: generator, password: password)
+    }
+
+    /// Exports only the selected captures as one ZIP with the same catalog and manifest layout as
+    /// exportAll. Optional `password` protects every entry with traditional PKWARE ZipCrypto.
+    public func exportSelection(_ captureIDs: Set<UUID>, toDirectory: URL? = nil, date: Date = Date(), generator: String = CaptureBuilder.generatorName, password: String? = nil) throws -> LibraryExportResult {
+        try export(captureIDs: captureIDs, toDirectory: toDirectory, date: date, generator: generator, password: password)
+    }
+
+    private func export(captureIDs: Set<UUID>?, toDirectory: URL? = nil, date: Date = Date(), generator: String = CaptureBuilder.generatorName, password: String? = nil) throws -> LibraryExportResult {
         let fm = FileManager.default
         let directory = toDirectory ?? exportsDirectoryURL
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
 
-        let available = records.filter { fm.fileExists(atPath: zipURL(for: $0).path) }
-        let omitted = records.filter { !fm.fileExists(atPath: zipURL(for: $0).path) }.map { $0.id }
+        let knownIDs = Set(records.map { $0.id })
+        let requestedIDs = captureIDs ?? knownIDs
+        let selected = records.filter { requestedIDs.contains($0.id) }
+        let available = selected.filter { fm.fileExists(atPath: zipURL(for: $0).path) }
+        let missingFileIDs = selected.filter { !fm.fileExists(atPath: zipURL(for: $0).path) }.map { $0.id }
+        let unknownIDs = captureIDs?.subtracting(knownIDs).sorted { $0.uuidString < $1.uuidString } ?? []
+        let omitted = missingFileIDs + unknownIDs
         guard !available.isEmpty else { throw CaptureLibraryError.noCaptures }
 
         let stamp = CaptureNaming.timestampFileComponent(date: date)
@@ -350,7 +365,8 @@ public final class CaptureLibrary {
         )
 
         do {
-            let writer = try ZipArchiveWriter(outputURL: temporaryURL)
+            let effectivePassword = (password?.isEmpty ?? true) ? nil : password
+            let writer = try ZipArchiveWriter(outputURL: temporaryURL, password: effectivePassword)
             try writer.addEntry(path: "README.txt", data: exportReadme(manifest: exportManifest), modificationDate: date, compression: .automatic)
             try writer.addEntry(path: "export_manifest.json", data: try DateCoding.encodeJSON(exportManifest, prettyPrinted: true), modificationDate: date, compression: .automatic)
             try writer.addEntry(path: "catalog.csv", data: catalogCSV(exportEntries), modificationDate: date, compression: .automatic)

@@ -78,6 +78,7 @@ public final class ZipArchiveWriter {
     private struct CentralRecord {
         var name: Data
         var method: UInt16
+        var flags: UInt16
         var dosTime: UInt16
         var dosDate: UInt16
         var crc: UInt32
@@ -88,6 +89,7 @@ public final class ZipArchiveWriter {
 
     public let outputURL: URL
     private let handle: FileHandle
+    private let password: Data?
     private var offset: UInt64 = 0
     private var centralRecords: [CentralRecord] = []
     private var entryInfos: [ZipArchiveEntryInfo] = []
@@ -98,12 +100,13 @@ public final class ZipArchiveWriter {
     /// Internal test hook: emit ZIP64 headers even for small entries so ZIP64 parsing can be exercised cheaply.
     private let forceZip64: Bool
 
-    public convenience init(outputURL: URL) throws {
-        try self.init(outputURL: outputURL, forceZip64: false)
+    public convenience init(outputURL: URL, password: String? = nil) throws {
+        try self.init(outputURL: outputURL, forceZip64: false, password: password)
     }
 
-    init(outputURL: URL, forceZip64: Bool) throws {
+    init(outputURL: URL, forceZip64: Bool, password: String? = nil) throws {
         self.forceZip64 = forceZip64
+        self.password = (password?.isEmpty == false) ? Data(password!.utf8) : nil
         self.outputURL = outputURL
         let parent = outputURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
@@ -168,6 +171,7 @@ public final class ZipArchiveWriter {
     private func writeLocalHeader(
         nameData: Data,
         method: UInt16,
+        flags: UInt16,
         dosTime: UInt16,
         dosDate: UInt16,
         crc: UInt32,
@@ -178,7 +182,7 @@ public final class ZipArchiveWriter {
         var header = Data()
         header.appendUInt32(0x04034b50)
         header.appendUInt16(needsZip64 ? 45 : 20)
-        header.appendUInt16(0x0800)      // UTF-8 file name flag
+        header.appendUInt16(flags)      // UTF-8 name + optional ZipCrypto encryption
         header.appendUInt16(method)
         header.appendUInt16(dosTime)
         header.appendUInt16(dosDate)
@@ -201,6 +205,7 @@ public final class ZipArchiveWriter {
         path: String,
         nameData: Data,
         method: UInt16,
+        flags: UInt16,
         dosTime: UInt16,
         dosDate: UInt16,
         crc: UInt32,
@@ -211,6 +216,7 @@ public final class ZipArchiveWriter {
         centralRecords.append(CentralRecord(
             name: nameData,
             method: method,
+            flags: flags,
             dosTime: dosTime,
             dosDate: dosDate,
             crc: crc,
@@ -258,14 +264,22 @@ public final class ZipArchiveWriter {
         let crc = CRC32.checksum(data)
         let localOffset = offset
         let uncompressedSize = UInt64(data.count)
+        var flags: UInt16 = 0x0800
+        if let password {
+            let crypto = ZipCrypto(password: password, crc: crc)
+            var encrypted = crypto.encryptHeader()
+            encrypted.append(crypto.encrypt(payload))
+            payload = encrypted
+            flags |= 0x0001
+        }
         let compressedSize = UInt64(payload.count)
         try writeLocalHeader(
-            nameData: nameData, method: method, dosTime: dos.time, dosDate: dos.date, crc: crc,
+            nameData: nameData, method: method, flags: flags, dosTime: dos.time, dosDate: dos.date, crc: crc,
             compressedSize: compressedSize, uncompressedSize: uncompressedSize
         )
         if !payload.isEmpty { try append(payload) }
         recordEntry(
-            path: path, nameData: nameData, method: method, dosTime: dos.time, dosDate: dos.date, crc: crc,
+            path: path, nameData: nameData, method: method, flags: flags, dosTime: dos.time, dosDate: dos.date, crc: crc,
             compressedSize: compressedSize, uncompressedSize: uncompressedSize, localHeaderOffset: localOffset
         )
         return entryInfos[entryInfos.count - 1]
@@ -336,10 +350,19 @@ public final class ZipArchiveWriter {
         let dos = Self.dosDateTime(modificationDate)
         let localOffset = offset
         let size = UInt64(expected.byteSize)
+        var flags: UInt16 = 0x0800
+        var crypto: ZipCrypto?
+        var storedSize = size
+        if let password {
+            flags |= 0x0001
+            crypto = ZipCrypto(password: password, crc: expected.crc32)
+            storedSize = size + 12
+        }
         try writeLocalHeader(
-            nameData: validated.nameData, method: 0, dosTime: dos.time, dosDate: dos.date, crc: expected.crc32,
-            compressedSize: size, uncompressedSize: size
+            nameData: validated.nameData, method: 0, flags: flags, dosTime: dos.time, dosDate: dos.date, crc: expected.crc32,
+            compressedSize: storedSize, uncompressedSize: size
         )
+        if let crypto { try append(crypto.encryptHeader()) }
 
         let source: FileHandle
         do {
@@ -356,15 +379,15 @@ public final class ZipArchiveWriter {
             consumed += chunk.count
             guard consumed <= expected.byteSize else { throw ZipError.fileChanged(validated.path) }
             crc.update(chunk)
-            try append(chunk)
+            try append(crypto?.encrypt(chunk) ?? chunk)
         }
         guard consumed == expected.byteSize, crc.finalize() == expected.crc32 else {
             throw ZipError.fileChanged(validated.path)
         }
 
         recordEntry(
-            path: validated.path, nameData: validated.nameData, method: 0, dosTime: dos.time, dosDate: dos.date,
-            crc: expected.crc32, compressedSize: size, uncompressedSize: size, localHeaderOffset: localOffset
+            path: validated.path, nameData: validated.nameData, method: 0, flags: flags, dosTime: dos.time, dosDate: dos.date,
+            crc: expected.crc32, compressedSize: storedSize, uncompressedSize: size, localHeaderOffset: localOffset
         )
         return entryInfos[entryInfos.count - 1]
     }
@@ -377,7 +400,7 @@ public final class ZipArchiveWriter {
         data.appendUInt32(0x02014b50)
         data.appendUInt16(zip64 ? 0x032D : 0x031E) // version made by: UNIX, ZIP 3.0 or 4.5
         data.appendUInt16(zip64 ? 45 : 20)         // version needed
-        data.appendUInt16(0x0800)                   // UTF-8
+        data.appendUInt16(record.flags)             // UTF-8 name + optional ZipCrypto encryption
         data.appendUInt16(record.method)
         data.appendUInt16(record.dosTime)
         data.appendUInt16(record.dosDate)
@@ -490,6 +513,51 @@ public final class ZipArchiveWriter {
         }
         _ = try writer.finish()
         return try Data(contentsOf: url)
+    }
+}
+
+
+/// Traditional PKWARE ZipCrypto stream (general-purpose flag bit 0). This is the legacy
+/// password scheme understood by common ZIP tools; it is not strong modern encryption.
+private final class ZipCrypto {
+    private var key0: UInt32 = 0x12345678
+    private var key1: UInt32 = 0x23456789
+    private var key2: UInt32 = 0x34567890
+    private let headerPlaintext: Data
+
+    init(password: Data, crc: UInt32) {
+        var generator = SystemRandomNumberGenerator()
+        var bytes = [UInt8](repeating: 0, count: 12)
+        for index in 0..<11 {
+            bytes[index] = UInt8.random(in: UInt8.min...UInt8.max, using: &generator)
+        }
+        bytes[11] = UInt8(truncatingIfNeeded: crc >> 24)
+        headerPlaintext = Data(bytes)
+        for byte in password { update(byte) }
+    }
+
+    func encryptHeader() -> Data { encrypt(headerPlaintext) }
+
+    func encrypt(_ data: Data) -> Data {
+        var output = Data(count: data.count)
+        var index = 0
+        for byte in data {
+            output[index] = byte ^ streamByte
+            index += 1
+            update(byte)
+        }
+        return output
+    }
+
+    private var streamByte: UInt8 {
+        let temp = key2 | 2
+        return UInt8(truncatingIfNeeded: (temp &* (temp ^ 1)) >> 8)
+    }
+
+    private func update(_ byte: UInt8) {
+        key0 = CRC32.updateByte(key0, byte)
+        key1 = (key1 &+ (key0 & 0xFF)) &* 134_775_813 &+ 1
+        key2 = CRC32.updateByte(key2, UInt8(truncatingIfNeeded: key1 >> 24))
     }
 }
 

@@ -581,6 +581,40 @@ final class FieldCamCoreTests: XCTestCase {
             XCTAssertEqual(reopened.record(withID: record.id)?.lastExportedAt, exportDate)
         }
 
+
+        // A selected export contains only the chosen capture and keeps the same catalog format.
+        let selectedDate = Date(timeIntervalSince1970: 1_800_000_200)
+        let selectedExport = try reopened.exportSelection([video.id], date: selectedDate)
+        XCTAssertEqual(selectedExport.captureCount, 1)
+        XCTAssertTrue(selectedExport.omittedCaptureIDs.isEmpty)
+        let selectedReader = try ZipArchiveReader(data: try Data(contentsOf: selectedExport.url))
+        XCTAssertEqual(Set(selectedReader.paths), Set(["README.txt", "export_manifest.json", "catalog.csv", "captures/\(video.zipFileName)"]))
+        let selectedManifest = try DateCoding.decodeJSON(ExportManifest.self, from: try selectedReader.data(for: "export_manifest.json"))
+        XCTAssertEqual(selectedManifest.captureCount, 1)
+        XCTAssertEqual(selectedManifest.captures.map { $0.id }, [video.id])
+        XCTAssertEqual(reopened.record(withID: video.id)?.lastExportedAt, selectedDate)
+        XCTAssertEqual(reopened.record(withID: photo.id)?.lastExportedAt, exportDate)
+
+        // Optional password protection: standard unzip must accept the password and verify CRCs.
+        let protectedDate = Date(timeIntervalSince1970: 1_800_000_300)
+        let protectedExport = try reopened.exportSelection([photo.id, video.id], date: protectedDate, password: "FieldCam unit test 123")
+        let protectedData = try Data(contentsOf: protectedExport.url)
+        XCTAssertEqual(protectedExport.archiveBytes, protectedData.count)
+        XCTAssertEqual(protectedExport.captureCount, 2)
+        let protectedReader = try ZipArchiveReader(data: protectedData)
+        XCTAssertThrowsError(try protectedReader.data(for: "README.txt"))
+        let unzip = Process()
+        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+        unzip.arguments = ["-t", "-P", "FieldCam unit test 123", protectedExport.url.path]
+        let unzipOutput = Pipe()
+        unzip.standardOutput = unzipOutput
+        unzip.standardError = unzipOutput
+        try unzip.run()
+        let unzipText = String(decoding: unzipOutput.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        unzip.waitUntilExit()
+        XCTAssertEqual(unzip.terminationStatus, 0, unzipText)
+        XCTAssertEqual(reopened.record(withID: photo.id)?.lastExportedAt, protectedDate)
+
         // The exported archive can be extracted and each embedded capture opened and verified.
         let extraction = try makeTempDirectory("export-extract")
         defer { try? FileManager.default.removeItem(at: extraction) }
