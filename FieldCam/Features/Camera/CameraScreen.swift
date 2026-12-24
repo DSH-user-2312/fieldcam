@@ -334,6 +334,8 @@ struct CameraScreen: View {
             CameraTopButton(icon: "sun.max.fill", tint: model.showExposureSlider ? Theme.accent : .white, isActive: model.showExposureSlider) {
                 model.toggleExposureSlider()
             }
+            .accessibilityLabel("Exposure compensation")
+            .accessibilityIdentifier("camera.exposureButton")
             CameraTopButton(icon: "ellipsis.circle.fill") {
                 showCameraControls = true
             }
