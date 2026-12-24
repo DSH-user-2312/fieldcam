@@ -109,13 +109,17 @@ are `@Published` and updated on the main queue.
   landscapeRight 0°). `DeviceOrientationController` uses CoreMotion gravity to select the
   interface orientation and requests `UIWindowScene.requestGeometryUpdate` while
   `FieldCamAppDelegate.supportedInterfaceOrientationsFor` narrows the allowed mask to that
-  orientation. This ignores system Portrait Orientation Lock. Recording locks the orientation
-  (and stops orientation updates) until cleanup. `RootView` uses the normal responsive layout
-  for both interface orientations (no whole-canvas transform), so labels remain upright in
-  landscape. The landscape clipping fix is in `CameraScreen`: its readability backdrop gradients
-  are sized from the available height instead of fixed 190/390 pt values; those fixed heights
-  previously forced the overlay stack taller than the screen. Landscape further caps the top/bottom
-  gradients at 120/165 pt (28%/38% of viewport height), versus 190/390 pt at 32%/55% in portrait.
+  orientation. This ignores system Portrait Orientation Lock **only for the Camera tab**.
+  `RootView` calls `setCameraTabActive(app.selectedTab == .camera)` on appearance, tab and
+  scene-phase changes. Leaving Camera stops CoreMotion orientation updates, sets
+  `interfaceOrientation = .portrait` and requests the portrait mask for Library, Settings and
+  capture detail/viewer alike — they stay portrait even when system rotation lock is off.
+  Recording locks the orientation (and stops updates) until cleanup. Camera still uses the
+  normal responsive layout for both interface orientations (no whole-canvas transform), so
+  labels remain upright in landscape. The readability backdrop gradients are sized from the
+  available height instead of fixed 190/390 pt values; those fixed heights previously forced
+  the overlay stack taller than the screen. Landscape further caps the top/bottom gradients at
+  120/165 pt (28%/38% of viewport height), versus 190/390 pt at 32%/55% in portrait.
   `CameraPreviewView` uses the window-scene interface orientation for the preview-layer angle,
   matching the photo/movie capture connections.
 - Video: no duration limit; `AVCaptureMovieFileOutput` records to a temporary `.mov` until Stop,
@@ -124,7 +128,7 @@ are `@Published` and updated on the main queue.
   recording while room remains to finalize the archive.
 - Hardware volume-button capture is availability-branched in `CameraScreen` and enabled only when capture can respond: iOS 18+ uses SwiftUI `onCameraCaptureEvent(isEnabled:action:)`, while iOS 17.2–17.x attaches `AVCaptureEventInteraction` to a real `UIView` in the hierarchy via `CaptureEventInteractionView`. Both forward `.ended` events to the same `shutterTapped()` path as the on-screen button (photo, start/stop video, cancel countdown), never adjust system volume, and are disabled while finalizing/starting. Photo flash uses `FlashSetting` (auto/on/off); video torch is enabled when flash is On.
 - Photo-mode Night mode (`nightModeEnabled`) calls `AVCaptureDevice.setExposureModeCustom`: `nightExposurePlan` lengthens the current auto exposure (up to a 3 s target, capped by the active format's maxExposureDuration) while lowering ISO by the same factor—no lower than the format's minISO—to keep brightness and reduce noise. Auto exposure is restored after the photo finishes. Apple's own Night mode instead captures and fuses multiple frames over a user-visible 1–3 s handheld window (iOS 14+; longer modes require a tripod), and Apple's DTS says that computational pipeline is not exposed to third-party apps. This remains an original single long-exposure approximation. The mode line shows `NIGHT` while enabled; Video mode ignores the setting.
-- The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Resolution and Frame rate, plus sensor sample rate. Photo/Video mode lives on the camera-screen slider instead. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
+- The **FieldCam Controls** sheet (the top-bar `•••` button) is a 3-column grid of live controls: Flash, Timer, Night mode, Grid, Live HUD, Haptics, GPS, Heading, Sensors, Est. speed, Resolution and Frame rate, plus sensor sample rate. Photo/Video mode lives on the camera-screen slider instead. It replaces the old bottom toggle strip and the duplicated Data recording / Camera controls cards in Settings; Settings now keeps Appearance, Storage, Permissions, Bug reports and About.
 - Photo/Video mode is a two-position PHOTO/VIDEO slider above the shutter (tap either half, drag, or use the accessibility adjustable action). It is back on the camera screen, not in FieldCam Controls; the old Video tile was removed and the slider is disabled while capture is locked.
 - The capture button stays anchored at the charging port through orientation changes. Portrait keeps the bottom-centre shutter. Landscape hides the bottom-row copy and overlays the same `shutterButton` at the vertical centre of the charging-port edge: leading (x = 72 pt) for `landscapeLeft`, whose UIKit definition puts the home button on the left, and trailing (width − 72 pt) for `landscapeRight`. A full-screen GeometryReader ignores safe areas. Landscape collapses the bottom controls into one HStack rail: Library, zoom chips, a 190 pt Photo/Video slider, then Flip/snapshot. Those controls share one row instead of three stacked central rows, and the bottom row has no shutter copy, so no second shutter appears. The exposure control is capped at 360 pt in landscape (it used to fill the width and overlap the side shutter).
 - While recording, the front/rear flip button becomes the **camera snapshot** button (icon changes to a camera). `captureSnapshotDuringRecording()` reuses the photo capture/finishing path with an independent `isCapturingSnapshot` flag and saves through the library without stopping the movie or unlocking recording orientation; the button reverts to Flip when recording ends.
@@ -262,6 +266,27 @@ The same sensor orchestration runs in both targets; only the device backend diff
 - The camera view model merges location, heading, attitude and motion readings into the sample
   store and the live HUD. Toggle changes stop/start the relevant trackers while the camera tab is
   active; video mode keeps the microphone path separate.
+- **Opt-in GPS-independent speed estimate:** `EstimatedVelocityTracker` wraps Core Motion's
+  system pedometer (`CMPedometer` steps/distance fusion), not the 20 Hz accelerometer stream. It
+  derives a coarse scalar walking/running speed from the change in pedometer distance over the
+  callback interval (current pace or cumulative distance/time is the first-sample fallback).
+  It never reads or changes `LocationSample.speed`. There are no per-axis components or direction;
+  sample quality is explicitly `.coarse` and the HUD labels the source `PEDOMETER · COARSE`
+  separately from `GPS speed`. Samples carry cumulative steps/distance and step frequency when
+  the system provides them. Core Motion may stop calling back while stationary; after 3 s with
+  no new sample the tracker reports stale. Unsupported devices, pedometer errors and simulated
+  driving report unavailable. The virtual tracker supplies deterministic walk/zero-still samples.
+  These samples live in their own `estimatedVelocitySamples` array and JSONL log, so the motion
+  sample store, 20 Hz pipeline and GPS data are untouched. They become the optional
+  `data/estimated_velocity.json`, `.csv` and `_summary.json` sidecars (and manifest summary) only
+  when present.
+- **Feasibility decision:** ARKit world tracking was investigated but not adopted: its ARSession
+  owns the rear camera and cannot run alongside FieldCam's existing AVCaptureSession without
+  replacing the photo/video lens/zoom pipeline, a major architectural change that the Simulator
+  can't validate. Raw accelerometer double integration was also rejected because bias/noise
+  accumulates as velocity drift without an absolute reference. Apple's pedometer fusion is the
+  lower-risk alternative, covers walking/running only and is never described as general device
+  velocity.
 - `PermissionsCenter` reads/requests camera, microphone, location and add-only Photos
   authorization for the Settings permission rows. `PhotoLibraryExporter` performs add-only Photos
   insertion with `PHPhotoLibrary` and reports denied/missing-media/failure errors in both targets.
@@ -328,9 +353,10 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   overlay's optional bottom spectrum strip is 60×u tall (u = frame width / 1080; double the
   previous 30×u height).
 - "Share with Data Overlay" opens a field picker and uses `RenderedMediaExporter` to burn
-  text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. Its
-  header chip includes the `FieldCamLogo` asset (copied from the app icon) beside the label. There
-  is no full-width panel: the frame between and around the chips remains transparent. Photos
+  text-sized dark translucent chips behind each reading into a new JPEG or H.264/AAC MP4. A
+  standalone `FieldCamLogo` asset (copied from the app icon) is drawn in a small badge at the
+  top-left corner of the rendered media. The bottom `FIELDCAM · DATA OVERLAY` header chip is text
+  only. There is no full-width panel: the frame between and around the chips remains transparent. Photos
   additionally offer photo-only camera fields: Camera & lens and Zoom (from `manifest.camera`),
   plus Aperture, Focal length (35 mm equivalent preferred when EXIF provides one), Shutter speed
   and ISO (read from the original JPEG's EXIF via ImageIO; missing values render as an em dash).

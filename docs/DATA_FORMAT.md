@@ -46,6 +46,9 @@ media, thumbnail, location data, orientation data, then sensor data.
 | `data/sensors.json` | optional | `application/json` | Motion, attitude, magnetic field, pressure and relative altitude samples. |
 | `data/sensors.csv` | optional | `text/csv` | Unified sensor time series. |
 | `data/sensors_summary.json` | optional | `application/json` | Per-channel summary statistics for the sensor stream. |
+| `data/estimated_velocity.json` | optional | `application/json` | GPS-independent coarse walking/running speed estimates; separate from GPS speed. |
+| `data/estimated_velocity.csv` | optional | `text/csv` | Estimated speed plus source, quality, step/distance context. |
+| `data/estimated_velocity_summary.json` | optional | `application/json` | Summary of that independent speed dataset. |
 
 Notes:
 
@@ -131,6 +134,7 @@ Top-level fields (schema version 1):
   `portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, `faceUp`, `faceDown`, `unknown`.
 - `sensors`: `{ sampleCount, durationSeconds, effectiveSampleRateHz, userAccelerationXG..., gravityXG..., rotationRateX..., magneticFieldX..., pressureHectopascals, relativeAltitudeMeters, accelerationMagnitudePeakG, accelerationMagnitudeRMSG, rotationRateMagnitudePeakRadS, rotationRateMagnitudeRMSRadS, magneticFieldMagnitudeMeanMicrotesla }`.
   Each per-axis field is a `ChannelStats` object: `{ count, min, max, mean, rms }`.
+- `estimatedVelocity` (optional, never part of the GPS `location` summary): `{ sampleCount, durationSeconds, startTime, endTime, minSpeedMetersPerSecond, meanSpeedMetersPerSecond, maxSpeedMetersPerSecond, source, quality }`. Current `source` is `core_motion_pedometer`; `quality` is `coarse`. Sample fields: `timestamp`, `speedMetersPerSecond`, optional `velocityXMetersPerSecond`/`velocityYMetersPerSecond`/`velocityZMetersPerSecond`, `directionDegrees`, `source`, `quality`, `steps`, `distanceMeters`, `stepFrequencyHz`. The pedometer currently supplies scalar magnitude only, so components and direction are absent. It must never be read as `LocationSample.speed`.
 - A summary section is absent when its recorder produced no samples. Disabling a recorder removes the
   files and summary, even if the sample store held data from that recorder.
 
@@ -184,6 +188,8 @@ matches the library record and manifest timestamps.
 | `data/orientation.json` | `{ captureId, schemaVersion, units, headingSampleCount, orientationSampleCount, headingSamples: [HeadingSample], orientationSamples: [OrientationSample] }` |
 | `data/sensors.json` | `{ captureId, schemaVersion, count, units, samples: [SensorSample] }` |
 | `data/sensors_summary.json` | `{ captureId, schemaVersion, units, summary: SensorSummary }` |
+| `data/estimated_velocity.json` | `{ captureId, schemaVersion, count, units, samples: [EstimatedVelocitySample] }` |
+| `data/estimated_velocity_summary.json` | `{ captureId, schemaVersion, summary: EstimatedVelocitySummary }` |
 
 Sample objects use exactly the model property names shown in the tables below. `units` repeats
 the physical units (for example `{ "latitude": "degrees", "speed": "m/s", ... }`).
@@ -203,6 +209,12 @@ Sample field definitions (JSON keys are camelCase; CSV uses the snake-case heade
 `rotationRateXRadS/YRadS/ZRadS`, `magneticFieldXMicrotesla/YMicrotesla/ZMicrotesla`,
 `magneticFieldAccuracy` (-1 unknown, 0 low, 1 medium, 2 high), `attitudeRollDegrees`,
 `attitudePitchDegrees`, `attitudeYawDegrees`, `pressureHectopascals?`, `relativeAltitudeMeters?`.
+
+**EstimatedVelocitySample:** `timestamp`, `speedMetersPerSecond`, optional `velocityXMetersPerSecond`,
+`velocityYMetersPerSecond`, `velocityZMetersPerSecond`, `directionDegrees`, `source`,
+`quality`, `steps?`, `distanceMeters?`, `stepFrequencyHz?`. It lives in the separate
+`estimated_velocity` dataset, not in `location.csv` or the sensor tables. A `core_motion_pedometer`
+sample has quality `coarse` and no axis/direction values; it is a walking/running estimate only.
 
 ### CSV tables
 
@@ -242,6 +254,18 @@ timestamp_iso,timestamp_unix,elapsed_s,user_accel_x_g,user_accel_y_g,user_accel_
 `elapsed_s` is seconds since `window.start`; user acceleration and gravity are in g; gyro is rad/s;
 magnetic field is µT; pressure is hPa (blank if no barometer); relative altitude is meters (blank if
 unavailable).
+
+#### `data/estimated_velocity.csv`
+
+```text
+timestamp_iso,timestamp_unix,elapsed_s,speed_mps,velocity_x_mps,velocity_y_mps,velocity_z_mps,direction_deg,source,quality,steps,distance_m,step_frequency_hz
+```
+
+`elapsed_s` is seconds since `window.start`. `speed_mps` here is an **estimated walking/running
+speed**, not GPS ground speed (that remains in `location.csv`). `source` is
+`core_motion_pedometer`, `quality` is `coarse`, and the optional vector/direction columns are blank
+for this source. `steps` and `distance_m` are cumulative system-pedometer values and
+`step_frequency_hz` is the interval's steps per second.
 
 ### `data/location.geojson`
 

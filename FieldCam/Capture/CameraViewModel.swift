@@ -17,6 +17,7 @@ final class CameraViewModel: ObservableObject {
     let camera = CameraController()
     private let locationTracker = LocationTracker()
     private let motionTracker = MotionTracker()
+    private let estimatedVelocityTracker = EstimatedVelocityTracker()
     private let sampleStore = CaptureSampleStore(retentionSeconds: 180)
     /// Disk-backed sample log for the active video recording. The live buffer above stays bounded.
     private var telemetryRecorder: CaptureTelemetryRecorder?
@@ -25,6 +26,7 @@ final class CameraViewModel: ObservableObject {
     private var isAttached = false
     private var isActive = false
     private var motionTrackerRunning = false
+    private var estimatedVelocityTrackerRunning = false
 
     // MARK: Published UI state
 
@@ -51,6 +53,9 @@ final class CameraViewModel: ObservableObject {
     @Published var zoomChips: [Double] = [1.0, 2.0, 3.0]
     @Published var cameraPosition: CameraPosition = .back
     @Published var cameraLens: CameraLens = .wide
+    /// Latest independent GPS-free speed estimate (Core Motion pedometer; coarse).
+    @Published private(set) var estimatedVelocity: EstimatedVelocitySample?
+    @Published private(set) var estimatedVelocityStatus: EstimatedVelocityStatus = .off
 
     // MARK: Private runtime state
 
@@ -193,6 +198,21 @@ final class CameraViewModel: ObservableObject {
                 }
             }
         }
+        estimatedVelocityTracker.onSample = { [weak self] sample in
+            DispatchQueue.main.async {
+                Task { @MainActor [weak self] in
+                    self?.handleEstimatedVelocitySample(sample)
+                }
+            }
+        }
+        estimatedVelocityTracker.onStatus = { [weak self] status in
+            DispatchQueue.main.async {
+                Task { @MainActor [weak self] in
+                    guard let self, self.estimatedVelocityTrackerRunning || status == .off else { return }
+                    self.estimatedVelocityStatus = status
+                }
+            }
+        }
     }
 
     func interfaceOrientationDidChange(_ orientation: UIInterfaceOrientation) {
@@ -223,6 +243,12 @@ final class CameraViewModel: ObservableObject {
             motionTracker.stop()
             motionTrackerRunning = false
         }
+        if estimatedVelocityTrackerRunning {
+            estimatedVelocityTracker.stop()
+            estimatedVelocityTrackerRunning = false
+        }
+        estimatedVelocity = nil
+        estimatedVelocityStatus = .off
         cameraReady = false
     }
 
@@ -241,6 +267,21 @@ final class CameraViewModel: ObservableObject {
         } else if motionTrackerRunning {
             motionTracker.stop()
             motionTrackerRunning = false
+        }
+
+        // The independent speed estimate uses Core Motion's pedometer, not the 20 Hz motion
+        // buffer or GPS. It is opt-in and stays off if the device rejects the pedometer.
+        if settings.estimateSpeedWithoutGPS {
+            if !estimatedVelocityTrackerRunning {
+                estimatedVelocityTrackerRunning = true
+                estimatedVelocityStatus = .waiting
+                estimatedVelocityTracker.start()
+            }
+        } else if estimatedVelocityTrackerRunning {
+            estimatedVelocityTracker.stop()
+            estimatedVelocityTrackerRunning = false
+            estimatedVelocity = nil
+            estimatedVelocityStatus = .off
         }
     }
 
@@ -277,6 +318,13 @@ final class CameraViewModel: ObservableObject {
         sampleStore.ingest(orientation: orientation)
         telemetryRecorder?.append(orientation: orientation)
         refreshLive()
+    }
+
+    private func handleEstimatedVelocitySample(_ sample: EstimatedVelocitySample) {
+        sampleStore.ingest(estimatedVelocity: sample)
+        telemetryRecorder?.append(estimatedVelocity: sample)
+        estimatedVelocity = sample
+        estimatedVelocityStatus = .tracking
     }
 
     private func refreshLive() {

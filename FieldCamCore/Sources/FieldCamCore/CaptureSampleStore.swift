@@ -31,6 +31,7 @@ public final class CaptureSampleStore {
     public private(set) var headings: [HeadingSample] = []
     public private(set) var orientations: [OrientationSample] = []
     public private(set) var sensors: [SensorSample] = []
+    public private(set) var estimatedVelocity: [EstimatedVelocitySample] = []
 
     public init(retentionSeconds: TimeInterval = 120) {
         self.retentionSeconds = max(1, retentionSeconds)
@@ -40,10 +41,11 @@ public final class CaptureSampleStore {
     public var latestHeading: HeadingSample? { headings.last }
     public var latestOrientation: OrientationSample? { orientations.last }
     public var latestSensor: SensorSample? { sensors.last }
+    public var latestEstimatedVelocity: EstimatedVelocitySample? { estimatedVelocity.last }
 
     public var latestTimestamp: Date? {
         var latest: Date?
-        for date in [locations.last?.timestamp, headings.last?.timestamp, orientations.last?.timestamp, sensors.last?.timestamp].compactMap({ $0 }) {
+        for date in [locations.last?.timestamp, headings.last?.timestamp, orientations.last?.timestamp, sensors.last?.timestamp, estimatedVelocity.last?.timestamp].compactMap({ $0 }) {
             if let current = latest {
                 if date > current { latest = date }
             } else {
@@ -73,6 +75,11 @@ public final class CaptureSampleStore {
         prune()
     }
 
+    public func ingest(estimatedVelocity sample: EstimatedVelocitySample) {
+        estimatedVelocity.append(sample)
+        prune()
+    }
+
     public func ingest(_ snapshot: SensorSnapshot) {
         if let sample = snapshot.location { locations.append(sample) }
         if let sample = snapshot.heading { headings.append(sample) }
@@ -97,6 +104,9 @@ public final class CaptureSampleStore {
         if let first = sensors.first, first.timestamp < cutoff {
             sensors.removeAll { $0.timestamp < cutoff }
         }
+        if let first = estimatedVelocity.first, first.timestamp < cutoff {
+            estimatedVelocity.removeAll { $0.timestamp < cutoff }
+        }
     }
 
     /// Slice all buffers to samples whose timestamps fall inside `[from, to]` (inclusive).
@@ -107,7 +117,8 @@ public final class CaptureSampleStore {
             locations: locations.filter { $0.timestamp >= lower && $0.timestamp <= upper },
             headings: headings.filter { $0.timestamp >= lower && $0.timestamp <= upper },
             orientations: orientations.filter { $0.timestamp >= lower && $0.timestamp <= upper },
-            sensors: sensors.filter { $0.timestamp >= lower && $0.timestamp <= upper }
+            sensors: sensors.filter { $0.timestamp >= lower && $0.timestamp <= upper },
+            estimatedVelocitySamples: estimatedVelocity.filter { $0.timestamp >= lower && $0.timestamp <= upper }
         )
     }
 
@@ -116,5 +127,6 @@ public final class CaptureSampleStore {
         headings.removeAll(keepingCapacity: true)
         orientations.removeAll(keepingCapacity: true)
         sensors.removeAll(keepingCapacity: true)
+        estimatedVelocity.removeAll(keepingCapacity: true)
     }
 }

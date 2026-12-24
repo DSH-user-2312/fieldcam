@@ -164,8 +164,18 @@ public enum CaptureBuilder {
             let sensors = options.recordSensors
                 ? draft.samples.sensors.filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }.sorted { $0.timestamp < $1.timestamp }
                 : []
-            summary = CaptureSummaryBuilder.summary(locations: locations, headings: headings, orientations: orientations, sensors: sensors)
-            counts = CaptureSampleCounts(locations: locations.count, headings: headings.count, orientations: orientations.count, sensors: sensors.count)
+            // Presence is the gate for this optional, independently sourced dataset. GPS samples are never changed by it.
+            let estimatedVelocities = draft.samples.estimatedVelocitySamples
+                .filter { $0.timestamp >= lowerBound && $0.timestamp <= upperBound }
+                .sorted { $0.timestamp < $1.timestamp }
+            summary = CaptureSummaryBuilder.summary(
+                locations: locations, headings: headings, orientations: orientations, sensors: sensors,
+                estimatedVelocities: estimatedVelocities
+            )
+            counts = CaptureSampleCounts(
+                locations: locations.count, headings: headings.count, orientations: orientations.count, sensors: sensors.count,
+                estimatedVelocities: estimatedVelocities.count
+            )
 
             if !locations.isEmpty {
                 let doc = LocationDataDocument(captureId: draft.id, samples: locations)
@@ -188,6 +198,15 @@ public enum CaptureBuilder {
                 if let sensorSummary = summary.sensors {
                     let doc = SensorSummaryDocument(captureId: draft.id, summary: sensorSummary)
                     entries.append(dataEntry(path: "data/sensors_summary.json", role: "sensors-summary", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: sensors.count))
+                }
+            }
+            if !estimatedVelocities.isEmpty {
+                let doc = EstimatedVelocityDataDocument(captureId: draft.id, samples: estimatedVelocities)
+                entries.append(dataEntry(path: "data/estimated_velocity.json", role: "estimated-velocity-json", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: estimatedVelocities.count))
+                entries.append(dataEntry(path: "data/estimated_velocity.csv", role: "estimated-velocity-csv", contentType: "text/csv", data: CaptureCSV.estimatedVelocityCSV(estimatedVelocities, captureStart: draft.window.start), recordCount: estimatedVelocities.count))
+                if let estimatedSummary = summary.estimatedVelocity {
+                    let doc = EstimatedVelocitySummaryDocument(captureId: draft.id, summary: estimatedSummary)
+                    entries.append(dataEntry(path: "data/estimated_velocity_summary.json", role: "estimated-velocity-summary", contentType: "application/json", data: try DateCoding.encodeJSON(doc, prettyPrinted: true), recordCount: estimatedVelocities.count))
                 }
             }
         }
@@ -317,6 +336,7 @@ public enum CaptureBuilder {
         lines.append("GPS / location:            \(manifest.options.recordLocation ? "ON" : "OFF") - \(counts.locations) samples")
         lines.append("Orientation / bearing:     \(manifest.options.recordOrientation ? "ON" : "OFF") - \(counts.headings) headings, \(counts.orientations) orientation samples")
         lines.append("Motion sensors/barometer:  \(manifest.options.recordSensors ? "ON" : "OFF") - \(counts.sensors) samples")
+        lines.append("Estimated speed (no GPS):  \(manifest.summary.estimatedVelocity != nil ? "ON" : "OFF") - \(counts.estimatedVelocities ?? 0) samples (pedometer, coarse; independent of GPS)")
         lines.append("Video:                     \(manifest.kind == .video ? "ON" : "OFF")")
         if let sim = manifest.simulation {
             lines.append("")
@@ -342,6 +362,9 @@ public enum CaptureBuilder {
         lines.append("data/sensors.json          Motion + barometer samples as JSON (when sensors are ON)")
         lines.append("data/sensors.csv           Unified motion + barometer time series (when sensors are ON)")
         lines.append("data/sensors_summary.json  Channel statistics for sensors.csv (when sensors are ON)")
+        lines.append("data/estimated_velocity.json  GPS-independent speed estimates as JSON (optional, pedometer source)")
+        lines.append("data/estimated_velocity.csv   GPS-independent speed estimates as CSV (optional, pedometer source)")
+        lines.append("data/estimated_velocity_summary.json  Summary of the independent speed dataset (optional)")
         lines.append("")
         lines.append("Units and conventions")
         lines.append("---------------------")
@@ -351,6 +374,7 @@ public enum CaptureBuilder {
         lines.append("- roll/pitch/yaw/attitude: degrees; yaw normalized to 0..<360.")
         lines.append("- user acceleration: g (1 g = 9.80665 m/s^2), gravity removed; gravity: g.")
         lines.append("- rotation rate (gyro): rad/s. magnetic field: microtesla (uT). pressure: hPa (millibars). relative altitude: meters.")
+        lines.append("- estimated_velocity speed is a GPS-independent, coarse step/distance estimate in m/s. It is not a replacement or modification of location.csv GPS speed, and does not imply the same accuracy.")
         lines.append("- CSV files are UTF-8, comma-separated, one header row, POSIX decimal points.")
         lines.append("- File integrity: manifest.json lists SHA-256 and byte size for every payload file (metadata, media, thumbnail and data); manifest.json itself is not listed.")
         lines.append("")

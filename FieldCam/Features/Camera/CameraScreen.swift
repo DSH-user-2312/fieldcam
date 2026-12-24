@@ -158,6 +158,7 @@ struct CameraScreen: View {
                 || oldValue.sensorSampleRateHz != newValue.sensorSampleRateHz
                 || oldValue.videoResolution != newValue.videoResolution
                 || oldValue.videoFrameRate != newValue.videoFrameRate
+                || oldValue.estimateSpeedWithoutGPS != newValue.estimateSpeedWithoutGPS
             guard affectsCamera else { return }
             model.settingsDidChange(newValue)
         }
@@ -685,6 +686,7 @@ private struct CameraControlsMenu: View {
                         CameraControlTile(title: "GPS", icon: "location.fill", value: settings.recordLocation ? "On" : "Off", tint: Theme.teal, isOn: settings.recordLocation, disabled: locked) { toggle(\.recordLocation) }
                         CameraControlTile(title: "Heading", icon: "location.north.fill", value: settings.recordOrientation ? "On" : "Off", tint: Theme.sky, isOn: settings.recordOrientation, disabled: locked) { toggle(\.recordOrientation) }
                         CameraControlTile(title: "Sensors", icon: "waveform.path.ecg", value: settings.recordSensors ? "On" : "Off", tint: Theme.violet, isOn: settings.recordSensors, disabled: locked) { toggle(\.recordSensors) }
+                        CameraControlTile(title: "Est. speed", icon: "figure.walk.motion", value: settings.estimateSpeedWithoutGPS ? "On" : "Off", tint: Theme.accent, isOn: settings.estimateSpeedWithoutGPS, disabled: locked) { toggle(\.estimateSpeedWithoutGPS) }
                         CameraControlTile(title: "Resolution", icon: "aspectratio", value: settings.videoResolution.label, tint: Theme.sky, isOn: true, disabled: locked) { cycleVideoResolution() }
                         CameraControlTile(title: "Frame rate", icon: "speedometer", value: settings.videoFrameRate.label, tint: Theme.accent, isOn: true, disabled: locked) { cycleVideoFrameRate() }
                     }
@@ -699,6 +701,10 @@ private struct CameraControlsMenu: View {
                         .disabled(locked)
                     }
                     Text("Photo/Video mode uses the slider above the shutter. These controls replace the duplicated switches in Settings; export and appearance preferences remain in Settings.")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Est. speed is an optional Core Motion pedometer estimate for walking and running. It is coarse, independent of GPS, not a general device velocity, and may become unavailable while stationary or in vehicles.")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1092,7 +1098,7 @@ struct LiveDataHUD: View {
 
     private var isVisible: Bool {
         guard settings.showLiveHUD else { return false }
-        return settings.recordLocation || settings.recordOrientation || settings.recordSensors
+        return settings.recordLocation || settings.recordOrientation || settings.recordSensors || settings.estimateSpeedWithoutGPS
     }
 
     var body: some View {
@@ -1113,9 +1119,10 @@ struct LiveDataHUD: View {
                         .foregroundStyle(.white.opacity(0.45))
                         .accessibilityHidden(true)
                 }
-                if settings.recordLocation { locationRow }
+                if settings.recordLocation { locationRow; gpsSpeedRow }
                 if settings.recordOrientation { orientationRow }
                 if settings.recordSensors { sensorRow }
+                if settings.estimateSpeedWithoutGPS { estimatedSpeedRow }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -1150,6 +1157,62 @@ struct LiveDataHUD: View {
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.58))
             }
+        }
+    }
+
+    /// GPS speed stays in its own HUD line and is never merged with the pedometer estimate.
+    private var gpsSpeedRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "speedometer")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Theme.teal)
+                .frame(width: 12)
+            if let location = model.live.location, location.speed >= 0 {
+                Text(String(format: "GPS speed %.2f m/s", location.speed))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("hud.gpsSpeed")
+            } else {
+                Text("GPS speed —")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.58))
+                    .accessibilityIdentifier("hud.gpsSpeed")
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// A deliberately explicit, separate source label: this is not GPS speed and not a general
+    /// device velocity. Pedometer output is a coarse walking/running estimate.
+    private var estimatedSpeedRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "figure.walk.motion")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 12)
+            Text(estimatedSpeedHUDText)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.62)
+                .accessibilityIdentifier("hud.estimatedSpeed")
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var estimatedSpeedHUDText: String {
+        switch model.estimatedVelocityStatus {
+        case .tracking:
+            if let sample = model.estimatedVelocity {
+                return String(format: "EST WALK/RUN %.2f m/s · PEDOMETER · COARSE", sample.speedMetersPerSecond)
+            }
+            return "EST WALK/RUN speed · waiting for steps"
+        case .waiting: return "EST WALK/RUN speed · waiting for steps"
+        case .stale: return "EST WALK/RUN speed · no recent steps"
+        case .unavailable: return "EST WALK/RUN speed · pedometer unavailable"
+        case .off: return "EST WALK/RUN speed · off"
         }
     }
 

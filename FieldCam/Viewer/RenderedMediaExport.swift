@@ -783,6 +783,24 @@ struct ShareOverlayRenderer {
         }
 
         let accent = UIColor(red: 1.0, green: 0.69, blue: 0.125, alpha: 1)
+
+        // The standalone FieldCam app mark lives at the top-left of the rendered media. Keep
+        // it independent of the bottom data panel so it remains in the same place for photos
+        // and videos regardless of how many readings are selected.
+        if let logo = UIImage(named: "FieldCamLogo") {
+            let logoSize = 22 * u
+            let markPadding = 5 * u
+            let markChip = CGRect(x: margin, y: margin, width: logoSize + markPadding * 2, height: logoSize + markPadding * 2)
+            drawChip(markChip)
+            let logoRect = markChip.insetBy(dx: markPadding, dy: markPadding)
+            if let context = UIGraphicsGetCurrentContext() {
+                context.saveGState()
+                UIBezierPath(roundedRect: logoRect, cornerRadius: 5 * u).addClip()
+                logo.draw(in: logoRect)
+                context.restoreGState()
+            }
+        }
+
         let header = "FIELDCAM  ·  DATA OVERLAY" as NSString
         let headerAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 10 * u, weight: .heavy),
@@ -790,24 +808,13 @@ struct ShareOverlayRenderer {
             .kern: 1.1 * u
         ]
         let headerSize = header.size(withAttributes: headerAttributes)
-        let logo = UIImage(named: "FieldCamLogo")
-        let logoSize = 16 * u
-        let logoGap = 6 * u
-        let logoWidth = logo == nil ? 0 : logoSize + logoGap
         let headerChip = CGRect(
             x: panel.minX, y: panel.minY,
-            width: headerSize.width + logoWidth + 16 * u, height: headerChipHeight
+            width: headerSize.width + 16 * u, height: headerChipHeight
         )
         drawChip(headerChip)
-        if let logo, let context = UIGraphicsGetCurrentContext() {
-            let logoRect = CGRect(x: headerChip.minX + 8 * u, y: headerChip.midY - logoSize / 2, width: logoSize, height: logoSize)
-            context.saveGState()
-            UIBezierPath(roundedRect: logoRect, cornerRadius: 4 * u).addClip()
-            logo.draw(in: logoRect)
-            context.restoreGState()
-        }
         header.draw(
-            at: CGPoint(x: headerChip.minX + 8 * u + logoWidth, y: headerChip.midY - headerSize.height / 2),
+            at: CGPoint(x: headerChip.minX + 8 * u, y: headerChip.midY - headerSize.height / 2),
             withAttributes: headerAttributes
         )
 

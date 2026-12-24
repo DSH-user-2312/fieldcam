@@ -9,6 +9,7 @@ public struct CaptureTelemetryLog: Sendable {
     public var headingURL: URL
     public var orientationURL: URL
     public var sensorURL: URL
+    public var estimatedVelocityURL: URL
 
     public init(directoryURL: URL, id: UUID) {
         self.directoryURL = directoryURL
@@ -16,10 +17,11 @@ public struct CaptureTelemetryLog: Sendable {
         self.headingURL = directoryURL.appendingPathComponent("\(id.uuidString).heading.jsonl")
         self.orientationURL = directoryURL.appendingPathComponent("\(id.uuidString).orientation.jsonl")
         self.sensorURL = directoryURL.appendingPathComponent("\(id.uuidString).sensor.jsonl")
+        self.estimatedVelocityURL = directoryURL.appendingPathComponent("\(id.uuidString).estimated-velocity.jsonl")
     }
 
     public var allFileURLs: [URL] {
-        [locationURL, headingURL, orientationURL, sensorURL]
+        [locationURL, headingURL, orientationURL, sensorURL, estimatedVelocityURL]
     }
 }
 
@@ -77,6 +79,7 @@ public final class CaptureTelemetryRecorder {
     private let headingWriter: TelemetryJSONLWriter
     private let orientationWriter: TelemetryJSONLWriter
     private let sensorWriter: TelemetryJSONLWriter
+    private let estimatedVelocityWriter: TelemetryJSONLWriter
     private var finished = false
     private var failure: Error?
 
@@ -90,6 +93,7 @@ public final class CaptureTelemetryRecorder {
             self.headingWriter = try TelemetryJSONLWriter(url: log.headingURL)
             self.orientationWriter = try TelemetryJSONLWriter(url: log.orientationURL)
             self.sensorWriter = try TelemetryJSONLWriter(url: log.sensorURL)
+            self.estimatedVelocityWriter = try TelemetryJSONLWriter(url: log.estimatedVelocityURL)
         } catch {
             try? fm.removeItem(at: directoryURL)
             throw error
@@ -117,6 +121,10 @@ public final class CaptureTelemetryRecorder {
         append { try self.sensorWriter.append(sample) }
     }
 
+    public func append(estimatedVelocity sample: EstimatedVelocitySample) {
+        append { try self.estimatedVelocityWriter.append(sample) }
+    }
+
     public func append(_ snapshot: SensorSnapshot) {
         if let location = snapshot.location { append(location: location) }
         if let heading = snapshot.heading { append(heading: heading) }
@@ -129,9 +137,10 @@ public final class CaptureTelemetryRecorder {
         for sample in clip.headings { append(heading: sample) }
         for sample in clip.orientations { append(orientation: sample) }
         for sample in clip.sensors { append(sensor: sample) }
+        for sample in clip.estimatedVelocitySamples { append(estimatedVelocity: sample) }
     }
 
-    /// Flushes and closes all four logs. The returned URLs remain valid until the caller removes the directory.
+    /// Flushes and closes all logs. The returned URLs remain valid until the caller removes the directory.
     @discardableResult
     public func finish() throws -> CaptureTelemetryLog {
         guard !finished else {
@@ -140,7 +149,7 @@ public final class CaptureTelemetryRecorder {
         }
         finished = true
         var firstError = failure
-        for writer in [locationWriter, headingWriter, orientationWriter, sensorWriter] {
+        for writer in [locationWriter, headingWriter, orientationWriter, sensorWriter, estimatedVelocityWriter] {
             do { try writer.close() } catch { if firstError == nil { firstError = error } }
         }
         if let firstError { throw firstError }

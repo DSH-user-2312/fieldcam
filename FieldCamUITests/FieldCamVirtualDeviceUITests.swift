@@ -70,6 +70,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["VIDEO · SIMULATED"].waitForExistence(timeout: 10), "Tapping the slider should enter Video mode")
         modeSlider.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["PHOTO · SIMULATED"].waitForExistence(timeout: 10), "Tapping the slider back should return to Photo mode")
+        enableEstimatedSpeedAndCheckHUD()
         attachScreenshot("01-camera-simulated-feed")
 
         // 2. Shutter runs the app's photo and ZIP packaging pipeline.
@@ -130,6 +131,34 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(deviceModel.waitForExistence(timeout: 20), "Settings should identify the virtual device")
         XCTAssertTrue(deviceModel.isHittable, "The virtual-device About row should be visible after scrolling")
         attachScreenshot("06-virtual-device-about")
+    }
+
+    /// Enables the opt-in pedometer-based speed estimate and checks that the HUD identifies
+    /// its source separately from GPS. This also makes the saved capture include velocity sidecars.
+    private func enableEstimatedSpeedAndCheckHUD() {
+        let menu = app.buttons["camera.controlsMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 20), "Camera controls menu should exist")
+        menu.tap()
+        XCTAssertTrue(app.navigationBars["FieldCam Controls"].waitForExistence(timeout: 20), "FieldCam Controls should open")
+        let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Est. speed")).firstMatch
+        for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
+        XCTAssertTrue(tile.isHittable, "Est. speed toggle should be reachable")
+        tile.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Est. speed, On")).firstMatch.waitForExistence(timeout: 10),
+                      "Est. speed should toggle on")
+        app.navigationBars["FieldCam Controls"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["camera.shutter"].waitForExistence(timeout: 20), "Done should return to the camera")
+
+        let estimated = app.staticTexts["hud.estimatedSpeed"]
+        XCTAssertTrue(estimated.waitForExistence(timeout: 20), "HUD should show the independent estimated speed")
+        let described = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "PEDOMETER", "m/s")
+        let expecting = XCTNSPredicateExpectation(predicate: described, object: estimated)
+        XCTAssertEqual(XCTWaiter().wait(for: [expecting], timeout: 20), .completed,
+                       "Estimated speed HUD should identify the pedometer source and show m/s")
+        XCTAssertTrue(estimated.label.contains("WALK/RUN"), "Pedometer estimate should be labeled walking/running, not general velocity")
+        let gpsSpeed = app.staticTexts["hud.gpsSpeed"]
+        XCTAssertTrue(gpsSpeed.waitForExistence(timeout: 10), "GPS speed should remain a separate HUD reading")
+        XCTAssertTrue(gpsSpeed.label.hasPrefix("GPS speed"), "GPS speed should have its own source label: \(gpsSpeed.label)")
     }
 
     /// Opens the burned-in overlay picker for the photo and verifies the new camera fields.
@@ -204,6 +233,26 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
                        "Exposure control must not overlap the charging-port shutter in landscape")
         attachScreenshot("07-landscape-compact-left")
 
+        // Only Camera is gravity-driven. Leaving the landscape camera for Library or Settings
+        // must force portrait, even though the virtual orientation input remains landscape.
+        let openLibrary = require([
+            app.buttons["camera.openLibrary"],
+            app.buttons["Open capture library"],
+        ], "open capture library from landscape", timeout: 20)
+        openLibrary.tap()
+        XCTAssertTrue(app.staticTexts["CAPTURE ARCHIVE"].waitForExistence(timeout: 20), "Library should open from landscape camera")
+        waitForPortrait(app.windows.firstMatch)
+        attachScreenshot("07b-library-portrait")
+        let settingsTab = app.tabBars.buttons["Settings"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "Settings tab should be present from Library")
+        settingsTab.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "Settings should open")
+        waitForPortrait(app.windows.firstMatch)
+        let cameraTab = app.tabBars.buttons["Camera"]
+        XCTAssertTrue(cameraTab.waitForExistence(timeout: 20), "Camera tab should be reachable from Settings")
+        cameraTab.tap()
+        waitForLandscape(app.windows.firstMatch)
+
         // Rotate the other way: the shutter follows the charging port to the trailing edge.
         app.terminate()
         app.launchEnvironment["FIELDCAM_VDEV_ORIENTATION"] = "landscapeRight"
@@ -236,7 +285,16 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTAssertGreaterThan(window.frame.width, window.frame.height,
-                             "Virtual orientation override should rotate the interface into landscape")
+                             "Virtual orientation override should rotate the camera interface into landscape")
+    }
+
+    private func waitForPortrait(_ window: XCUIElement) {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline && window.frame.width > window.frame.height {
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTAssertLessThanOrEqual(window.frame.width, window.frame.height,
+                                 "Library and Settings must remain portrait even while the camera orientation input is landscape")
     }
     /// Waits for the first candidate that exists, preferring the earlier (identifier-based) query.
     private func waitForAny(_ candidates: [XCUIElement], timeout: TimeInterval) -> XCUIElement? {

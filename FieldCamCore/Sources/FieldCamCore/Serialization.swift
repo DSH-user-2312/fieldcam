@@ -7,6 +7,7 @@ public enum CaptureCSV {
     public static let headingHeader = "timestamp_iso,timestamp_unix,true_heading_deg,magnetic_heading_deg,accuracy_deg"
     public static let orientationHeader = "timestamp_iso,timestamp_unix,roll_deg,pitch_deg,yaw_deg,true_heading_deg,magnetic_heading_deg,heading_accuracy_deg,posture"
     public static let sensorHeader = "timestamp_iso,timestamp_unix,elapsed_s,user_accel_x_g,user_accel_y_g,user_accel_z_g,gravity_x_g,gravity_y_g,gravity_z_g,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,mag_x_uT,mag_y_uT,mag_z_uT,mag_accuracy,attitude_roll_deg,attitude_pitch_deg,attitude_yaw_deg,pressure_hPa,relative_altitude_m"
+    public static let estimatedVelocityHeader = "timestamp_iso,timestamp_unix,elapsed_s,speed_mps,velocity_x_mps,velocity_y_mps,velocity_z_mps,direction_deg,source,quality,steps,distance_m,step_frequency_hz"
 
     public static func locationRow(_ s: LocationSample) -> String {
         [
@@ -113,6 +114,33 @@ public enum CaptureCSV {
         for s in samples { lines.append(sensorRow(s, captureStart: captureStart)) }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
     }
+
+    /// GPS-independent estimated speed. Components/direction are blank when the source does not
+    /// provide them; this is NOT a replacement for location.csv's GPS speed column.
+    public static func estimatedVelocityRow(_ s: EstimatedVelocitySample, captureStart: Date) -> String {
+        [
+            DateCoding.iso8601String(from: s.timestamp),
+            NumberText.fixed(DateCoding.unixSeconds(s.timestamp), decimals: 3),
+            NumberText.fixed(s.timestamp.timeIntervalSince(captureStart), decimals: 3),
+            NumberText.fixed(s.speedMetersPerSecond, decimals: 3),
+            NumberText.optional(s.velocityXMetersPerSecond, decimals: 3),
+            NumberText.optional(s.velocityYMetersPerSecond, decimals: 3),
+            NumberText.optional(s.velocityZMetersPerSecond, decimals: 3),
+            NumberText.optional(s.directionDegrees, decimals: 2),
+            s.source.rawValue,
+            s.quality.rawValue,
+            NumberText.int(s.steps),
+            NumberText.optional(s.distanceMeters, decimals: 3),
+            NumberText.optional(s.stepFrequencyHz, decimals: 3)
+        ].joined(separator: ",")
+    }
+
+    public static func estimatedVelocityCSV(_ samples: [EstimatedVelocitySample], captureStart: Date) -> Data {
+        var lines = [estimatedVelocityHeader]
+        lines.reserveCapacity(samples.count + 1)
+        for s in samples { lines.append(estimatedVelocityRow(s, captureStart: captureStart)) }
+        return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
 }
 
 // MARK: - JSON documents
@@ -182,6 +210,35 @@ public struct SensorSummaryDocument: Codable, Equatable, Sendable {
     public var summary: SensorSummary
 
     public init(captureId: UUID, summary: SensorSummary) {
+        self.captureId = captureId
+        self.summary = summary
+    }
+}
+
+public struct EstimatedVelocityDataDocument: Codable, Equatable, Sendable {
+    public var schemaVersion: Int = 1
+    public var captureId: UUID
+    public var count: Int
+    public var units: [String: String] = [
+        "timestamp": "ISO-8601 UTC", "elapsed": "seconds since window start", "speed": "m/s (estimated magnitude)",
+        "velocityX": "m/s", "velocityY": "m/s", "velocityZ": "m/s",
+        "direction": "degrees clockwise from true north", "distance": "metres", "stepFrequency": "steps/s"
+    ]
+    public var samples: [EstimatedVelocitySample]
+
+    public init(captureId: UUID, samples: [EstimatedVelocitySample]) {
+        self.captureId = captureId
+        self.count = samples.count
+        self.samples = samples
+    }
+}
+
+public struct EstimatedVelocitySummaryDocument: Codable, Equatable, Sendable {
+    public var schemaVersion: Int = 1
+    public var captureId: UUID
+    public var summary: EstimatedVelocitySummary
+
+    public init(captureId: UUID, summary: EstimatedVelocitySummary) {
         self.captureId = captureId
         self.summary = summary
     }
@@ -377,11 +434,37 @@ public enum CaptureSummaryBuilder {
         )
     }
 
-    public static func summary(locations: [LocationSample], headings: [HeadingSample], orientations: [OrientationSample], sensors: [SensorSample]) -> CaptureDataSummary {
+    /// Summary of the GPS-independent estimated velocity. Never mixed with location/GPS speed.
+    public static func estimatedVelocitySummary(_ samples: [EstimatedVelocitySample]) -> EstimatedVelocitySummary? {
+        guard let first = samples.first, let last = samples.last else { return nil }
+        let speeds = samples.map { $0.speedMetersPerSecond }.filter { $0.isFinite }
+        guard !speeds.isEmpty else { return nil }
+        let duration = max(0, last.timestamp.timeIntervalSince(first.timestamp))
+        return EstimatedVelocitySummary(
+            sampleCount: samples.count,
+            durationSeconds: duration,
+            startTime: first.timestamp,
+            endTime: last.timestamp,
+            minSpeedMetersPerSecond: speeds.min() ?? 0,
+            meanSpeedMetersPerSecond: speeds.reduce(0, +) / Double(speeds.count),
+            maxSpeedMetersPerSecond: speeds.max() ?? 0,
+            source: first.source,
+            quality: first.quality
+        )
+    }
+
+    public static func summary(
+        locations: [LocationSample],
+        headings: [HeadingSample],
+        orientations: [OrientationSample],
+        sensors: [SensorSample],
+        estimatedVelocities: [EstimatedVelocitySample] = []
+    ) -> CaptureDataSummary {
         CaptureDataSummary(
             location: locationSummary(locations),
             orientation: orientationSummary(headings: headings, orientations: orientations),
-            sensors: sensorSummary(sensors)
+            sensors: sensorSummary(sensors),
+            estimatedVelocity: estimatedVelocitySummary(estimatedVelocities)
         )
     }
 

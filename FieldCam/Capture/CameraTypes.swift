@@ -17,6 +17,16 @@ enum CameraPosition: String {
     }
 }
 
+/// Live state of the optional GPS-independent pedometer speed estimate.
+enum EstimatedVelocityStatus: Equatable {
+    case off
+    case waiting
+    case tracking
+    case stale
+    /// Pedometer unavailable, unsupported on this device, or the scenario is not step based.
+    case unavailable
+}
+
 enum CameraLens: String, Hashable {
     case ultraWide
     case wide

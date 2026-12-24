@@ -10,11 +10,18 @@ struct RootView: View {
         rootContent
             .background(Theme.background.ignoresSafeArea())
             .preferredColorScheme(settingsStore.settings.appearance.preferredColorScheme)
-            .onAppear { orientationController.start() }
+            .onAppear { syncOrientationPolicy() }
+            .onChange(of: app.selectedTab) { _, _ in syncOrientationPolicy() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { orientationController.stop() }
-                else if phase == .active { orientationController.start() }
+                else if phase == .active { syncOrientationPolicy() }
             }
+    }
+
+    /// Only the Camera screen follows gravity. Library, capture detail and Settings are
+    /// always portrait, even when system rotation lock is off.
+    private func syncOrientationPolicy() {
+        orientationController.setCameraTabActive(app.selectedTab == .camera)
     }
 
     private var rootContent: some View {

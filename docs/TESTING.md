@@ -283,13 +283,16 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       five usage prompts can be reached.
 - [ ] Verify launch in Photo mode, portrait UI, tab bar behavior and the default System appearance
       on a physical device (the simulator virtual-device UI test covers launch and shared tab navigation).
-- [ ] With Portrait Orientation Lock enabled, rotate the phone to both landscape sides and back:
-      the camera preview, controls and other UI follow the phone using a normal, unrotated
+- [ ] With Portrait Orientation Lock enabled, rotate the phone to both landscape sides and back
+      while on Camera: the preview, controls and HUD follow the phone using a normal, unrotated
       landscape layout. Labels must stay upright/horizontal; all buttons, HUD, top bar, shutter
       and bottom strip must be visible with no clipping. The preview should be upright and a photo
       taken in landscape saved in the correct orientation. Start a recording, rotate the phone again: UI and recorded
-      orientation must stay locked until recording ends, then resume following the phone. Repeat
-      without orientation lock.
+      orientation must stay locked until recording ends, then resume following the phone.
+- [ ] Orientation policy: switch from the landscape Camera to Library, Settings, and a capture
+      detail/viewer. All three must be portrait-only and return upright immediately. This must also
+      hold with system rotation lock OFF. Returning to Camera resumes gravity-driven orientation
+      (still landscape if the phone still is).
 - [ ] Settings → Appearance: choose Light, Dark and System. Confirm the Library, detail/data
       viewer and Settings screens follow immediately, the choice survives relaunch, and Reset
       preferences returns it to System. Confirm the Camera viewfinder HUD stays dark and readable
@@ -351,7 +354,8 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
 - [ ] Play a video with audio: the in-app 64-band spectrum is large (96 pt) and readable.
       Render a video with the Audio spectrum field: the bottom spectrum strip is twice the old
       height (60 units at 1080-wide base) without covering the data chips. Confirm the FieldCam
-      app logo is visible in the rendered header chip for both photo and video.
+      app logo is in the top-left corner of the rendered photo and video (not in the bottom
+      data-overlay header chip and not moving with the live camera HUD).
 - [ ] Enable FieldCam Controls (••• menu) → Night mode (long exposure) in Photo mode: the mode line
       shows NIGHT. Take photos in low light with the phone steady; verify the photo is brighter /
       lower-noise than Night off and that the normal camera exposure returns after capture. The
@@ -370,10 +374,21 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       screen does not dim or lock during recording or finalization. Confirm the idle timer is
       restored after Stop/failure and that ordinary preview can still auto-lock.
 - [ ] Open the ••• FieldCam Controls menu: exercise every tile (Flash, Timer, Night mode, Grid,
-      Live HUD, Haptics, GPS, Heading, Sensors, Resolution, Frame rate) and sensor sample rate;
-      confirm values change live, all tiles disable while capture is locked, and the former
-      Data recording / Camera controls cards are gone from Settings. Confirm Video is only on
-      the Photo/Video slider above the shutter.
+      Live HUD, Haptics, GPS, Heading, Sensors, Est. speed, Resolution, Frame rate) and sensor
+      sample rate; confirm values change live, all tiles disable while capture is locked, and the
+      former Data recording / Camera controls cards are gone from Settings. Confirm Video is only
+      on the Photo/Video slider above the shutter.
+- [ ] Turn **Est. speed** on with GPS location disabled. Walk: the HUD must show a separate
+      `EST WALK/RUN … m/s · PEDOMETER · COARSE` row (or a waiting/no-recent-steps state), never
+      a generic `GPS speed`-like value. With location enabled also confirm the distinct
+      `GPS speed … m/s` row. Stop walking: after ~3 s there must be no stale numeric speed. Confirm
+      switching it off hides the row and records no estimate samples.
+- [ ] Estimate dataset: capture a walking photo/video and inspect `data/estimated_velocity.json`,
+      `.csv` and `_summary.json`; confirm `source=core_motion_pedometer`, `quality=coarse`, scalar
+      speed and blank optional direction/axis fields. `location.csv`'s GPS `speed_mps` must contain
+      its original GPS readings, unchanged. Expect unavailable on devices without pedometer or
+      simulated drive, and test stationary/walking/running manually (CMPedometer covers walking
+      and running only; it is not a vehicle velocity estimator).
 - [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom
       controls, does not clip, remembers its position after changing tabs or relaunching, and
       resets with a double-tap or Settings → Reset preferences. Confirm Show live HUD still hides it.
@@ -587,6 +602,8 @@ virtual target. Defaults (with no environment) are `walk`, seed `20261220`, 20 H
 - virtual GPS, heading and motion HUD labels exist and the GPS value changes over two seconds;
 - the Photo/Video slider exists on the camera screen, enters Video mode, and returns to Photo mode
   (`VIDEO · SIMULATED` / `PHOTO · SIMULATED` mode lines) without adding captures;
+- FieldCam Controls toggles Est. speed on; the HUD then shows a separate `EST WALK/RUN … m/s ·
+  PEDOMETER · COARSE` estimate and a distinct `GPS speed …` row;
 - the shutter shows a `Photo saved as ZIP …` toast;
 - Library shows `1 capture` and a `SIM` badge; opening the capture shows `Capture` and `SIMULATED`;
 - the tab bar reaches Settings; there is no `settings.openSimulationLab` button and no `Simulation
@@ -598,9 +615,13 @@ The separate `testLandscapeControlsStayCompact` test uses the virtual-only launc
 `FIELDCAM_VDEV_ORIENTATION=landscapeLeft`, then relaunches with `landscapeRight`. It waits for a
 landscape window, asserts the shutter is near the matching charging-port edge, that zoom and the
 Photo/Video slider share one horizontal row, that opening exposure compensation yields a slider
-narrower than 280 pt, and that the exposure control does not intersect the shutter. The override
-calls the same interface-orientation request path as CoreMotion; it is compiled only into the
-virtual target's Debug build via the `VIRTUAL_DEVICE` flag.
+narrower than 280 pt, and that the exposure control does not intersect the shutter. It then opens
+Library and Settings from the landscape camera and asserts both windows are portrait, returns to
+Camera and asserts it becomes landscape again. The override calls the same interface-orientation
+request path as CoreMotion; it is compiled only into the virtual target's Debug build via the
+`VIRTUAL_DEVICE` flag. The capture validator also checks the optional `estimated_velocity`
+JSON/CSV/summary files, their `core_motion_pedometer` / `coarse` labels, finite speeds, count
+consistency and that GPS location rows still retain their independent speed.
 
 The detailed result numbers below are from the earlier iPhone 16 Pro run and retain its old device-model string. The current simulator-selection artifact records the model chosen for a run.
 

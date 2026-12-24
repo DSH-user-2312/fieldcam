@@ -5,12 +5,12 @@
     "FieldCamUITests",
     "FieldCamVirtualDevice"
   ],
-  "productionSourceBuildFiles": 46,
-  "virtualSourceBuildFiles": 49,
+  "productionSourceBuildFiles": 47,
+  "virtualSourceBuildFiles": 50,
   "uiTestSwiftFiles": 1,
   "sharedAppSwiftFiles": 26,
-  "realDeviceSwiftFiles": 7,
-  "virtualDeviceSwiftFiles": 9,
+  "realDeviceSwiftFiles": 8,
+  "virtualDeviceSwiftFiles": 10,
   "coreSwiftFiles": 14,
   "coreSharedSwiftFiles": 13,
   "simulatorCoreSwiftFiles": 1,
@@ -54,12 +54,12 @@
     {
       "name": "real-device source set exists",
       "passed": true,
-      "detail": 7
+      "detail": 8
     },
     {
       "name": "virtual-device source set exists",
       "passed": true,
-      "detail": 9
+      "detail": 10
     },
     {
       "name": "exactly one SensorSimulator core source",
@@ -99,12 +99,12 @@
     {
       "name": "production source build files match shared + real + core (minus SensorSimulator)",
       "passed": true,
-      "detail": "46 files"
+      "detail": "47 files"
     },
     {
       "name": "production source build files are unique",
       "passed": true,
-      "detail": 46
+      "detail": 47
     },
     {
       "name": "production excludes the virtual-device backend",
@@ -124,6 +124,7 @@
         "FieldCam/Devices/Real/CameraPreviewView.swift",
         "FieldCam/Devices/Real/CaptureOrigin.swift",
         "FieldCam/Devices/Real/DeviceInfoProvider.swift",
+        "FieldCam/Devices/Real/EstimatedVelocityTracker.swift",
         "FieldCam/Devices/Real/LocationTracker.swift",
         "FieldCam/Devices/Real/MotionTracker.swift",
         "FieldCam/Devices/Real/PermissionsCenter.swift"
@@ -132,12 +133,12 @@
     {
       "name": "virtual app source build files match shared + virtual + all core",
       "passed": true,
-      "detail": "49 files"
+      "detail": "50 files"
     },
     {
       "name": "virtual app source build files are unique",
       "passed": true,
-      "detail": 49
+      "detail": 50
     },
     {
       "name": "virtual app excludes the real-device backend",
@@ -154,6 +155,7 @@
         "FieldCam/Devices/Virtual/VirtualCaptureOrigin.swift",
         "FieldCam/Devices/Virtual/VirtualDeviceConfiguration.swift",
         "FieldCam/Devices/Virtual/VirtualDeviceInfoProvider.swift",
+        "FieldCam/Devices/Virtual/VirtualEstimatedVelocityTracker.swift",
         "FieldCam/Devices/Virtual/VirtualLocationTracker.swift",
         "FieldCam/Devices/Virtual/VirtualMotionTracker.swift",
         "FieldCam/Devices/Virtual/VirtualPermissionsCenter.swift"

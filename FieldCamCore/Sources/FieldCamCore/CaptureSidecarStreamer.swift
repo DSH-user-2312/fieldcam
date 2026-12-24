@@ -242,6 +242,43 @@ private struct ChannelAccumulator {
     }
 }
 
+private struct EstimatedVelocityAccumulator {
+    private var count = 0
+    private var firstTime: Date?
+    private var lastTime: Date?
+    private var minSpeed = Double.greatestFiniteMagnitude
+    private var maxSpeed = 0.0
+    private var speedSum = 0.0
+    private var source: EstimatedVelocitySource?
+    private var quality: EstimatedVelocityQuality?
+
+    mutating func add(_ sample: EstimatedVelocitySample) {
+        if firstTime == nil { firstTime = sample.timestamp; source = sample.source; quality = sample.quality }
+        lastTime = sample.timestamp
+        count += 1
+        let speed = sample.speedMetersPerSecond
+        guard speed.isFinite else { return }
+        minSpeed = min(minSpeed, speed)
+        maxSpeed = max(maxSpeed, speed)
+        speedSum += speed
+    }
+
+    func summary() -> EstimatedVelocitySummary? {
+        guard count > 0, let firstTime, let lastTime, let source, let quality, minSpeed.isFinite else { return nil }
+        return EstimatedVelocitySummary(
+            sampleCount: count,
+            durationSeconds: max(0, lastTime.timeIntervalSince(firstTime)),
+            startTime: firstTime,
+            endTime: lastTime,
+            minSpeedMetersPerSecond: minSpeed,
+            meanSpeedMetersPerSecond: speedSum / Double(count),
+            maxSpeedMetersPerSecond: maxSpeed,
+            source: source,
+            quality: quality
+        )
+    }
+}
+
 private struct SensorAccumulator {
     private var count = 0
     private var firstTime: Date?
@@ -303,6 +340,7 @@ enum CaptureSidecarStreamer {
     private static let locationUnits = "{\"altitude\":\"meters\",\"course\":\"degrees clockwise from true north\",\"horizontalAccuracy\":\"meters\",\"latitude\":\"degrees\",\"longitude\":\"degrees\",\"speed\":\"m/s\",\"verticalAccuracy\":\"meters\"}"
     private static let orientationUnits = "{\"heading\":\"degrees clockwise from north\",\"pitch\":\"degrees\",\"roll\":\"degrees\",\"yaw\":\"degrees (0..<360)\"}"
     private static let sensorUnits = "{\"attitude\":\"degrees\",\"gravity\":\"g\",\"magneticField\":\"microtesla\",\"pressure\":\"hPa\",\"relativeAltitude\":\"meters\",\"rotationRate\":\"rad/s\",\"userAcceleration\":\"g (1 g = 9.80665 m/s^2)\"}"
+    private static let estimatedVelocityUnits = "{\"speed\":\"m/s (estimated magnitude)\",\"velocityX\":\"m/s\",\"velocityY\":\"m/s\",\"velocityZ\":\"m/s\",\"direction\":\"degrees clockwise from true north\",\"distance\":\"metres\",\"stepFrequency\":\"steps/s\"}"
 
     static func build(
         captureId: UUID,
@@ -321,6 +359,7 @@ enum CaptureSidecarStreamer {
         var locationSummary: LocationSummary?
         var orientationSummary: OrientationSummary?
         var sensorSummary: SensorSummary?
+        var estimatedVelocitySummary: EstimatedVelocitySummary?
 
         if options.recordLocation {
             var accumulator = LocationAccumulator()
@@ -362,9 +401,21 @@ enum CaptureSidecarStreamer {
             }
         }
 
+        if FileManager.default.fileExists(atPath: log.estimatedVelocityURL.path) {
+            var accumulator = EstimatedVelocityAccumulator()
+            try forEachSample(url: log.estimatedVelocityURL, type: EstimatedVelocitySample.self) { sample in
+                if inside(sample.timestamp) { accumulator.add(sample) }
+            }
+            if let summary = accumulator.summary() {
+                counts.estimatedVelocities = summary.sampleCount
+                estimatedVelocitySummary = summary
+                files += try writeEstimatedVelocityFiles(captureId: captureId, log: log, inside: inside, summary: summary, outputDirectory: outputDirectory, windowStart: window.start)
+            }
+        }
+
         return CaptureStreamingSidecarResult(
             files: files,
-            summary: CaptureDataSummary(location: locationSummary, orientation: orientationSummary, sensors: sensorSummary),
+            summary: CaptureDataSummary(location: locationSummary, orientation: orientationSummary, sensors: sensorSummary, estimatedVelocity: estimatedVelocitySummary),
             counts: counts
         )
     }
@@ -594,6 +645,49 @@ enum CaptureSidecarStreamer {
             try prepared(jsonURL, path: "data/sensors.json", role: "sensors-json", contentType: "application/json", recordCount: summary.sampleCount),
             try prepared(csvURL, path: "data/sensors.csv", role: "sensors-csv", contentType: "text/csv", recordCount: summary.sampleCount),
             try prepared(summaryURL, path: "data/sensors_summary.json", role: "sensors-summary", contentType: "application/json", recordCount: summary.sampleCount)
+        ]
+    }
+
+
+    // MARK: Estimated velocity
+
+    /// Writes the optional, GPS-independent speed dataset. It is intentionally separate from
+    /// location.csv (which is the only home of GPS speed) and from the 20 Hz motion samples.
+    private static func writeEstimatedVelocityFiles(
+        captureId: UUID,
+        log: CaptureTelemetryLog,
+        inside: (Date) -> Bool,
+        summary: EstimatedVelocitySummary,
+        outputDirectory: URL,
+        windowStart: Date
+    ) throws -> [PreparedCaptureFile] {
+        let jsonURL = outputDirectory.appendingPathComponent("estimated_velocity.json")
+        let csvURL = outputDirectory.appendingPathComponent("estimated_velocity.csv")
+        let summaryURL = outputDirectory.appendingPathComponent("estimated_velocity_summary.json")
+        let jsonWriter = try StreamingTextWriter(url: jsonURL)
+        let csvWriter = try StreamingTextWriter(url: csvURL)
+        defer { try? jsonWriter.close(); try? csvWriter.close() }
+        let encoder = DateCoding.makeEncoder(prettyPrinted: false)
+
+        try jsonWriter.write("{\"captureId\":\"\(captureId.uuidString)\",\"count\":\(summary.sampleCount),\"samples\":[")
+        try csvWriter.write(CaptureCSV.estimatedVelocityHeader + "\n")
+        var first = true
+        try forEachSample(url: log.estimatedVelocityURL, type: EstimatedVelocitySample.self) { sample in
+            guard inside(sample.timestamp) else { return }
+            if !first { try jsonWriter.write(",") }
+            try jsonWriter.write(data: encoder.encode(sample))
+            first = false
+            try csvWriter.write(CaptureCSV.estimatedVelocityRow(sample, captureStart: windowStart) + "\n")
+        }
+        try jsonWriter.write("],\"schemaVersion\":1,\"units\":\(estimatedVelocityUnits)}\n")
+        let summaryData = try DateCoding.encodeJSON(EstimatedVelocitySummaryDocument(captureId: captureId, summary: summary), prettyPrinted: true)
+        try summaryData.write(to: summaryURL, options: .atomic)
+        try jsonWriter.close()
+        try csvWriter.close()
+        return [
+            try prepared(jsonURL, path: "data/estimated_velocity.json", role: "estimated-velocity-json", contentType: "application/json", recordCount: summary.sampleCount),
+            try prepared(csvURL, path: "data/estimated_velocity.csv", role: "estimated-velocity-csv", contentType: "text/csv", recordCount: summary.sampleCount),
+            try prepared(summaryURL, path: "data/estimated_velocity_summary.json", role: "estimated-velocity-summary", contentType: "application/json", recordCount: summary.sampleCount)
         ]
     }
 

@@ -308,6 +308,115 @@ public struct SensorSample: Codable, Equatable, Sendable {
     }
 }
 
+/// Source of an independent, non-GPS speed estimate. This is deliberately an enum rather
+/// than a string so consumers cannot confuse it with the GPS `LocationSample.speed` field.
+public enum EstimatedVelocitySource: String, Codable, CaseIterable, Sendable {
+    /// Apple Core Motion pedometer: step/distance-derived walking or running speed.
+    case coreMotionPedometer = "core_motion_pedometer"
+
+    public var displayName: String {
+        switch self {
+        case .coreMotionPedometer: return "Core Motion pedometer"
+        }
+    }
+}
+
+/// Qualitative reliability of an estimated-velocity sample. The pedometer exposes distance and
+/// pace but no accuracy score, so FieldCam labels the result as a coarse estimate.
+public enum EstimatedVelocityQuality: String, Codable, CaseIterable, Sendable {
+    case coarse
+
+    public var displayName: String {
+        switch self {
+        case .coarse: return "Coarse estimate"
+        }
+    }
+}
+
+/// One independently estimated velocity sample. `speedMetersPerSecond` is the only value this
+/// pedometer-backed source provides; per-axis components and direction are optional because a
+/// step-derived speed has no reliable 3-D vector or movement direction.
+///
+/// This dataset is separate from `LocationSample.speed` and never overwrites GPS data.
+public struct EstimatedVelocitySample: Codable, Equatable, Sendable {
+    public var timestamp: Date
+    public var speedMetersPerSecond: Double
+    public var velocityXMetersPerSecond: Double?
+    public var velocityYMetersPerSecond: Double?
+    public var velocityZMetersPerSecond: Double?
+    /// Degrees clockwise from true north, when the source can supply a movement direction.
+    public var directionDegrees: Double?
+    public var source: EstimatedVelocitySource
+    public var quality: EstimatedVelocityQuality
+    /// Cumulative step count reported by the pedometer, when available.
+    public var steps: Int?
+    /// Cumulative pedometer distance in metres since updates started, when available.
+    public var distanceMeters: Double?
+    /// Steps per second over the sample interval, when derivable.
+    public var stepFrequencyHz: Double?
+
+    public init(
+        timestamp: Date,
+        speedMetersPerSecond: Double,
+        velocityXMetersPerSecond: Double? = nil,
+        velocityYMetersPerSecond: Double? = nil,
+        velocityZMetersPerSecond: Double? = nil,
+        directionDegrees: Double? = nil,
+        source: EstimatedVelocitySource,
+        quality: EstimatedVelocityQuality,
+        steps: Int? = nil,
+        distanceMeters: Double? = nil,
+        stepFrequencyHz: Double? = nil
+    ) {
+        self.timestamp = timestamp
+        self.speedMetersPerSecond = speedMetersPerSecond
+        self.velocityXMetersPerSecond = velocityXMetersPerSecond
+        self.velocityYMetersPerSecond = velocityYMetersPerSecond
+        self.velocityZMetersPerSecond = velocityZMetersPerSecond
+        self.directionDegrees = directionDegrees
+        self.source = source
+        self.quality = quality
+        self.steps = steps
+        self.distanceMeters = distanceMeters
+        self.stepFrequencyHz = stepFrequencyHz
+    }
+}
+
+/// Aggregate of the separate estimated-velocity dataset. GPS speed summaries stay in LocationSummary.
+public struct EstimatedVelocitySummary: Codable, Equatable, Sendable {
+    public var sampleCount: Int
+    public var durationSeconds: Double
+    public var startTime: Date
+    public var endTime: Date
+    public var minSpeedMetersPerSecond: Double
+    public var meanSpeedMetersPerSecond: Double
+    public var maxSpeedMetersPerSecond: Double
+    public var source: EstimatedVelocitySource
+    public var quality: EstimatedVelocityQuality
+
+    public init(
+        sampleCount: Int,
+        durationSeconds: Double,
+        startTime: Date,
+        endTime: Date,
+        minSpeedMetersPerSecond: Double,
+        meanSpeedMetersPerSecond: Double,
+        maxSpeedMetersPerSecond: Double,
+        source: EstimatedVelocitySource,
+        quality: EstimatedVelocityQuality
+    ) {
+        self.sampleCount = sampleCount
+        self.durationSeconds = durationSeconds
+        self.startTime = startTime
+        self.endTime = endTime
+        self.minSpeedMetersPerSecond = minSpeedMetersPerSecond
+        self.meanSpeedMetersPerSecond = meanSpeedMetersPerSecond
+        self.maxSpeedMetersPerSecond = maxSpeedMetersPerSecond
+        self.source = source
+        self.quality = quality
+    }
+}
+
 /// Latest values for live HUD display.
 public struct SensorSnapshot: Equatable, Sendable {
     public var location: LocationSample?
@@ -340,21 +449,39 @@ public struct CaptureSampleClip: Codable, Equatable, Sendable {
     public var headings: [HeadingSample]
     public var orientations: [OrientationSample]
     public var sensors: [SensorSample]
+    /// Optional GPS-independent speed estimates. Missing in older archives.
+    public var estimatedVelocitySamples: [EstimatedVelocitySample]
 
     public init(
         locations: [LocationSample] = [],
         headings: [HeadingSample] = [],
         orientations: [OrientationSample] = [],
-        sensors: [SensorSample] = []
+        sensors: [SensorSample] = [],
+        estimatedVelocitySamples: [EstimatedVelocitySample] = []
     ) {
         self.locations = locations
         self.headings = headings
         self.orientations = orientations
         self.sensors = sensors
+        self.estimatedVelocitySamples = estimatedVelocitySamples
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case locations, headings, orientations, sensors, estimatedVelocitySamples
+    }
+
+    /// Older archives do not contain the optional velocity dataset.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        locations = try c.decodeIfPresent([LocationSample].self, forKey: .locations) ?? []
+        headings = try c.decodeIfPresent([HeadingSample].self, forKey: .headings) ?? []
+        orientations = try c.decodeIfPresent([OrientationSample].self, forKey: .orientations) ?? []
+        sensors = try c.decodeIfPresent([SensorSample].self, forKey: .sensors) ?? []
+        estimatedVelocitySamples = try c.decodeIfPresent([EstimatedVelocitySample].self, forKey: .estimatedVelocitySamples) ?? []
     }
 
     public var isEmpty: Bool {
-        locations.isEmpty && headings.isEmpty && orientations.isEmpty && sensors.isEmpty
+        locations.isEmpty && headings.isEmpty && orientations.isEmpty && sensors.isEmpty && estimatedVelocitySamples.isEmpty
     }
 }
 
@@ -702,6 +829,20 @@ public struct CaptureDataSummary: Codable, Equatable, Sendable {
     public var location: LocationSummary?
     public var orientation: OrientationSummary?
     public var sensors: SensorSummary?
+    /// Independent, non-GPS speed estimates. Kept distinct from the GPS `location` summary.
+    public var estimatedVelocity: EstimatedVelocitySummary?
+
+    public init(
+        location: LocationSummary? = nil,
+        orientation: OrientationSummary? = nil,
+        sensors: SensorSummary? = nil,
+        estimatedVelocity: EstimatedVelocitySummary? = nil
+    ) {
+        self.location = location
+        self.orientation = orientation
+        self.sensors = sensors
+        self.estimatedVelocity = estimatedVelocity
+    }
 }
 
 // MARK: - Manifest, draft, record
@@ -814,12 +955,15 @@ public struct CaptureSampleCounts: Codable, Equatable, Sendable {
     public var headings: Int
     public var orientations: Int
     public var sensors: Int
+    /// Optional for backward compatibility with pre-velocity indexes.
+    public var estimatedVelocities: Int?
 
-    public init(locations: Int = 0, headings: Int = 0, orientations: Int = 0, sensors: Int = 0) {
+    public init(locations: Int = 0, headings: Int = 0, orientations: Int = 0, sensors: Int = 0, estimatedVelocities: Int? = nil) {
         self.locations = locations
         self.headings = headings
         self.orientations = orientations
         self.sensors = sensors
+        self.estimatedVelocities = estimatedVelocities
     }
 }
 

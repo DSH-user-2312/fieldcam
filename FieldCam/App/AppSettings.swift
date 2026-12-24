@@ -106,6 +106,8 @@ struct AppSettings: Codable, Equatable {
     var videoFrameRate: VideoFrameRate = .fps30
     /// Photo-mode long-exposure night mode (lower ISO for up to three seconds).
     var nightModeEnabled: Bool = false
+    /// Opt-in GPS-independent walking/running speed estimate (Core Motion pedometer, coarse).
+    var estimateSpeedWithoutGPS: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
@@ -114,6 +116,7 @@ struct AppSettings: Codable, Equatable {
         case hudPositionX, hudPositionY
         case appearance
         case videoResolution, videoFrameRate, nightModeEnabled
+        case estimateSpeedWithoutGPS
     }
 
     init() {}
@@ -137,6 +140,7 @@ struct AppSettings: Codable, Equatable {
         videoResolution = try c.decodeIfPresent(VideoResolution.self, forKey: .videoResolution) ?? .hd1080
         videoFrameRate = try c.decodeIfPresent(VideoFrameRate.self, forKey: .videoFrameRate) ?? .fps30
         nightModeEnabled = try c.decodeIfPresent(Bool.self, forKey: .nightModeEnabled) ?? false
+        estimateSpeedWithoutGPS = try c.decodeIfPresent(Bool.self, forKey: .estimateSpeedWithoutGPS) ?? false
     }
 
     var flashSetting: FlashSetting {

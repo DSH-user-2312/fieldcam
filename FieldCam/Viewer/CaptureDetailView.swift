@@ -558,6 +558,9 @@ struct OverviewTabView: View {
             toggleRow(icon: "location.fill", tint: Theme.teal, title: "GPS location", isOn: manifest.options.recordLocation, detail: manifest.options.recordLocation ? "\(manifest.files.first { $0.role == "location-csv" }?.recordCount ?? 0) fixes" : "Disabled")
             toggleRow(icon: "location.north.fill", tint: Theme.sky, title: "Orientation & bearing", isOn: manifest.options.recordOrientation, detail: manifest.options.recordOrientation ? "\(manifest.summary.orientation?.headingSampleCount ?? 0) headings · \(manifest.summary.orientation?.orientationSampleCount ?? 0) attitude samples" : "Disabled")
             toggleRow(icon: "waveform.path.ecg", tint: Theme.violet, title: "Motion sensors", isOn: manifest.options.recordSensors, detail: manifest.options.recordSensors ? "\(manifest.summary.sensors?.sampleCount ?? 0) samples at \(AppFormat.fixed(manifest.options.sensorSampleRateHz, decimals: 0)) Hz" : "Disabled")
+            if let estimatedVelocity = manifest.summary.estimatedVelocity {
+                toggleRow(icon: "figure.walk.motion", tint: Theme.accent, title: "Estimated speed (no GPS)", isOn: true, detail: "\(estimatedVelocity.sampleCount) \(estimatedVelocity.quality.displayName.lowercased()) samples · \(estimatedVelocity.source.displayName)")
+            }
             toggleRow(icon: "video.fill", tint: Theme.danger, title: "Video mode", isOn: manifest.kind == .video, detail: manifest.kind == .video ? "Recorded clip" : "Photo mode (default)")
         }
         .cardStyle()
@@ -630,6 +633,17 @@ struct OverviewTabView: View {
                     ("Mean roll / pitch", String(format: "%+.1f° / %+.1f°", orientation.rollMeanDegrees, orientation.pitchMeanDegrees)),
                     ("Roll / pitch swing", String(format: "%.1f° / %.1f°", orientation.rollPeakToPeakDegrees, orientation.pitchPeakToPeakDegrees)),
                     ("Dominant posture", orientation.dominantPosture.displayName)
+                ])
+            }
+            if let estimated = manifest.summary.estimatedVelocity {
+                SummaryCard(title: "Estimated speed — no GPS", icon: "figure.walk.motion", tint: Theme.accent, rows: [
+                    ("Source", estimated.source.displayName),
+                    ("Quality", estimated.quality.displayName),
+                    ("Samples", "\(estimated.sampleCount)"),
+                    ("Window", String(format: "%.1f s", estimated.durationSeconds)),
+                    ("Mean speed", String(format: "%.2f m/s", estimated.meanSpeedMetersPerSecond)),
+                    ("Min / max speed", String(format: "%.2f / %.2f m/s", estimated.minSpeedMetersPerSecond, estimated.maxSpeedMetersPerSecond)),
+                    ("GPS speed", "Stored separately in the Location files")
                 ])
             }
             if let sensors = manifest.summary.sensors {
@@ -763,6 +777,7 @@ struct FilesTabView: View {
         case "location-json", "location-csv", "location-geojson": return ("location.fill", Theme.teal, "GPS location")
         case "orientation-json", "orientation-csv", "heading-csv": return ("location.north.fill", Theme.sky, "Orientation / heading")
         case "sensors-json", "sensors-csv", "sensors-summary": return ("waveform.path.ecg", Theme.violet, "Motion sensors")
+        case "estimated-velocity-json", "estimated-velocity-csv", "estimated-velocity-summary": return ("figure.walk.motion", Theme.accent, "Estimated speed (no GPS)")
         case "metadata": return ("info.circle.fill", Theme.accent, "App / ZIP metadata")
         default: return ("doc.fill", Theme.textSecondary, "Data file")
         }

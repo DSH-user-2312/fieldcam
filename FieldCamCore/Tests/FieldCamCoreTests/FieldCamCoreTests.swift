@@ -350,7 +350,18 @@ final class FieldCamCoreTests: XCTestCase {
     func testBuilderStreamsFileMediaAndTelemetry() throws {
         let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 42, sampleRateHz: 20))
         let anchor = isoAnchor
-        let clip = sim.sampleClip(from: 0, to: 6, startDate: anchor)
+        var clip = sim.sampleClip(from: 0, to: 6, startDate: anchor)
+        clip.estimatedVelocitySamples = (0..<4).map { i in
+            EstimatedVelocitySample(
+                timestamp: anchor.addingTimeInterval(0.7 + Double(i)),
+                speedMetersPerSecond: 1.8 + 0.1 * Double(i),
+                source: .coreMotionPedometer,
+                quality: .coarse,
+                steps: 10 + i * 2,
+                distanceMeters: 1.5 + Double(i),
+                stepFrequencyHz: 1.8
+            )
+        }
         let options = CaptureOptions(recordLocation: true, recordOrientation: true, recordSensors: true, videoEnabled: true, sensorSampleRateHz: 20, preRollSeconds: 1.5, postRollSeconds: 0.35)
         let dir = try makeTempDirectory("streaming-builder")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -367,7 +378,7 @@ final class FieldCamCoreTests: XCTestCase {
         let recorder = try CaptureTelemetryRecorder(directoryURL: telemetryDir, id: streamDraft.id)
         recorder.append(clip)
         let telemetryLog = try recorder.finish()
-        XCTAssertEqual(telemetryLog.allFileURLs.filter { FileManager.default.fileExists(atPath: $0.path) }.count, 4)
+        XCTAssertEqual(telemetryLog.allFileURLs.filter { FileManager.default.fileExists(atPath: $0.path) }.count, 5)
 
         streamDraft.mediaData = Data()
         streamDraft.mediaFileURL = mediaURL
@@ -397,7 +408,9 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(streamedLocation.end.timestamp.timeIntervalSince1970, legacyLocation.end.timestamp.timeIntervalSince1970, accuracy: 1e-6)
         XCTAssertEqual(streamed.manifest.summary.orientation, legacy.manifest.summary.orientation, "orientation summary")
         XCTAssertEqual(streamed.manifest.summary.sensors, legacy.manifest.summary.sensors, "sensor summary")
+        XCTAssertEqual(streamed.manifest.summary.estimatedVelocity, legacy.manifest.summary.estimatedVelocity, "estimated velocity summary")
         XCTAssertEqual(streamed.record.sampleCounts, legacy.record.sampleCounts)
+        XCTAssertEqual(streamed.record.sampleCounts.estimatedVelocities, 4)
         XCTAssertEqual(streamed.record.sampleCounts.locations, 78)
         XCTAssertEqual(streamed.manifest.files.map { $0.role }, legacy.manifest.files.map { $0.role })
         XCTAssertEqual(streamed.manifest.media, legacy.manifest.media)
@@ -412,7 +425,7 @@ final class FieldCamCoreTests: XCTestCase {
             switch file.path {
             case "metadata.json":
                 continue
-            case "data/location.json", "data/orientation.json", "data/sensors.json", "data/location.geojson":
+            case "data/location.json", "data/orientation.json", "data/sensors.json", "data/location.geojson", "data/estimated_velocity.json":
                 continue
             default:
                 XCTAssertEqual(file.sha256, reference.sha256, "streamed sidecar differs: \(file.path)")
@@ -668,6 +681,73 @@ final class FieldCamCoreTests: XCTestCase {
             captureCompletedAt: shutter.addingTimeInterval(0.1)
         )
         XCTAssertEqual(fast.end, shutter.addingTimeInterval(0.35))
+    }
+
+    func testEstimatedVelocityDatasetIsSeparateAndSummarized() throws {
+        let anchor = isoAnchor
+        let sim = SensorSimulator(config: SimulationConfig(scenario: .walk, seed: 321, sampleRateHz: 20))
+        var clip = sim.sampleClip(from: 0, to: 3, startDate: anchor)
+        clip.estimatedVelocitySamples = [
+            EstimatedVelocitySample(timestamp: anchor.addingTimeInterval(0.25), speedMetersPerSecond: 1.2, source: .coreMotionPedometer, quality: .coarse, steps: 2, distanceMeters: 0.8, stepFrequencyHz: 1.7),
+            EstimatedVelocitySample(timestamp: anchor.addingTimeInterval(1.25), speedMetersPerSecond: 1.8, source: .coreMotionPedometer, quality: .coarse, steps: 6, distanceMeters: 2.4, stepFrequencyHz: 1.8),
+            EstimatedVelocitySample(timestamp: anchor.addingTimeInterval(2.25), speedMetersPerSecond: 2.4, source: .coreMotionPedometer, quality: .coarse, steps: 11, distanceMeters: 3.9, stepFrequencyHz: 1.9),
+            // Outside the capture window: must not leak into the archive.
+            EstimatedVelocitySample(timestamp: anchor.addingTimeInterval(5.0), speedMetersPerSecond: 99, source: .coreMotionPedometer, quality: .coarse)
+        ]
+        let options = CaptureOptions(recordLocation: true, recordOrientation: true, recordSensors: true, videoEnabled: false, sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0)
+        let draft = makeDraft(options: options, samples: clip, start: anchor.addingTimeInterval(0.2), end: anchor.addingTimeInterval(2.4))
+        let dir = try makeTempDirectory("estimated-velocity")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zipURL = dir.appendingPathComponent("velocity.zip")
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        let manifest = result.manifest
+
+        XCTAssertEqual(result.record.sampleCounts.estimatedVelocities, 3)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.sampleCount, 3)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.source, .coreMotionPedometer)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.quality, .coarse)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.meanSpeedMetersPerSecond ?? 0, 1.8, accuracy: 1e-12)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.minSpeedMetersPerSecond ?? 0, 1.2, accuracy: 1e-12)
+        XCTAssertEqual(manifest.summary.estimatedVelocity?.maxSpeedMetersPerSecond ?? 0, 2.4, accuracy: 1e-12)
+        let roles = manifest.files.map { $0.role }
+        XCTAssertTrue(roles.contains("estimated-velocity-json"))
+        XCTAssertTrue(roles.contains("estimated-velocity-csv"))
+        XCTAssertTrue(roles.contains("estimated-velocity-summary"))
+
+        let reader = try ZipArchiveReader(url: zipURL)
+        let velocityDoc = try DateCoding.decodeJSON(EstimatedVelocityDataDocument.self, from: try reader.data(for: "data/estimated_velocity.json"))
+        XCTAssertEqual(velocityDoc.count, 3)
+        XCTAssertEqual(velocityDoc.samples.map { $0.timestamp }, clip.estimatedVelocitySamples.prefix(3).map { $0.timestamp })
+        XCTAssertEqual(velocityDoc.samples.map { $0.speedMetersPerSecond }, [1.2, 1.8, 2.4])
+        XCTAssertTrue(velocityDoc.samples.allSatisfy { $0.source == .coreMotionPedometer && $0.quality == .coarse })
+        XCTAssertTrue(velocityDoc.samples.allSatisfy { $0.directionDegrees == nil && $0.velocityXMetersPerSecond == nil })
+        let summaryDoc = try DateCoding.decodeJSON(EstimatedVelocitySummaryDocument.self, from: try reader.data(for: "data/estimated_velocity_summary.json"))
+        XCTAssertEqual(summaryDoc.summary, manifest.summary.estimatedVelocity)
+
+        let csv = String(decoding: try reader.data(for: "data/estimated_velocity.csv"), as: UTF8.self)
+        let csvLines = csv.split(separator: "\n").map(String.init)
+        XCTAssertEqual(csvLines.count, 4)
+        XCTAssertEqual(csvLines[0], CaptureCSV.estimatedVelocityHeader)
+        XCTAssertTrue(csvLines[1].contains("core_motion_pedometer,coarse"))
+        XCTAssertFalse(csv.contains("99"))
+
+        // The independent dataset must not alter or replace the original GPS samples.
+        let lower = anchor.addingTimeInterval(0.2) - 0.001
+        let upper = anchor.addingTimeInterval(2.4) + 0.001
+        let expectedGPS = clip.locations.filter { $0.timestamp >= lower && $0.timestamp <= upper }.sorted { $0.timestamp < $1.timestamp }
+        XCTAssertFalse(expectedGPS.isEmpty)
+        let locationDoc = try DateCoding.decodeJSON(LocationDataDocument.self, from: try reader.data(for: "data/location.json"))
+        XCTAssertEqual(locationDoc.samples, expectedGPS)
+        XCTAssertEqual(manifest.summary.location?.sampleCount, expectedGPS.count)
+
+        // Older captures have no estimatedVelocitySamples key and must still decode.
+        let encoded = try DateCoding.encodeJSON(CaptureSampleClip(locations: [expectedGPS[0]]))
+        var legacyObject = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacyObject.removeValue(forKey: "estimatedVelocitySamples")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+        let legacyClip = try DateCoding.decodeJSON(CaptureSampleClip.self, from: legacyData)
+        XCTAssertEqual(legacyClip.locations.count, 1)
+        XCTAssertTrue(legacyClip.estimatedVelocitySamples.isEmpty)
     }
 
     func testFramePixelCopyFailuresDoNotAllowAppend() {

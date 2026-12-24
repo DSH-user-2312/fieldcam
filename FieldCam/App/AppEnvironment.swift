@@ -102,6 +102,32 @@ final class DeviceOrientationController: ObservableObject {
     private var pending: UIInterfaceOrientation?
     private var pendingCount = 0
     private var isRunning = false
+    private var isCameraTabActive = false
+
+    /// Camera is the only gravity-driven screen. Library/Settings (and anything presented from
+    /// them) are forced to portrait regardless of whether system rotation lock is enabled.
+    func setCameraTabActive(_ active: Bool) {
+        isCameraTabActive = active
+        if active {
+            start()
+        } else {
+            stop()
+            enforcePortraitOutsideCamera()
+        }
+    }
+
+    private func enforcePortraitOutsideCamera() {
+        interfaceOrientation = .portrait
+        FieldCamAppDelegate.supportedOrientations = .portrait
+        guard let scene = activeWindowScene else { return }
+        scene.windows.first(where: { $0.isKeyWindow })?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
+    }
+
+    private var activeWindowScene: UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+    }
 
     func start() {
 #if VIRTUAL_DEVICE
@@ -146,6 +172,7 @@ final class DeviceOrientationController: ObservableObject {
     func unlock() {
         guard isLocked else { return }
         isLocked = false
+        guard isCameraTabActive else { return }
         setInterfaceOrientation(latestPhysical)
     }
 
@@ -160,7 +187,7 @@ final class DeviceOrientationController: ObservableObject {
         guard pendingCount >= 2 else { return }
         pendingCount = 0
         latestPhysical = next
-        guard !isLocked, interfaceOrientation != next else { return }
+        guard isCameraTabActive, !isLocked, interfaceOrientation != next else { return }
         setInterfaceOrientation(next)
     }
 
@@ -168,8 +195,7 @@ final class DeviceOrientationController: ObservableObject {
         interfaceOrientation = orientation
         let mask = orientation.orientationMask
         FieldCamAppDelegate.supportedOrientations = mask
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
+        guard let scene = activeWindowScene else { return }
         scene.windows.first(where: { $0.isKeyWindow })?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
     }

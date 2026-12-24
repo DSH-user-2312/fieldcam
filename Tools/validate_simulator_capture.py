@@ -125,6 +125,10 @@ def main() -> int:
             'data/sensors.json', 'data/sensors.csv', 'data/sensors_summary.json',
         }
         check('ZIP contains all simulated GPS/heading/motion files', data_members <= names, sorted(data_members - names))
+        velocity_members = {
+            'data/estimated_velocity.json', 'data/estimated_velocity.csv', 'data/estimated_velocity_summary.json',
+        }
+        check('ZIP contains the separate GPS-independent estimated velocity files', velocity_members <= names, sorted(velocity_members - names))
         missing = required.union(data_members) - names
         if missing:
             return finish()
@@ -245,6 +249,37 @@ def main() -> int:
             and record_counts.get('sensors') == len(sensor_rows),
             record_counts,
         )
+
+
+        velocity_present = velocity_members <= names
+        if velocity_present:
+            velocity_rows = rows('data/estimated_velocity.csv')
+            velocity_json = json.loads(archive.read('data/estimated_velocity.json').decode('utf-8'))
+            velocity_summary = summary.get('estimatedVelocity') or {}
+            velocity_ok = False
+            try:
+                speed_values = [float(row['speed_mps']) for row in velocity_rows]
+                velocity_ok = bool(speed_values) and all(0.0 <= value <= 15.0 for value in speed_values)
+            except (KeyError, ValueError, TypeError):
+                speed_values = []
+            check(
+                'estimated velocity rows are finite and plausible for walking/running',
+                velocity_ok and all(row.get('source') == 'core_motion_pedometer' and row.get('quality') == 'coarse' for row in velocity_rows),
+                {'rows': len(velocity_rows), 'speedRange': [min(speed_values), max(speed_values)] if speed_values else []},
+            )
+            check(
+                'estimated velocity count is consistent and separate from GPS speed',
+                len(velocity_rows) == velocity_summary.get('sampleCount') == velocity_json.get('count')
+                and record_counts.get('estimatedVelocities') == len(velocity_rows)
+                and velocity_summary.get('source') == 'core_motion_pedometer'
+                and velocity_summary.get('quality') == 'coarse'
+                and any(float(row.get('speed_mps', -1)) >= 0 for row in location_rows),
+                {'csv': len(velocity_rows), 'manifestSummary': velocity_summary, 'recordCount': record_counts.get('estimatedVelocities')},
+            )
+            report['estimatedVelocity'] = {
+                'rowCount': len(velocity_rows), 'summary': velocity_summary,
+                'gpsSummaryMaxSpeed': location_summary.get('maxSpeedMetersPerSecond'),
+            }
 
         media = archive.read('media/photo.jpg')
         media_hash = hashlib.sha256(media).hexdigest()
