@@ -859,6 +859,30 @@ final class FieldCamCoreTests: XCTestCase {
         }
     }
 
+    func testAltitudeFusionPenalizesInconsistentGPSAnchors() throws {
+        let anchor = isoAnchor
+        let sensors = (0...8).map { index in
+            altitudeSensorSample(at: anchor.addingTimeInterval(Double(index) * 0.25), relativeAltitude: 0)
+        }
+        let gpsAltitudes = [100.0, -100.0, 100.0, -100.0, 100.0]
+        var locations: [LocationSample] = []
+        for index in 0...4 {
+            locations.append(LocationSample(
+                timestamp: anchor.addingTimeInterval(Double(index) * 0.5),
+                latitude: 10.7769, longitude: 106.7009, altitude: gpsAltitudes[index],
+                horizontalAccuracy: 5, verticalAccuracy: 4, speed: 1, course: 90
+            ))
+        }
+        let document = try AltitudeFusion.analyze(
+            captureId: UUID(), locations: locations, sensors: sensors, generatedAt: anchor.addingTimeInterval(10)
+        )
+        XCTAssertGreaterThan(document.summary.residualStdDevMeters, 90)
+        XCTAssertLessThan(document.summary.meanConfidence, 0.1)
+        XCTAssertEqual(document.summary.quality, .low)
+        XCTAssertTrue(document.summary.warnings.contains { $0.localizedCaseInsensitiveContains("disagree") })
+        XCTAssertGreaterThan(document.summary.offsetUncertaintyMeters, 10)
+    }
+
     func testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles() throws {
         let anchor = isoAnchor
         let id = UUID()
@@ -975,6 +999,21 @@ final class FieldCamCoreTests: XCTestCase {
             from: try rerunReader.data(for: CaptureAnalysisArchive.reconstructedAltitudeJSONPath)
         )
         XCTAssertEqual(rerunDoc.generatedAt.timeIntervalSince1970, rerunAt.timeIntervalSince1970, accuracy: 0.001)
+
+        // A modified extracted payload must be rejected by the manifest-hash guard before any
+        // archive bytes are replaced.
+        let tamperDirectory = directory.appendingPathComponent("tampered-source", isDirectory: true)
+        try FileManager.default.createDirectory(at: tamperDirectory, withIntermediateDirectories: true)
+        _ = try ZipArchiveReader(url: zipURL).extractAll(to: tamperDirectory)
+        let tamperedSensors = tamperDirectory.appendingPathComponent("data/sensors.csv")
+        var tamperedData = try Data(contentsOf: tamperedSensors)
+        tamperedData.append(0x0A)
+        try tamperedData.write(to: tamperedSensors, options: .atomic)
+        let beforeTamperInstall = try Data(contentsOf: zipURL)
+        XCTAssertThrowsError(try CaptureAnalysisArchive.installReconstructedAltitude(
+            rerun, in: zipURL, extractedDirectory: tamperDirectory
+        ))
+        XCTAssertEqual(try Data(contentsOf: zipURL), beforeTamperInstall)
 
         // A document for another capture must be rejected without changing the archive.
         let wrong = try AltitudeFusion.analyze(

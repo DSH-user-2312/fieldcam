@@ -391,10 +391,12 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - `CaptureAnalysisArchive.installReconstructedAltitude` rewrites the capture into a sibling temp
   ZIP, copying every original member by streaming from disk, replacing `manifest.json` with an
   updated file list (three new hashes and roles), and adding the derived JSON, CSV and
-  `spatial_analysis_summary.json`. It then atomically replaces the archive. The original payload
-  hashes, capture summary, sample counts, metadata and media remain unchanged; a repeat run
-  replaces only the derived members. `LibraryStore.syncArchiveByteSize` persists the new
-  `zipByteSize` in `library.json` after the rewrite.
+  `spatial_analysis_summary.json`. Before replacing anything it recomputes each original member's
+  SHA-256 and byte size against `manifest.files` and aborts on mismatch. It then atomically
+  replaces the archive. The original payload hashes, capture summary, sample counts, metadata and
+  media remain unchanged; a repeat run replaces only the derived members.
+  `LibraryStore.syncArchiveByteSize` persists the new `zipByteSize` in `library.json` after the
+  rewrite.
 - `CaptureBundleLoader` decodes `data/reconstructed_altitude.json` into `LoadedCapture`, and the
   Analysis tab shows start/recompute, progress, fused-vs-original-GPS chart, confidence/quality,
   warnings and links to the raw derived files. The source data is the loaded 50,000-sample/64 MiB

@@ -78,8 +78,10 @@ Notes:
   detail screen. It atomically rewrites the ZIP, copying every existing payload member byte-for-byte
   and adding/replacing the three derived members above. `manifest.files` is updated with their
   SHA-256/byte sizes and roles (`reconstructed-altitude-json`, `reconstructed-altitude-csv`,
-  `spatial-analysis-summary`). The original payload hashes, `summary`, sample counts, `metadata.json`
-  and media are not changed. Repeating analysis replaces only those derived members.
+  `spatial-analysis-summary`). Every original member is rechecked against its manifest SHA-256 and
+  byte size before the archive is replaced; a mismatch aborts the rewrite. The original payload
+  hashes, `summary`, sample counts, `metadata.json` and media are not changed. Repeating analysis
+  replaces only those derived members.
 - ZIP entries use the capture `createdAt` as their modification time. Byte-for-byte determinism of
   the archive is not promised (UUIDs/timestamps differ), but sensor values are deterministic for a
   given simulator scenario, seed, rate, noise scale and sample window.
@@ -313,10 +315,14 @@ use `sensors.relativeAltitudeMeters` (or, when that field is absent, relative st
 altitude from `pressureHectopascals`); linearly interpolate the barometer at each GPS fix when the
 bracket gap is at most 3 s; fit one weighted offset to `GPS altitude − barometric relative altitude`
 with weight `1 / (max(verticalAccuracy, 0.5)^2 + 0.25)`; and emit `offset + relative altitude` for every
-barometer sample. Confidence is a heuristic, not a probability: base
-`1 / (1 + medianGpsVerticalAccuracy / 10) × (0.35 + 0.65 × min(1, matchedGPSAnchors / 3))`, multiplied
-by `0.5^(secondsToNearestAnchor / 45)`, clamped to 0…1. `good` is confidence ≥ 0.65, `fair` ≥ 0.30,
-otherwise `low`. Warnings make sparse/high-uncertainty inputs explicit.
+barometer sample. Confidence is a heuristic, not a probability:
+`base = (1 / (1 + medianGpsVerticalAccuracy / 10)) × consistency × (0.35 + 0.65 × min(1, matchedGPSAnchors / 3))`,
+where `consistency = 1 / (1 + max(0, residualStdDev / max(medianGpsVerticalAccuracy, 1) − 1))`; base is
+multiplied by `0.5^(secondsToNearestAnchor / 45)` and clamped to 0…1. `good` is confidence ≥ 0.65,
+`fair` ≥ 0.30, otherwise `low`. `offsetUncertaintyMeters` is `sqrt(max(1 / sum(weights),
+residualVariance / anchorCount))`. Warnings make sparse/high-uncertainty inputs explicit and flag
+when residual scatter exceeds `max(3 m, 1.5 × median vertical accuracy)`, in which case confidence
+is downgraded by the consistency factor.
 
 `data/spatial_analysis_summary.json` contains `{ schemaVersion, captureId, generatedAt, analyses: [
 { kind: "reconstructed_altitude", algorithm, algorithmVersion, status: "complete", dataSources,

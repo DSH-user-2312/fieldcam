@@ -168,11 +168,15 @@ public enum AltitudeFusion {
         let offset = anchors.reduce(0.0) { $0 + $1.residual * $1.weight } / weightSum
         let varianceEstimate = anchors.reduce(0.0) { $0 + $1.weight * pow($1.residual - offset, 2) } / weightSum
         let residualStdDev = sqrt(max(0, varianceEstimate))
-        let offsetUncertainty = sqrt(1.0 / weightSum)
+        let offsetUncertainty = sqrt(max(1.0 / weightSum, varianceEstimate / Double(anchors.count)))
         let medianAccuracy = median(anchors.map { $0.location.verticalAccuracy })
         let anchorScore = min(1.0, Double(anchors.count) / 3.0)
         let accuracyScore = 1.0 / (1.0 + medianAccuracy / 10.0)
-        let baseConfidence = accuracyScore * (0.35 + 0.65 * anchorScore)
+        // A good reported GPS accuracy is not enough if the fixes disagree with the barometric
+        // series. Once residuals exceed the expected scale, confidence falls away sharply.
+        let residualRatio = residualStdDev / max(medianAccuracy, 1.0)
+        let consistencyScore = 1.0 / (1.0 + max(0.0, residualRatio - 1.0))
+        let baseConfidence = accuracyScore * consistencyScore * (0.35 + 0.65 * anchorScore)
 
         var samples: [ReconstructedAltitudeSample] = []
         samples.reserveCapacity(barometer.count)
@@ -221,6 +225,9 @@ public enum AltitudeFusion {
         }
         if !anchors.isEmpty && farFromAnchor * 4 > samples.count {
             warnings.append("More than a quarter of barometer samples are over 45 seconds from a matched GPS anchor.")
+        }
+        if residualStdDev > max(3.0, medianAccuracy * 1.5) {
+            warnings.append(String(format: "GPS anchors disagree with the barometric series (residual standard deviation ±%.2f m vs median vertical accuracy ±%.1f m); confidence is downgraded.", residualStdDev, medianAccuracy))
         }
 
         let summary = ReconstructedAltitudeSummary(
@@ -392,6 +399,7 @@ public enum CaptureAnalysisArchiveError: Error, LocalizedError {
     case missingManifest
     case captureIdentifierMismatch
     case missingExtractedFile(String)
+    case originalMemberIntegrityMismatch(String)
     case archiveSizeMismatch
 
     public var errorDescription: String? {
@@ -402,6 +410,8 @@ public enum CaptureAnalysisArchiveError: Error, LocalizedError {
             return "The analysis document belongs to a different capture and was not written."
         case .missingExtractedFile(let path):
             return "The original archive member could not be read for rewriting: \(path)."
+        case .originalMemberIntegrityMismatch(let path):
+            return "An original archive member no longer matches its manifest SHA-256/size: \(path). The capture was not rewritten."
         case .archiveSizeMismatch:
             return "The rewritten capture archive size did not match its ZIP summary."
         }
@@ -482,6 +492,17 @@ public enum CaptureAnalysisArchive {
             ownedDirectory = temporary
         }
         defer { if let ownedDirectory { try? fm.removeItem(at: ownedDirectory) } }
+
+        // The reader verified CRCs, but the extracted files/manifest could have been tampered with
+        // after extraction. Verify original payload hashes before replacing anything.
+        for file in original.files where !reconstructedAltitudeRoles.contains(file.role) && !reconstructedAltitudePaths.contains(file.path) {
+            let source = directory.appendingPathComponent(file.path)
+            guard fm.fileExists(atPath: source.path) else { throw CaptureAnalysisArchiveError.missingExtractedFile(file.path) }
+            let digest = try FileDigestReader.compute(fileURL: source)
+            guard digest.byteSize == file.byteSize, digest.sha256 == file.sha256 else {
+                throw CaptureAnalysisArchiveError.originalMemberIntegrityMismatch(file.path)
+            }
+        }
 
         let summaryDoc = summaryDocument(for: document)
         let jsonData = try DateCoding.encodeJSON(document, prettyPrinted: true)
