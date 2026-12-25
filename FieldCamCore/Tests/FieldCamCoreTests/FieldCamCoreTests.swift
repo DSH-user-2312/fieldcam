@@ -721,7 +721,7 @@ final class FieldCamCoreTests: XCTestCase {
         let library = try CaptureLibrary(rootURL: root)
         let pendingURL = library.pendingDirectoryURL.appendingPathComponent(id.uuidString, isDirectory: true)
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
-        XCTAssertEqual(library.pendingCaptureCount, 2)
+        XCTAssertEqual(library.pendingCaptureCount, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: pendingURL.appendingPathComponent("pending.json").path))
         // A duplicate save for the same UUID must never replace the existing recoverable snapshot.
         XCTAssertThrowsError(try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)) { error in
@@ -1017,7 +1017,7 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(protected.reclaimableBytes, 0)
         XCTAssertEqual(protected.pendingRecoveryCount, 2)
         XCTAssertEqual(protected.pendingRecoveryBytes, 123)
-        XCTAssertEqual(library.pendingCaptureCount, 1)
+        XCTAssertEqual(library.pendingCaptureCount, 2)
 
         let discarded = library.clearCache(includePendingCaptures: true, temporaryDirectory: tempRoot)
         XCTAssertTrue(discarded.failures.isEmpty)
