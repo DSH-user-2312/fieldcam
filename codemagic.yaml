@@ -1,13 +1,16 @@
-# FieldCam unsigned IPA build for Codemagic.
+# FieldCam verification and unsigned IPA build for Codemagic.
 #
 # Manual only: there is intentionally no `triggering:` block, so Codemagic will
 # not run this on pushes. Connect DSH-user-2312/fieldcam in Codemagic, choose
 # the `fieldcam-unsigned-ipa` workflow, and press "Start new build".
 #
-# This mirrors the unsigned-IPA steps in .github/workflows/ci.yml: build the production app for
-# device with code signing disabled, then package Payload/FieldCam.app as an
-# unsigned IPA. It needs no certificates, provisioning profiles, or Apple API
-# keys. The signed-installable IPA still has to be re-signed by the user.
+# This runs the GitHub CI verification sequence first: FieldCamCore XCTest, the
+# fresh capture harness + independent validator, Swift syntax parse, generated
+# Xcode-project / target-separation checks, and signed Simulator UI tests. Only
+# then does it build the production app for device with code signing disabled
+# and package Payload/FieldCam.app as an unsigned IPA. It needs no certificates,
+# provisioning profiles, or Apple API keys. The signed-installable IPA still
+# has to be re-signed by the user.
 
 workflows:
   fieldcam-unsigned-ipa:
@@ -29,7 +32,53 @@ workflows:
           cd "$CM_BUILD_DIR"
           xcodebuild -version
           swift --version
+          python3 --version
           test -f "$XCODE_PROJECT/project.pbxproj"
+
+      - name: Install Python project-check dependency
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check pbxproj==4.3.3
+
+      - name: Run FieldCamCore unit tests
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          swift test --package-path FieldCamCore
+
+      - name: Generate and independently validate capture artifacts
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          swift run --package-path FieldCamCore fieldcam-simtest \
+            --output artifacts/simtest \
+            --photo DemoMedia/simulated-landscape-photo.jpg \
+            --video DemoMedia/simulated-landscape-video.mp4 \
+            --thumbnail DemoMedia/simulated-landscape-thumbnail.jpg
+          python3 Tools/validate_artifacts.py --artifacts artifacts/simtest
+
+      - name: Syntax-check app, virtual-device, core and UI-test Swift sources
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          find FieldCam FieldCamCore/Sources/FieldCamCore FieldCamUITests -name '*.swift' -print0 \
+            | xargs -0 xcrun swiftc -parse
+
+      - name: Verify generated Xcode project and device-target separation
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          .venv/bin/python Tools/generate_xcodeproj.py
+          git diff --exit-code -- FieldCam.xcodeproj
+          .venv/bin/python Tools/check_xcode_project.py
+
+      - name: Build signed simulator apps and run virtual-device UI tests
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          bash Tools/run_simulator_tests.sh
 
       - name: Build production app for device without signing
         script: |
@@ -84,3 +133,5 @@ workflows:
     artifacts:
       - $HOME/build/fieldcam/ipa/*.ipa
       - $HOME/build/fieldcam/ipa/*.sha256
+      - artifacts/simtest/**
+      - artifacts/simulator/**

@@ -565,6 +565,25 @@ repository secrets and no Apple Developer signing assets are used: the Simulator
 signed and the device IPA is unsigned (re-sign before installing). macOS runner minutes are billed at
 GitHub's higher macOS multiplier and are subject to the repository plan's Actions allowance.
 
+### Codemagic manual verification + IPA
+
+The manual Codemagic workflow is defined in [`codemagic.yaml`](../codemagic.yaml) (workflow id
+`fieldcam-unsigned-ipa`, Mac mini M2, Xcode 16.4). It runs the same verification gates as the
+GitHub job: `swift test --package-path FieldCamCore`; the fresh five-capture harness and
+independent validator; Swift syntax parse; generated-project diff and project/device-separation
+checks; and `bash Tools/run_simulator_tests.sh` (signed simulator apps and virtual-device UI
+tests). Only after those pass does it build the production target for `iphoneos` Release and
+package the unsigned IPA/checksum. The artifacts also include `artifacts/simtest/**` and
+`artifacts/simulator/**` test evidence. A failed test stops the workflow before packaging.
+
+Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
+SUCCEEDED **`, Xcode 16.4, arm64, unsigned IPA 2,606,441 bytes, SHA-256
+`246792460b56055db26f0bdc8528760d4447529edc3c783bd5b18ff010a6be53`). It did not run the test
+suite. The test-enabled workflow was added afterwards; its first run must pass before relying on
+it as verification. GitHub's hosted macOS runner was still not being allocated for run
+51773920520 (job completed with no runner and no steps), which is why the manual Codemagic path
+is useful.
+
 ### CI-found issues and fixes (why the runner matters)
 
 Early compile-only runs failed before the first green build; all were real defects that a Windows
