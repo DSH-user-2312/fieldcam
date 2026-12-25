@@ -115,6 +115,7 @@ xcrun simctl uninstall "$SIM_UDID" "$PRODUCTION_BUNDLE_ID" >/dev/null 2>&1 || tr
 xcrun simctl uninstall "$SIM_UDID" "$VIRTUAL_BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl install "$SIM_UDID" "$APP"
 xcrun simctl install "$SIM_UDID" "$VIRTUAL_APP"
+SIMCTL_CHILD_FIELDCAM_DISABLE_CRASH_PROMPT=1 \
 SIMCTL_CHILD_FIELDCAM_VDEV_SCENARIO=walk \
 SIMCTL_CHILD_FIELDCAM_VDEV_SEED=24680 \
 SIMCTL_CHILD_FIELDCAM_VDEV_RATE=20 \

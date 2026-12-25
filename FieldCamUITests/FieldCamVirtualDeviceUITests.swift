@@ -11,6 +11,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication(bundleIdentifier: "com.fieldcam.app.virtual")
         app.launchEnvironment["FIELDCAM_VDEV_SCENARIO"] = "walk"
+        app.launchEnvironment["FIELDCAM_DISABLE_CRASH_PROMPT"] = "1"
         app.launchEnvironment["FIELDCAM_VDEV_SEED"] = "24680"
         app.launchEnvironment["FIELDCAM_VDEV_RATE"] = "20"
         app.launchEnvironment["FIELDCAM_VDEV_LAT"] = "10.7769"

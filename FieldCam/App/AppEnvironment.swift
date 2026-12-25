@@ -60,10 +60,18 @@ final class AppEnvironment: ObservableObject {
         self.library = LibraryStore()
         let info = DeviceInfoProvider.current()
         DiagnosticJournal.shared.configure(directoryURL: Self.diagnosticDirectoryURL)
-        pendingCrashReport = DiagnosticJournal.shared.beginSession(DiagnosticSessionInfo(
+        let report = DiagnosticJournal.shared.beginSession(DiagnosticSessionInfo(
             appVersion: info.appVersion, appBuild: info.appBuild, model: info.model,
             systemName: info.systemName, systemVersion: info.systemVersion
         ))
+        // Automated simulator screenshots/UI tests force-terminate the app, which looks like an
+        // abnormal exit. Their explicit opt-in keeps the blocking report prompt out of the camera UI.
+        if ProcessInfo.processInfo.environment["FIELDCAM_DISABLE_CRASH_PROMPT"] == "1" {
+            if report != nil { DiagnosticJournal.shared.acknowledgeCrashReport() }
+            pendingCrashReport = nil
+        } else {
+            pendingCrashReport = report
+        }
     }
 
     private static var diagnosticDirectoryURL: URL {
