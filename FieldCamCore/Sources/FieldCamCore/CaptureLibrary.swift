@@ -73,6 +73,10 @@ public struct LibraryExportResult: Sendable {
 /// - `Pending/<uuid>/`      crash-safe staged captures awaiting packaging or cleanup
 /// - `library.json`         ordered capture index
 public final class CaptureLibrary {
+    /// Serializes save/recovery across `CaptureLibrary` instances in this process. The app mostly
+    /// uses one background instance per operation; this closes the remaining multi-instance race.
+    private static let mutationLock = NSLock()
+
     public let rootURL: URL
     public let capturesDirectoryURL: URL
     public let thumbnailsDirectoryURL: URL
@@ -207,6 +211,8 @@ public final class CaptureLibrary {
     /// final archive and `library.json` have both been committed.
     @discardableResult
     public func save(draft: CaptureDraft, progress: ((Double) -> Void)? = nil) throws -> CaptureRecord {
+        Self.mutationLock.lock()
+        defer { Self.mutationLock.unlock() }
         progress?(0.01)
         let pendingURL = pendingDirectoryURL.appendingPathComponent(draft.id.uuidString, isDirectory: true)
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
@@ -218,6 +224,8 @@ public final class CaptureLibrary {
     /// staging directory; incomplete ones are rebuilt from their staged files and added to the index.
     @discardableResult
     public func recoverPendingCaptures() -> CaptureRecoveryReport {
+        Self.mutationLock.lock()
+        defer { Self.mutationLock.unlock() }
         let fm = FileManager.default
         var report = CaptureRecoveryReport()
         let urls = (try? fm.contentsOfDirectory(
@@ -227,7 +235,7 @@ public final class CaptureLibrary {
             var isDirectory: ObjCBool = false
             guard fm.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue,
                   let id = UUID(uuidString: directory.lastPathComponent) else { continue }
-            if let existing = record(withID: id), fm.fileExists(atPath: zipURL(for: existing).path) {
+            if let existing = record(withID: id), hasIntactCommittedArchive(for: existing) {
                 do {
                     try fm.removeItem(at: directory)
                     report.clearedCaptureIDs.append(id)
@@ -247,6 +255,18 @@ public final class CaptureLibrary {
             }
         }
         return report
+    }
+
+    /// An index row alone is not enough to clear the only pending copy: the archive must open,
+    /// its manifest must decode with the same capture id, and every listed member must exist.
+    private func hasIntactCommittedArchive(for record: CaptureRecord) -> Bool {
+        guard let reader = try? ZipArchiveReader(url: zipURL(for: record)),
+              let manifestData = try? reader.data(for: "manifest.json"),
+              let manifest = try? DateCoding.decodeJSON(CaptureManifest.self, from: manifestData),
+              manifest.id == record.id else { return false }
+        let present = Set(reader.paths)
+        guard present.contains(manifest.media.path) else { return false }
+        return manifest.files.allSatisfy { present.contains($0.path) }
     }
 
     /// Builds the archive into a temporary file first, then atomically moves it into the library.

@@ -233,9 +233,10 @@ remove Pending/<uuid>/ only after both the archive and index are committed
 
 If the process dies while packaging, the durable `Pending/` directory survives. A new
 `CaptureLibrary` scans it during launch recovery: an incomplete capture is rebuilt from the staged
-files; an already-committed capture only has its leftover staging directory cleared. A staged
-capture is written as `pending.json` after all source links/copies exist, so recovery never trusts
-serialized paths and rebases them to the current pending directory.
+files; an already-committed capture only has its leftover staging directory cleared after the
+archive opens, its manifest decodes with the matching capture ID, and every listed member exists.
+A staged capture is written as `pending.json` after all source links/copies exist, so recovery
+never trusts serialized paths and rebases them to the current pending directory.
 
 - Photo window: shutter minus pre-roll (default 1.5 s) to shutter plus post-roll (default 0.35 s).
   The digital shutter date is the reference; the save waits until the end of the window.
@@ -256,10 +257,12 @@ serialized paths and rebases them to the current pending directory.
 - `CaptureDraft` can carry in-memory media (photos/small tests) or a media file URL plus telemetry
   logs (video). The core returns a `CaptureRecord` and a manifest rather than exposing UI types.
 - Before building, `PendingCaptureStaging` hard-links the source media, telemetry files and depth
-  data into `Pending/<uuid>/` (copying only when linking is unavailable) and writes the Codable
-  draft envelope atomically. A hard link is cheap and keeps the original source intact until the
-  caller's cleanup. `CaptureLibrary.save` builds from the staged snapshot; a failed build leaves it
-  for launch recovery. `recoverPendingCaptures()` returns recovered/cleared/failed IDs.
+  data into a hidden sibling staging directory (copying only when linking is unavailable), writes
+  the Codable draft envelope atomically, validates it, and only then renames it to `Pending/<uuid>/`.
+  A hard link is cheap and keeps the original source intact until the caller's cleanup. If a
+  pending snapshot already exists for that UUID, staging refuses to replace it. `CaptureLibrary.save`
+  builds from the committed staged snapshot; a failed build leaves it for launch recovery.
+  `recoverPendingCaptures()` returns recovered/cleared/failed IDs.
 - `CaptureBuilder.build` accepts an optional progress callback. It reports media SHA-256 reading
   and each streamed ZIP chunk; `CaptureLibrary.save` maps that to its 0–1 progress, `LibraryStore`
   publishes `saveProgress`, and the existing camera “PACKAGING ZIP…” overlay shows a bar/percent.

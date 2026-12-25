@@ -723,6 +723,15 @@ final class FieldCamCoreTests: XCTestCase {
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
         XCTAssertEqual(library.pendingCaptureCount, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: pendingURL.appendingPathComponent("pending.json").path))
+        // A duplicate save for the same UUID must never replace the existing recoverable snapshot.
+        XCTAssertThrowsError(try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)) { error in
+            XCTAssertEqual(error as? PendingCaptureStagingError, .pendingAlreadyExists)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pendingURL.appendingPathComponent("pending.json").path))
+        let backupRoot = try makeTempDirectory("pending-recovery-backup")
+        defer { try? FileManager.default.removeItem(at: backupRoot) }
+        let pendingBackup = backupRoot.appendingPathComponent("snapshot", isDirectory: true)
+        try FileManager.default.copyItem(at: pendingURL, to: pendingBackup)
         // Simulate the OS having removed the original temp sources after a crash; the hard links stay.
         try FileManager.default.removeItem(at: source)
 
@@ -753,6 +762,32 @@ final class FieldCamCoreTests: XCTestCase {
         let second = again.recoverPendingCaptures()
         XCTAssertEqual(second.recoveredCount, 0)
         XCTAssertEqual(again.records.count, 1)
+
+        let fm = FileManager.default
+        // A restored pending snapshot is cleared only when the committed archive validates.
+        try fm.copyItem(at: pendingBackup, to: pendingURL)
+        let validReport = reopened.recoverPendingCaptures()
+        XCTAssertEqual(validReport.clearedCaptureIDs, [id])
+        XCTAssertEqual(validReport.recoveredCaptureIDs, [])
+        XCTAssertEqual(reopened.records.count, 1)
+        XCTAssertEqual(reopened.pendingCaptureCount, 0)
+
+        // The index record and a file at the ZIP path are not enough: a corrupt archive must be
+        // rebuilt from the staged snapshot, never allowed to erase that snapshot.
+        let zipURL = reopened.zipURL(for: record)
+        let originalZip = try Data(contentsOf: zipURL)
+        try Data(originalZip.prefix(32)).write(to: zipURL, options: .atomic)
+        try fm.copyItem(at: pendingBackup, to: pendingURL)
+        let repaired = reopened.recoverPendingCaptures()
+        XCTAssertEqual(repaired.recoveredCaptureIDs, [id])
+        XCTAssertEqual(repaired.failedCaptureIDs, [])
+        XCTAssertEqual(reopened.records.count, 1)
+        XCTAssertEqual(reopened.pendingCaptureCount, 0)
+        let repairedReader = try ZipArchiveReader(url: zipURL)
+        let repairedManifest = try DateCoding.decodeJSON(CaptureManifest.self, from: try repairedReader.data(for: "manifest.json"))
+        XCTAssertEqual(repairedManifest.id, id)
+        XCTAssertEqual(try repairedReader.data(for: "media/clip.mov"), Data("video-bytes".utf8))
+        XCTAssertEqual(try repairedReader.data(for: DepthRecordingInput.frameDataPath).count, 8)
     }
 
     func testLibraryRecoversFromCorruptIndex() throws {

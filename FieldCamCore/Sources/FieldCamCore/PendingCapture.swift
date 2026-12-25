@@ -35,6 +35,7 @@ public struct CaptureRecoveryReport: Equatable, Sendable {
 
 public enum PendingCaptureStagingError: Error, LocalizedError, Equatable {
     case missingSource(String)
+    case pendingAlreadyExists
     case unsupportedSchema(Int)
     case missingStagedMedia
     case missingStagedTelemetry
@@ -43,6 +44,7 @@ public enum PendingCaptureStagingError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .missingSource(let name): return "A recording source is missing: \(name)."
+        case .pendingAlreadyExists: return "A durable pending snapshot already exists for this capture and was left untouched."
         case .unsupportedSchema(let version): return "Pending capture has an unsupported schema version: \(version)."
         case .missingStagedMedia: return "The staged capture has no media file."
         case .missingStagedTelemetry: return "The staged capture has no telemetry directory."
@@ -61,11 +63,14 @@ enum PendingCaptureStaging {
 
     static func stage(draft: CaptureDraft, directoryURL: URL) throws {
         let fm = FileManager.default
-        if fm.fileExists(atPath: directoryURL.path) { try fm.removeItem(at: directoryURL) }
-        try fm.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        // Never replace an existing recoverable snapshot. Build a sibling and promote only when complete.
+        guard !fm.fileExists(atPath: directoryURL.path) else { throw PendingCaptureStagingError.pendingAlreadyExists }
+        let stagingURL = directoryURL.deletingLastPathComponent()
+            .appendingPathComponent(".\(directoryURL.lastPathComponent).staging-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: stagingURL, withIntermediateDirectories: true)
         do {
             var staged = draft
-            let mediaURL = directoryURL.appendingPathComponent(mediaFileName)
+            let mediaURL = stagingURL.appendingPathComponent(mediaFileName)
             if let source = draft.mediaFileURL {
                 guard fm.fileExists(atPath: source.path) else { throw PendingCaptureStagingError.missingSource(source.lastPathComponent) }
                 try linkOrCopy(from: source, to: mediaURL)
@@ -77,7 +82,7 @@ enum PendingCaptureStaging {
             staged.mediaData = Data()
 
             if let log = draft.telemetryLog {
-                let telemetryDirectory = directoryURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
+                let telemetryDirectory = stagingURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
                 try fm.createDirectory(at: telemetryDirectory, withIntermediateDirectories: true)
                 for source in log.allFileURLs where fm.fileExists(atPath: source.path) {
                     try linkOrCopy(from: source, to: telemetryDirectory.appendingPathComponent(source.lastPathComponent))
@@ -87,7 +92,7 @@ enum PendingCaptureStaging {
 
             if var depth = draft.depthRecording {
                 guard fm.fileExists(atPath: depth.frameFileURL.path) else { throw PendingCaptureStagingError.missingSource(depth.frameFileURL.lastPathComponent) }
-                let destination = directoryURL.appendingPathComponent(depthFileName)
+                let destination = stagingURL.appendingPathComponent(depthFileName)
                 try linkOrCopy(from: depth.frameFileURL, to: destination)
                 depth.frameFileURL = destination
                 staged.depthRecording = depth
@@ -95,9 +100,12 @@ enum PendingCaptureStaging {
 
             let envelope = PendingCaptureEnvelope(draft: staged)
             let data = try DateCoding.encodeJSON(envelope, prettyPrinted: false)
-            try data.write(to: directoryURL.appendingPathComponent(journalFileName), options: .atomic)
+            try data.write(to: stagingURL.appendingPathComponent(journalFileName), options: .atomic)
+            // Validate the snapshot before it becomes visible as the capture's pending record.
+            _ = try loadDraft(from: stagingURL)
+            try fm.moveItem(at: stagingURL, to: directoryURL)
         } catch {
-            try? fm.removeItem(at: directoryURL)
+            try? fm.removeItem(at: stagingURL)
             throw error
         }
     }
