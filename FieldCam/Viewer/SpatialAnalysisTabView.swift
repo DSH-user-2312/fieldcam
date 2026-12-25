@@ -16,7 +16,7 @@ struct SpatialAnalysisTabView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeading(
-                title: "Motion reconstruction",
+                title: "Motion reconstruction (experimental)",
                 subtitle: "Optional on-device sparse frame-translation analysis. LiDAR depth gives an approximate, uncalibrated metric scale; without it, GPS speed × elapsed time can provide a clearly low-confidence fallback. Direction is image-plane only. Only derived files are added."
             )
 
@@ -123,7 +123,7 @@ struct SpatialAnalysisTabView: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Reconstructed motion")
+                Text("Approximate motion (experimental)")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                     .accessibilityIdentifier("analysis.spatial.result")
@@ -140,14 +140,14 @@ struct SpatialAnalysisTabView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", title: "DISTANCE TRAVELLED", value: String(format: "%.2f", summary.totalDistanceMeters), unit: "m", tint: Theme.teal)
-                StatTile(icon: "speedometer", title: "MEAN SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
+                StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", title: "APPROX. DISTANCE", value: String(format: "%.2f", summary.totalDistanceMeters), unit: "m", tint: Theme.teal)
+                StatTile(icon: "speedometer", title: "APPROX. SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
                 StatTile(icon: "checkmark.seal.fill", title: "CONFIDENCE", value: "\(confidencePercent)", unit: "%", tint: Theme.violet)
                 StatTile(icon: "arrow.up.right.circle", title: "LAST IMAGE SHIFT", value: lastImageShift, tint: Theme.sky)
             }
 
             TelemetryChartCard(
-                title: "Reconstructed speed vs raw GPS speed",
+                title: "Approximate reconstructed speed vs raw GPS speed",
                 unit: "metres per second (m/s)",
                 series: series,
                 footnote: "Reconstructed is derived frame-by-frame from sampled flow and depth/scale. Raw GPS speed is the original sample series, shown unchanged for comparison. Lower confidence intervals are not drawn differently."
@@ -204,8 +204,8 @@ struct SpatialAnalysisTabView: View {
             ("Method mix", methodText.isEmpty ? "—" : methodText),
             ("Depth-backed / GPS-scaled / pedometer-scaled", "\(summary.depthBackedCount) / \(summary.gpsScaledCount) / \(summary.pedometerScaledCount)"),
             ("Derived intervals", "\(summary.sampleCount) · \(String(format: "%.1f", summary.analyzedDurationSeconds)) s analyzed of \(String(format: "%.1f", summary.videoDurationSeconds)) s"),
-            ("Distance travelled", String(format: "%.2f m", summary.totalDistanceMeters)),
-            ("Mean / max speed", String(format: "%.2f / %.2f m/s", summary.meanSpeedMetersPerSecond, summary.maximumSpeedMetersPerSecond)),
+            ("Approx. distance (unvalidated)", String(format: "%.2f m", summary.totalDistanceMeters)),
+            ("Approx. mean / max speed", String(format: "%.2f / %.2f m/s", summary.meanSpeedMetersPerSecond, summary.maximumSpeedMetersPerSecond)),
             ("Per-sample confidence", String(format: "mean %.0f%% · %.0f–%.0f%%", summary.meanConfidence * 100, summary.minimumConfidence * 100, summary.maximumConfidence * 100)),
             ("Skipped intervals", "\(summary.skippedObservationCount)"),
             ("Time range (UTC)", "\(DateCoding.iso8601String(from: summary.startTime)) → \(DateCoding.iso8601String(from: summary.endTime))")
