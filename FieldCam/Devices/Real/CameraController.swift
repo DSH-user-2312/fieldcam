@@ -66,6 +66,11 @@ final class CameraController: NSObject, ObservableObject {
         return (attributes?[.size] as? NSNumber)?.int64Value ?? 0
     }
 
+    /// Bytes written by the active LiDAR depth stream. The depth callback queue owns the writer.
+    var recordingDepthFileSizeBytes: Int64 {
+        depthDataQueue.sync { Int64(depthWriter?.bytesWritten ?? 0) }
+    }
+
     // UI-facing state (main thread).
     @Published private(set) var authorizationStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @Published private(set) var isRunning = false
@@ -864,8 +869,11 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
                 guard let writer = self.depthWriter else { return nil }
                 self.depthWriter = nil
                 do {
-                    return try writer.finish()
+                    let finished = try writer.finish()
+                    DiagnosticJournal.shared.record("depth", "finished frames=\(finished.frames.count) bytes=\(finished.expectedByteLength)")
+                    return finished
                 } catch {
+                    DiagnosticJournal.shared.record("depth", "finish failed: \(error.localizedDescription)", level: .error)
                     try? FileManager.default.removeItem(at: writer.directoryURL)
                     return nil
                 }
@@ -941,7 +949,9 @@ extension CameraController: AVCaptureDepthDataOutputDelegate {
                     isFiltered: depthData.isDepthDataFiltered,
                     intrinsics: Self.depthIntrinsics(from: depthData)
                 )
+                DiagnosticJournal.shared.record("depth", "started \(width)x\(height) bytesPerFrame=\(width * height * 2)")
             } catch {
+                DiagnosticJournal.shared.record("depth", "writer unavailable: \(error.localizedDescription)", level: .error)
                 depthRecordingActive = false
                 return
             }
@@ -953,6 +963,7 @@ extension CameraController: AVCaptureDepthDataOutputDelegate {
                 depthMillimetres: millimetres
             )
         } catch {
+            DiagnosticJournal.shared.record("depth", "write failed: \(error.localizedDescription)", level: .error)
             depthRecordingActive = false
             depthWriter?.cancel()
             depthWriter = nil

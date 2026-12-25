@@ -38,18 +38,22 @@ final class LibraryStore: ObservableObject {
     /// staged `Pending/` inputs stay for the next launch if recovery fails.
     private func finishPendingRecovery() async {
         let root = library.rootURL
+        DiagnosticJournal.shared.record("recovery", "started pending=\(library.pendingCaptureCount)")
         let report = await Task.detached(priority: .userInitiated) { () -> CaptureRecoveryReport in
             guard let background = try? CaptureLibrary(rootURL: root) else {
                 return CaptureRecoveryReport(failures: ["The capture library could not be reopened for pending-capture recovery."])
             }
-            return background.recoverPendingCaptures()
+            return background.recoverPendingCaptures(availableCapacity: { DeviceStorage.availableBytes(at: root) })
         }.value
         reload()
         if report.recoveredCount > 0 {
+            DiagnosticJournal.shared.record("recovery", "recovered=\(report.recoveredCount) cleared=\(report.clearedCount) failed=\(report.failedCount)")
             startupWarning = "Recovered \(report.recoveredCount) capture\(report.recoveredCount == 1 ? "" : "s") from an interrupted ZIP packaging."
         }
         if report.failedCount > 0 || !report.failures.isEmpty {
-            startupWarning = "\(report.failedCount) interrupted capture\(report.failedCount == 1 ? "" : "s") could not be recovered yet. The staged data is still stored and will be retried next launch."
+            let detail = report.failures.first.map { " \($0)" } ?? ""
+            DiagnosticJournal.shared.record("recovery", "failed=\(report.failedCount) reasons=\(report.failures.joined(separator: " | "))", level: .error)
+            startupWarning = "\(report.failedCount) interrupted capture\(report.failedCount == 1 ? "" : "s") could not be recovered yet.\(detail) The staged data is still stored and will be retried next launch."
         }
         isRecoveringPendingCaptures = false
     }
@@ -83,7 +87,10 @@ final class LibraryStore: ObservableObject {
         }
         let record = try await Task.detached(priority: .userInitiated) {
             let backgroundLibrary = try CaptureLibrary(rootURL: root)
-            return try backgroundLibrary.save(draft: draft, progress: progressHandler)
+            return try backgroundLibrary.save(
+                draft: draft, progress: progressHandler,
+                availableCapacity: { DeviceStorage.availableBytes(at: root) }
+            )
         }.value
         reload()
         return record
@@ -164,5 +171,21 @@ final class LibraryStore: ObservableObject {
     var latestThumbnailURL: URL? {
         guard let first = records.first else { return nil }
         return library.thumbnailURL(for: first)
+    }
+}
+
+/// What the OS says can still be written to the volume holding a URL.
+enum DeviceStorage {
+    static func availableBytes(at url: URL) -> Int64? {
+        var candidates: [Int64] = []
+        if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey]) {
+            if let important = values.volumeAvailableCapacityForImportantUsage { candidates.append(important) }
+            if let actual = values.volumeAvailableCapacity { candidates.append(Int64(actual)) }
+        }
+        if let attributes = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
+           let free = attributes[.systemFreeSize] as? NSNumber {
+            candidates.append(free.int64Value)
+        }
+        return candidates.min()
     }
 }

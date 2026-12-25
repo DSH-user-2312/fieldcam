@@ -790,6 +790,145 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(try repairedReader.data(for: DepthRecordingInput.frameDataPath).count, 8)
     }
 
+    func testStorageBudgetIncludesDepthTelemetryAndSaturates() {
+        let headroom = CaptureStorageBudget.minimumHeadroomBytes
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: 1_000, depthBytes: 2_000, telemetryBytes: 0), 3_000 + headroom)
+        // Large telemetry sets a bigger allowance than the fixed minimum.
+        let thirtyMiB: Int64 = 30 * 1024 * 1024
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: 1_000, depthBytes: 2_000, telemetryBytes: thirtyMiB), 3_000 + thirtyMiB * 6)
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: -1, depthBytes: -2, telemetryBytes: -3), headroom)
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: Int64.max, depthBytes: 1, telemetryBytes: 0), Int64.max)
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: Int64.max, depthBytes: Int64.max, telemetryBytes: Int64.max), Int64.max)
+    }
+
+    func testStorageBudgetForDraftCountsDepthAndTelemetry() throws {
+        let dir = try makeTempDirectory("storage-budget")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let writer = try DepthFrameWriter(
+            directoryURL: dir.appendingPathComponent("depth"), width: 2, height: 2,
+            accuracy: "absolute", quality: "high", isFiltered: false, intrinsics: nil
+        )
+        try writer.append(timestamp: isoAnchor, depthMillimetres: [1_000, 2_000, 3_000, 4_000])
+        try writer.append(timestamp: isoAnchor.addingTimeInterval(0.1), depthMillimetres: [1_000, 2_000, 3_000, 4_000])
+        let depth = try writer.finish()
+        XCTAssertEqual(depth.expectedByteLength, 16)
+
+        let telemetryDir = dir.appendingPathComponent("telemetry")
+        let recorder = try CaptureTelemetryRecorder(directoryURL: telemetryDir, id: UUID())
+        recorder.append(location: LocationSample(
+            timestamp: isoAnchor, latitude: 10.7769, longitude: 106.7009, altitude: 12,
+            horizontalAccuracy: 5, verticalAccuracy: 4, speed: 1.2, course: 90
+        ))
+        let telemetry = try recorder.finish()
+        var draft = makeDraft(kind: .video, options: CaptureOptions(videoEnabled: true, recordLiDARDepth: true))
+        let baseBytes = Int64(draft.mediaData.count + (draft.thumbnailJPEG?.count ?? 0))
+        XCTAssertEqual(CaptureStorageBudget.payloadBytes(for: draft), baseBytes)
+        XCTAssertEqual(CaptureStorageBudget.telemetryBytes(for: draft), 0)
+
+        draft.depthRecording = depth
+        draft.telemetryLog = telemetry
+        let payload = baseBytes + Int64(depth.expectedByteLength)
+        let logBytes = CaptureStorageBudget.telemetryBytes(for: draft)
+        XCTAssertGreaterThan(logBytes, 0)
+        XCTAssertEqual(CaptureStorageBudget.payloadBytes(for: draft), payload)
+        XCTAssertEqual(
+            CaptureStorageBudget.requiredFreeBytes(for: draft),
+            CaptureStorageBudget.requiredFreeBytes(payloadBytes: payload, telemetryBytes: logBytes)
+        )
+        // Depth is ignored for photo drafts and when the opt-in toggle is off.
+        var photo = draft; photo.kind = .photo
+        XCTAssertEqual(CaptureStorageBudget.payloadBytes(for: photo), baseBytes)
+        var disabled = draft; disabled.options.recordLiDARDepth = false
+        XCTAssertEqual(CaptureStorageBudget.payloadBytes(for: disabled), baseBytes)
+    }
+
+    func testStoragePreflightRefusesExpensivePackagingAndPreservesPendingCapture() throws {
+        let root = try makeTempDirectory("storage-preflight-root")
+        let source = try makeTempDirectory("storage-preflight-depth")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: source)
+        }
+        let id = UUID()
+        let writer = try DepthFrameWriter(
+            directoryURL: source, width: 2, height: 2,
+            accuracy: "absolute", quality: "high", isFiltered: false, intrinsics: nil
+        )
+        try writer.append(timestamp: isoAnchor, depthMillimetres: [1_000, 2_000, 3_000, 4_000])
+        let depth = try writer.finish()
+        var draft = makeDraft(id: id, kind: .video, options: CaptureOptions(videoEnabled: true, recordLiDARDepth: true))
+        draft.depthRecording = depth
+        let required = CaptureStorageBudget.requiredFreeBytes(for: draft)
+        var available = required - 1
+        let library = try CaptureLibrary(rootURL: root)
+
+        XCTAssertThrowsError(try library.save(draft: draft, availableCapacity: { available })) { error in
+            guard case CaptureLibraryError.insufficientStorage(let requiredBytes, let availableBytes) = error else {
+                return XCTFail("expected insufficientStorage, got \(error)")
+            }
+            XCTAssertEqual(requiredBytes, required)
+            XCTAssertEqual(availableBytes, available)
+        }
+        XCTAssertEqual(library.pendingCaptureCount, 1)
+        XCTAssertTrue(library.records.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: library.zipURL(forID: id).path))
+
+        let blocked = library.recoverPendingCaptures(availableCapacity: { available })
+        XCTAssertEqual(blocked.recoveredCount, 0)
+        XCTAssertEqual(blocked.failedCaptureIDs, [id])
+        XCTAssertTrue(blocked.failures.first?.contains("Not enough free space") ?? false)
+        XCTAssertEqual(library.pendingCaptureCount, 1)
+        XCTAssertTrue(library.records.isEmpty)
+
+        available = required
+        let recovered = library.recoverPendingCaptures(availableCapacity: { available })
+        XCTAssertEqual(recovered.recoveredCaptureIDs, [id])
+        XCTAssertTrue(recovered.failedCaptureIDs.isEmpty)
+        XCTAssertEqual(library.pendingCaptureCount, 0)
+        XCTAssertEqual(library.records.count, 1)
+    }
+
+
+    func testDiagnosticJournalDetectsAbnormalExitAndBoundsLog() throws {
+        let dir = try makeTempDirectory("diagnostic-journal")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let firstInfo = DiagnosticSessionInfo(
+            appVersion: "1.4.0", appBuild: "24", model: "Test iPhone", systemName: "iOS", systemVersion: "17.5",
+            sessionID: UUID(), startedAt: isoAnchor
+        )
+        let first = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
+        XCTAssertNil(first.beginSession(firstInfo))
+        first.record("recording", "started depth=true mode=video")
+        first.record("storage", "depthBytes=123456789 requiredBytes=123456789 availableBytes=0")
+        // No markSessionEndedCleanly: the process looks like it vanished in the foreground. Reopen.
+        let secondInfo = DiagnosticSessionInfo(
+            appVersion: "1.4.0", appBuild: "24", model: "Test iPhone", systemName: "iOS", systemVersion: "17.5"
+        )
+        let second = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
+        let report = try XCTUnwrap(second.beginSession(secondInfo))
+        XCTAssertTrue(report.title.contains("closed unexpectedly"))
+        XCTAssertTrue(report.body.contains("Test iPhone"))
+        XCTAssertTrue(report.body.contains("started depth=true mode=video"))
+        XCTAssertLessThanOrEqual(report.body.count, 700)
+        second.acknowledgeCrashReport()
+        second.markSessionEndedCleanly(reason: "test")
+        let third = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
+        XCTAssertNil(third.beginSession(secondInfo), "a clean background exit must not be reported as a crash")
+
+        // A noisy session cannot grow the log beyond its cap; the newest entries survive.
+        for index in 0..<80 {
+            third.record("test", "message \(index) " + String(repeating: "x", count: 40))
+        }
+        let logURL = dir.appendingPathComponent("events.log")
+        let logData = try Data(contentsOf: logURL)
+        XCTAssertLessThanOrEqual(logData.count, 512)
+        let logText = String(decoding: logData, as: UTF8.self)
+        XCTAssertTrue(logText.contains("message 79"))
+        XCTAssertFalse(logText.contains("message 0 "))
+        third.clearLogs()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: logURL.path))
+    }
+
     func testLibraryRecoversFromCorruptIndex() throws {
         let root = try makeTempDirectory("corrupt-index")
         defer { try? FileManager.default.removeItem(at: root) }

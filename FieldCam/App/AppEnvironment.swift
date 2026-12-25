@@ -44,6 +44,7 @@ struct ToastMessage: Identifiable, Equatable {
 final class AppEnvironment: ObservableObject {
     @Published var selectedTab: RootTab = .camera
     @Published var toast: ToastMessage?
+    @Published var pendingCrashReport: DiagnosticCrashReport?
 
     let settingsStore: SettingsStore
     let library: LibraryStore
@@ -54,6 +55,36 @@ final class AppEnvironment: ObservableObject {
     init() {
         self.settingsStore = SettingsStore()
         self.library = LibraryStore()
+        let info = DeviceInfoProvider.current()
+        DiagnosticJournal.shared.configure(directoryURL: Self.diagnosticDirectoryURL)
+        pendingCrashReport = DiagnosticJournal.shared.beginSession(DiagnosticSessionInfo(
+            appVersion: info.appVersion, appBuild: info.appBuild, model: info.model,
+            systemName: info.systemName, systemVersion: info.systemVersion
+        ))
+    }
+
+    private static var diagnosticDirectoryURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("FieldCam/Diagnostics", isDirectory: true)
+    }
+
+    /// Opens the prefilled GitHub form; the user reviews and submits it. Nothing is posted by the app.
+    func reportPendingCrash() {
+        guard let report = pendingCrashReport else { return }
+        var components = URLComponents(string: "https://github.com/DSH-user-2312/fieldcam/issues/new")
+        components?.queryItems = [
+            URLQueryItem(name: "title", value: report.title),
+            URLQueryItem(name: "body", value: report.body)
+        ]
+        if let url = components?.url { UIApplication.shared.open(url) }
+        DiagnosticJournal.shared.acknowledgeCrashReport()
+        pendingCrashReport = nil
+    }
+
+    func dismissPendingCrashReport() {
+        DiagnosticJournal.shared.acknowledgeCrashReport()
+        pendingCrashReport = nil
     }
 
     func showToast(_ text: String, style: ToastStyle = .success, icon: String? = nil) {

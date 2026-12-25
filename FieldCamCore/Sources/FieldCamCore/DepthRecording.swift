@@ -133,6 +133,9 @@ public final class DepthFrameWriter {
     private var nextOffset = 0
     private var finished = false
 
+    /// Bytes durably written for the active depth stream (owned by the depth callback queue).
+    public var bytesWritten: Int { nextOffset }
+
     public init(directoryURL: URL, width: Int, height: Int, accuracy: String?, quality: String?, isFiltered: Bool, intrinsics: DepthCameraIntrinsics?) throws {
         guard width > 0, height > 0 else { throw DepthFrameWriterError.invalidDimensions }
         self.directoryURL = directoryURL

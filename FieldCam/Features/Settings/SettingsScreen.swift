@@ -467,7 +467,7 @@ struct SettingsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.reportBug")
-            Text("The issue form opens in Safari. Please review the prefilled details and do not include private location coordinates or other sensitive data in the report.")
+            Text("The issue form opens in Safari. Please review the prefilled details and do not include private location coordinates or other sensitive data in the report. FieldCam keeps a bounded local diagnostic log (maximum 64 KB) for unexpected exits; nothing is sent automatically.")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

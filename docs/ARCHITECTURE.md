@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 54 Swift sources = 29 shared app + 8 real-device + 17 core (all core
+**Production app target:** 56 Swift sources = 29 shared app + 8 real-device + 19 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 57 Swift sources = 29 shared app + 10 virtual-device + 18 core. It is
+**Virtual device target:** 59 Swift sources = 29 shared app + 10 virtual-device + 20 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -266,9 +266,9 @@ never trusts serialized paths and rebases them to the current pending directory.
 - `CaptureBuilder.build` accepts an optional progress callback. It reports media SHA-256 reading
   and each streamed ZIP chunk; `CaptureLibrary.save` maps that to its 0–1 progress, `LibraryStore`
   publishes `saveProgress`, and the existing camera “PACKAGING ZIP…” overlay shows a bar/percent.
-- A recording can stop early for low storage so the video and telemetry can still be finalized into
-  a ZIP. Tab change, backgrounding or interruption requests stop/finalization, but background
-  finalization has not been runtime-verified.
+- `CaptureStorageBudget` covers the live video, LiDAR depth stream and thumbnail plus a telemetry expansion allowance and a 128 MiB finalization floor. `CameraViewModel` polls the video file size and the depth writer's written-byte count while recording and stops before the reserved room for the second payload copy (the ZIP) is lost. This matters for LiDAR recordings because depth is stored uncompressed and can be several gigabytes for a six-minute clip.
+- `CaptureLibrary` accepts an available-capacity provider for every save and for launch recovery. After removing a stale partial `tmp/<uuid>.zip`, it checks the same budget before hashing or streaming any bytes. If space is insufficient it throws `insufficientStorage`, leaves the durable `Pending/` snapshot untouched, and does not loop through expensive work; after freeing space, the next launch (or retry) can recover it. Recovery failures now show the concrete reason in the library warning. Tab change, backgrounding or interruption requests stop/finalization, but background finalization has not been runtime-verified.
+- `DiagnosticJournal` (FieldCamCore) writes a single local event log under Application Support/`FieldCam/Diagnostics`, capped at **64 KiB** by dropping old bytes at a line boundary. A detected prior foreground session (an active marker not cleared by entering the background) creates a pending crash report capped at 6,000 issue-body characters. The next launch offers **Report Bug** (opens a prefilled GitHub issue in Safari; the user reviews and submits it) or **Not Now**; nothing is sent automatically and no network code is added. Log events contain only lifecycle/state and byte-size metrics — no media, coordinates, sensor values, credentials or file contents. Clean launches reset the log and an acknowledged report is deleted, so the journal stays bounded. Tab change, backgrounding or interruption requests stop/finalization, but background finalization has not been runtime-verified.
 - On success the camera shows a toast and opens/hints the new capture; errors surface as alerts and
   do not crash the session.
 
@@ -554,11 +554,11 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 29 shared app files + 8 real-device files + 17 core files (core
+- Production `FieldCam` target: 29 shared app files + 8 real-device files + 19 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
 - Virtual `FieldCamVirtualDevice` target: the same 29 shared app files + 10 virtual-device files +
-  all 18 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
+  all 20 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally
   empty development team. Both compile `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources.

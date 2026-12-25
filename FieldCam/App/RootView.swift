@@ -13,8 +13,21 @@ struct RootView: View {
             .onAppear { syncOrientationPolicy() }
             .onChange(of: app.selectedTab) { _, _ in syncOrientationPolicy() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { orientationController.stop() }
-                else if phase == .active { syncOrientationPolicy() }
+                if phase == .background {
+                    DiagnosticJournal.shared.markSessionEndedCleanly(reason: "app entered background")
+                    orientationController.stop()
+                } else if phase == .active {
+                    DiagnosticJournal.shared.markSessionActive()
+                    syncOrientationPolicy()
+                }
+            }
+            .alert(item: $app.pendingCrashReport) { report in
+                Alert(
+                    title: Text("FieldCam closed unexpectedly"),
+                    message: Text("The previous foreground session ended without a normal background transition. Would you like to open a prefilled GitHub bug report with app/device details and a short diagnostic log? You can review it before submitting."),
+                    primaryButton: .default(Text("Report Bug")) { app.reportPendingCrash() },
+                    secondaryButton: .cancel(Text("Not Now")) { app.dismissPendingCrashReport() }
+                )
             }
     }
 

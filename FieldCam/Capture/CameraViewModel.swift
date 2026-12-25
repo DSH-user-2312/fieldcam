@@ -784,6 +784,7 @@ final class CameraViewModel: ObservableObject {
         let settings = currentSettings
         let options = settings.captureOptions(videoEnabled: true)
         activeRecordingOptions = options
+        DiagnosticJournal.shared.record("recording", "requested video depth=\(options.recordLiDARDepth) location=\(options.recordLocation) sensors=\(options.recordSensors)")
         haptic(.medium)
         activeRecordingCameraInfo = currentCameraInfo(flash: flashMode)
         isStartingRecording = true
@@ -865,17 +866,11 @@ final class CameraViewModel: ObservableObject {
     /// Stops before the volume is full so there is room to finish the video and build the ZIP.
     private func checkRecordingStorage() {
         let url = FileManager.default.temporaryDirectory
-        var freeBytes: Int64?
-        if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]) {
-            freeBytes = values.volumeAvailableCapacityForImportantUsage
-        }
-        if freeBytes == nil,
-           let attributes = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
-           let free = attributes[.systemFreeSize] as? NSNumber {
-            freeBytes = free.int64Value
-        }
-        guard let freeBytes else { return }
+        guard let freeBytes = DeviceStorage.availableBytes(at: url) else { return }
         let videoBytes = camera.recordingFileSizeBytes
+        // Depth is streamed uncompressed and can dwarf the movie; it must be counted both as
+        // live input and as a second copy in the final ZIP. The same is true for long telemetry.
+        let depthBytes = camera.recordingDepthFileSizeBytes
         var telemetryBytes: Int64 = 0
         if let log = telemetryRecorder?.log {
             for file in log.allFileURLs {
@@ -883,8 +878,11 @@ final class CameraViewModel: ObservableObject {
                 telemetryBytes += (attributes?[.size] as? NSNumber)?.int64Value ?? 0
             }
         }
-        let required = videoBytes + max(Int64(128 * 1024 * 1024), telemetryBytes * 6)
+        let required = CaptureStorageBudget.requiredFreeBytes(
+            videoBytes: videoBytes, depthBytes: depthBytes, telemetryBytes: telemetryBytes
+        )
         guard freeBytes < required else { return }
+        DiagnosticJournal.shared.record("storage", "low space stop videoBytes=\(videoBytes) depthBytes=\(depthBytes) telemetryBytes=\(telemetryBytes) freeBytes=\(freeBytes) requiredBytes=\(required)", level: .warning)
         alertMessage = "Recording stopped because the device is low on storage. Saving the clip now."
         stopRecording()
     }
@@ -917,6 +915,7 @@ final class CameraViewModel: ObservableObject {
         }
         switch result {
         case .failure(let error):
+            DiagnosticJournal.shared.record("recording", "finished with failure: \(error.localizedDescription)", level: .error)
             isFinalizing = false
             alertMessage = error.localizedDescription
             finishRecordingCleanup()
@@ -977,6 +976,7 @@ final class CameraViewModel: ObservableObject {
                 samples: clip,
                 depthRecording: depthRecording
             )
+            DiagnosticJournal.shared.record("packaging", "start depthFrames=\(depthRecording?.frames.count ?? 0) payloadBytes=\(CaptureStorageBudget.payloadBytes(for: draft)) telemetryBytes=\(CaptureStorageBudget.telemetryBytes(for: draft)) requiredFreeBytes=\(CaptureStorageBudget.requiredFreeBytes(for: draft))")
             await persistDraft(draft, locationExpected: options.recordLocation, isVideo: true)
         }
     }
@@ -998,10 +998,12 @@ final class CameraViewModel: ObservableObject {
         }
         do {
             guard let library = app?.library else {
+                DiagnosticJournal.shared.record("library", "save unavailable: capture library missing", level: .error)
                 alertMessage = "The capture library is not available."
                 return
             }
             let record = try await library.save(draft: draft)
+            DiagnosticJournal.shared.record("library", "save succeeded zipBytes=\(record.zipByteSize) durationSeconds=\(String(format: "%.2f", record.durationSeconds))")
             if currentSettings.hapticsEnabled {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
@@ -1012,6 +1014,7 @@ final class CameraViewModel: ObservableObject {
             }
             app?.showToast(message, style: .success, icon: isVideo ? "video.fill" : "camera.fill")
         } catch {
+            DiagnosticJournal.shared.record("library", "save failed: \(error.localizedDescription)", level: .error)
             alertMessage = error.localizedDescription
         }
     }

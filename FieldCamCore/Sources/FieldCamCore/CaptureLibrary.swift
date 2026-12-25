@@ -5,6 +5,7 @@ public enum CaptureLibraryError: Error, LocalizedError {
     case invalidTitle
     case noCaptures
     case missingArchive(String)
+    case insufficientStorage(requiredBytes: Int64, availableBytes: Int64)
 
     public var errorDescription: String? {
         switch self {
@@ -12,6 +13,8 @@ public enum CaptureLibraryError: Error, LocalizedError {
         case .invalidTitle: return "A capture title cannot be empty."
         case .noCaptures: return "There are no captures to export."
         case .missingArchive(let name): return "Capture archive is missing: \(name)"
+        case .insufficientStorage(let requiredBytes, let availableBytes):
+            return "Not enough free space to package this capture: \(requiredBytes) bytes required, \(max(0, availableBytes)) bytes available. Free up space, then reopen FieldCam to retry."
         }
     }
 }
@@ -73,6 +76,10 @@ public struct LibraryExportResult: Sendable {
 /// - `Pending/<uuid>/`      crash-safe staged captures awaiting packaging or cleanup
 /// - `library.json`         ordered capture index
 public final class CaptureLibrary {
+    /// Returns currently available bytes on the volume holding the library. `nil` means capacity
+    /// could not be determined; callers may still rely on the build's own write-error handling.
+    public typealias StorageCapacityProvider = () -> Int64?
+
     /// Serializes save/recovery across `CaptureLibrary` instances in this process. The app mostly
     /// uses one background instance per operation; this closes the remaining multi-instance race.
     private static let mutationLock = NSLock()
@@ -210,20 +217,26 @@ public final class CaptureLibrary {
     /// never destroy the only copy of the recording. The staged entry is removed only after the
     /// final archive and `library.json` have both been committed.
     @discardableResult
-    public func save(draft: CaptureDraft, progress: ((Double) -> Void)? = nil) throws -> CaptureRecord {
+    public func save(
+        draft: CaptureDraft, progress: ((Double) -> Void)? = nil,
+        availableCapacity: StorageCapacityProvider? = nil
+    ) throws -> CaptureRecord {
         Self.mutationLock.lock()
         defer { Self.mutationLock.unlock() }
         progress?(0.01)
         let pendingURL = pendingDirectoryURL.appendingPathComponent(draft.id.uuidString, isDirectory: true)
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
         let stagedDraft = try PendingCaptureStaging.loadDraft(from: pendingURL)
-        return try publishStagedCapture(stagedDraft, pendingDirectoryURL: pendingURL, progress: progress)
+        return try publishStagedCapture(
+            stagedDraft, pendingDirectoryURL: pendingURL, progress: progress,
+            availableCapacity: availableCapacity
+        )
     }
 
     /// Retry every durable pending capture. Already-committed captures only lose their left-over
     /// staging directory; incomplete ones are rebuilt from their staged files and added to the index.
     @discardableResult
-    public func recoverPendingCaptures() -> CaptureRecoveryReport {
+    public func recoverPendingCaptures(availableCapacity: StorageCapacityProvider? = nil) -> CaptureRecoveryReport {
         Self.mutationLock.lock()
         defer { Self.mutationLock.unlock() }
         let fm = FileManager.default
@@ -247,7 +260,9 @@ public final class CaptureLibrary {
             }
             do {
                 let draft = try PendingCaptureStaging.loadDraft(from: directory)
-                _ = try publishStagedCapture(draft, pendingDirectoryURL: directory)
+                _ = try publishStagedCapture(
+                    draft, pendingDirectoryURL: directory, availableCapacity: availableCapacity
+                )
                 report.recoveredCaptureIDs.append(id)
             } catch {
                 report.failedCaptureIDs.append(id)
@@ -271,13 +286,22 @@ public final class CaptureLibrary {
 
     /// Builds the archive into a temporary file first, then atomically moves it into the library.
     private func publishStagedCapture(
-        _ draft: CaptureDraft, pendingDirectoryURL: URL, progress: ((Double) -> Void)? = nil
+        _ draft: CaptureDraft, pendingDirectoryURL: URL, progress: ((Double) -> Void)? = nil,
+        availableCapacity: StorageCapacityProvider? = nil
     ) throws -> CaptureRecord {
         let fm = FileManager.default
         let id = draft.id
         let temporaryURL = rootURL.appendingPathComponent("tmp", isDirectory: true).appendingPathComponent("\(id.uuidString).zip")
         try fm.createDirectory(at: temporaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Remove a stale partial archive from a previous crash before measuring free space.
         try? fm.removeItem(at: temporaryURL)
+
+        if let availableCapacity, let availableBytes = availableCapacity() {
+            let requiredBytes = CaptureStorageBudget.requiredFreeBytes(for: draft)
+            guard availableBytes >= requiredBytes else {
+                throw CaptureLibraryError.insufficientStorage(requiredBytes: requiredBytes, availableBytes: availableBytes)
+            }
+        }
 
         let built: CaptureBuildResult
         let buildProgress: ((Double) -> Void)? = progress == nil ? nil : { value in
