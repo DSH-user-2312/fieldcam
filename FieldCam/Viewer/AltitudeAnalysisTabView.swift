@@ -88,7 +88,6 @@ struct AltitudeAnalysisTabView: View {
         .cardStyle()
     }
 
-    @ViewBuilder
     private func resultView(_ document: ReconstructedAltitudeDocument) -> some View {
         let summary = document.summary
         let samples = document.samples
@@ -104,7 +103,7 @@ struct AltitudeAnalysisTabView: View {
             chartSeries.append(ChartData.series(name: "Raw GPS", color: Theme.teal, x: gpsX, y: gpsY))
         }
 
-        VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Reconstructed altitude")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
