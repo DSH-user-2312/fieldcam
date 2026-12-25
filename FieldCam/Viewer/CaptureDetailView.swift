@@ -161,7 +161,11 @@ struct CaptureDetailView: View {
                 playback.load(url: loaded.mediaURL)
             }
         }
-        .onDisappear { playback.pause() }
+        .onAppear { model.attach(app: app) }
+        .onDisappear {
+            playback.pause()
+            if !showRenderedShare && !showFullScreen && sheet == nil { model.unload() }
+        }
         .sheet(item: $sheet) { active in
             switch active.kind {
             case .share(let items):

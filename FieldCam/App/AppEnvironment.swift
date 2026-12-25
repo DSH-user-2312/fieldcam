@@ -45,6 +45,9 @@ final class AppEnvironment: ObservableObject {
     @Published var selectedTab: RootTab = .camera
     @Published var toast: ToastMessage?
     @Published var pendingCrashReport: DiagnosticCrashReport?
+    @Published var isCameraCaptureBusy = false
+    /// Viewer analysis/export/load can outlive the detail screen after a tab switch.
+    @Published var isViewerProcessing = false
 
     let settingsStore: SettingsStore
     let library: LibraryStore

@@ -102,6 +102,7 @@ final class CameraViewModel: ObservableObject {
     }
 
     private func refreshScreenAwakeState() {
+        app?.isCameraCaptureBusy = isStartingRecording || isRecording || isFinalizing || isCapturing || isCapturingSnapshot
         let shouldHold = shouldHoldScreenAwake
         guard holdsIdleTimer != shouldHold else { return }
         holdsIdleTimer = shouldHold
@@ -671,6 +672,7 @@ final class CameraViewModel: ObservableObject {
         let shutterDate = Date()
         let nightMode = currentSettings.nightModeEnabled
         isCapturing = true
+        refreshScreenAwakeState()
         haptic(.medium)
         let info = currentCameraInfo(flash: flashMode)
         pendingPhotoShutterDate = shutterDate
@@ -715,6 +717,7 @@ final class CameraViewModel: ObservableObject {
         switch result {
         case .failure(let error):
             if isSnapshot { isCapturingSnapshot = false } else { isCapturing = false }
+            refreshScreenAwakeState()
             alertMessage = error.localizedDescription
             if !isSnapshot { handleDeferredPauseIfNeeded() }
         case .success(let output):

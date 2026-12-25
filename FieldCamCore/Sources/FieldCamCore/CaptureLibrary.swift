@@ -199,6 +199,28 @@ public final class CaptureLibrary {
         return total
     }
 
+    /// Cache accounting serialized with save/recovery so a cleanup cannot race a pending rebuild.
+    public func cacheUsage(temporaryDirectory: URL = FileManager.default.temporaryDirectory) -> CaptureCacheUsage {
+        Self.mutationLock.lock()
+        defer { Self.mutationLock.unlock() }
+        return CaptureCache.usage(libraryRoot: rootURL, temporaryDirectory: temporaryDirectory)
+    }
+
+    /// Removes allow-listed disposable files. Saved captures, completed exports and thumbnails
+    /// are never touched. Pending recovery captures require an explicit opt-in from the user.
+    @discardableResult
+    public func clearCache(
+        includePendingCaptures: Bool = false,
+        temporaryDirectory: URL = FileManager.default.temporaryDirectory
+    ) -> CaptureCacheClearResult {
+        Self.mutationLock.lock()
+        defer { Self.mutationLock.unlock() }
+        return CaptureCache.clear(
+            libraryRoot: rootURL, temporaryDirectory: temporaryDirectory,
+            includePendingCaptures: includePendingCaptures
+        )
+    }
+
     // MARK: Mutations
 
     /// Number of durable staging entries currently awaiting packaging, recovery or cleanup.

@@ -96,6 +96,40 @@ final class LibraryStore: ObservableObject {
         return record
     }
 
+    /// Scan only known FieldCam temporary/cache locations off the main thread.
+    func refreshCacheUsage() {
+        let root = library.rootURL
+        Task { [weak self] in
+            let usage = await Task.detached(priority: .utility) {
+                CaptureCache.usage(libraryRoot: root)
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.cacheUsage = usage
+        }
+    }
+
+    /// Clears disposable cache data. By default it protects recoverable Pending/ snapshots.
+    /// includePendingCaptures is the explicit destructive opt-in supplied by the confirmation UI.
+    func clearCache(includePendingCaptures: Bool, foregroundBusy: Bool) async -> CaptureCacheClearResult {
+        if foregroundBusy || isSaving || isExporting || isRecoveringPendingCaptures || isClearingCache {
+            return CaptureCacheClearResult(failures: ["Wait for the active camera, viewer, save, export, or recovery operation to finish."])
+        }
+        isClearingCache = true
+        defer { isClearingCache = false }
+        let root = library.rootURL
+        let outcome = await Task.detached(priority: .userInitiated) { () -> (CaptureCacheClearResult, CaptureCacheUsage) in
+            let background = try? CaptureLibrary(rootURL: root)
+            let result = background?.clearCache(includePendingCaptures: includePendingCaptures)
+                ?? CaptureCacheClearResult(failures: ["The capture library could not be reopened for cache cleanup."])
+            return (result, CaptureCache.usage(libraryRoot: root))
+        }.value
+        cacheUsage = outcome.1
+        if includePendingCaptures && outcome.0.discardedPendingCaptures > 0 && library.pendingCaptureCount == 0 {
+            startupWarning = nil
+        }
+        return outcome.0
+    }
+
     func exportAll() async throws -> LibraryExportResult {
         isExporting = true
         defer { isExporting = false }

@@ -88,3 +88,157 @@ public enum CaptureStorageBudget {
         return overflow ? Int64.max : sum
     }
 }
+
+/// Byte counts for disposable cache/temp data and protected recovery snapshots.
+public struct CaptureCacheUsage: Equatable, Sendable {
+    public var temporaryBytes: Int64
+    public var partialArchiveBytes: Int64
+    public var orphanedStagingBytes: Int64
+    public var pendingRecoveryBytes: Int64
+    public var pendingRecoveryCount: Int
+
+    public init(temporaryBytes: Int64 = 0, partialArchiveBytes: Int64 = 0, orphanedStagingBytes: Int64 = 0, pendingRecoveryBytes: Int64 = 0, pendingRecoveryCount: Int = 0) {
+        self.temporaryBytes = temporaryBytes
+        self.partialArchiveBytes = partialArchiveBytes
+        self.orphanedStagingBytes = orphanedStagingBytes
+        self.pendingRecoveryBytes = pendingRecoveryBytes
+        self.pendingRecoveryCount = pendingRecoveryCount
+    }
+
+    /// Safe to remove without touching saved captures, exports, thumbnails or recovery snapshots.
+    public var reclaimableBytes: Int64 {
+        CaptureStorageBudget.adding(
+            temporaryBytes,
+            CaptureStorageBudget.adding(partialArchiveBytes, orphanedStagingBytes)
+        )
+    }
+
+    public var hasPendingRecovery: Bool { pendingRecoveryCount > 0 || pendingRecoveryBytes > 0 }
+}
+
+public struct CaptureCacheClearResult: Equatable, Sendable {
+    public var removedBytes: Int64
+    public var discardedPendingCaptures: Int
+    public var failures: [String]
+
+    public init(removedBytes: Int64 = 0, discardedPendingCaptures: Int = 0, failures: [String] = []) {
+        self.removedBytes = removedBytes
+        self.discardedPendingCaptures = discardedPendingCaptures
+        self.failures = failures
+    }
+}
+
+/// Audits and clears only known disposable FieldCam paths. Captures, completed exports and
+/// thumbnails are never candidates. Visible Pending/ snapshots are recovery data, not cache:
+/// callers must explicitly opt into discarding them after telling the user.
+public enum CaptureCache {
+    private static let temporaryPrefixes = [
+        "FieldCamView", "FieldCam-build-", "FieldCam-depth-", "FieldCam-telemetry-",
+        "FieldCam-Rendered-", "FieldCam-Recording-", "FieldCam-VirtualVideo-",
+        "fieldcam-analysis-", "fieldcam-velocity-"
+    ]
+
+    public static func usage(libraryRoot: URL, temporaryDirectory: URL = FileManager.default.temporaryDirectory) -> CaptureCacheUsage {
+        let temporary = temporaryEntries(temporaryDirectory: temporaryDirectory)
+        let tmpChildren = directoryChildren(libraryRoot.appendingPathComponent("tmp", isDirectory: true))
+        let exportPartials = directoryChildren(libraryRoot.appendingPathComponent("Exports", isDirectory: true)).filter(isExportPartial)
+        let pending = pendingEntries(libraryRoot: libraryRoot)
+        return CaptureCacheUsage(
+            temporaryBytes: totalBytes(of: temporary),
+            partialArchiveBytes: totalBytes(of: tmpChildren) + totalBytes(of: exportPartials),
+            orphanedStagingBytes: totalBytes(of: pending.orphanedStaging),
+            pendingRecoveryBytes: totalBytes(of: pending.captures),
+            pendingRecoveryCount: pending.captures.count
+        )
+    }
+
+    @discardableResult
+    public static func clear(
+        libraryRoot: URL,
+        temporaryDirectory: URL = FileManager.default.temporaryDirectory,
+        includePendingCaptures: Bool = false
+    ) -> CaptureCacheClearResult {
+        var result = CaptureCacheClearResult()
+        for entry in temporaryEntries(temporaryDirectory: temporaryDirectory) {
+            remove(entry, result: &result)
+        }
+        for entry in directoryChildren(libraryRoot.appendingPathComponent("tmp", isDirectory: true)) {
+            remove(entry, result: &result)
+        }
+        for entry in directoryChildren(libraryRoot.appendingPathComponent("Exports", isDirectory: true)).filter(isExportPartial) {
+            remove(entry, result: &result)
+        }
+        let pending = pendingEntries(libraryRoot: libraryRoot)
+        for entry in pending.orphanedStaging {
+            remove(entry, result: &result)
+        }
+        if includePendingCaptures {
+            for entry in pending.captures {
+                if remove(entry, result: &result) { result.discardedPendingCaptures += 1 }
+            }
+        }
+        return result
+    }
+
+    private static func temporaryEntries(temporaryDirectory: URL) -> [URL] {
+        directoryChildren(temporaryDirectory).filter { url in
+            temporaryPrefixes.contains { url.lastPathComponent.hasPrefix($0) }
+        }
+    }
+
+    private static func pendingEntries(libraryRoot: URL) -> (captures: [URL], orphanedStaging: [URL]) {
+        let children = directoryChildren(libraryRoot.appendingPathComponent("Pending", isDirectory: true))
+        let staging = children.filter { $0.lastPathComponent.hasPrefix(".") }
+        // Hidden staging directories are leftovers from a stage that was never promoted; only
+        // visible UUID directories are recovery candidates. Hidden non-staging files are left alone.
+        return (children.filter { !$0.lastPathComponent.hasPrefix(".") && isDirectory($0) },
+                staging.filter { $0.lastPathComponent.contains(".staging-") && isDirectory($0) })
+    }
+
+    private static func isExportPartial(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        return name.hasPrefix(".") && name.hasSuffix(".partial") && !isDirectory(url)
+    }
+
+    private static func directoryChildren(_ url: URL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [])) ?? []
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        var directory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &directory) && directory.boolValue
+    }
+
+    private static func fileBytes(_ url: URL) -> Int64 {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attributes[.size] as? NSNumber else { return 0 }
+        return size.int64Value
+    }
+
+    private static func totalFileBytes(_ url: URL) -> Int64 {
+        if !isDirectory(url) { return fileBytes(url) }
+        var total: Int64 = 0
+        guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil) else { return 0 }
+        while let child = enumerator.nextObject() as? URL {
+            if !isDirectory(child) { total = CaptureStorageBudget.adding(total, fileBytes(child)) }
+        }
+        return total
+    }
+
+    private static func totalBytes(of urls: [URL]) -> Int64 {
+        urls.reduce(0) { CaptureStorageBudget.adding($0, totalFileBytes($1)) }
+    }
+
+    @discardableResult
+    private static func remove(_ url: URL, result: inout CaptureCacheClearResult) -> Bool {
+        let bytes = totalFileBytes(url)
+        do {
+            try FileManager.default.removeItem(at: url)
+            result.removedBytes = CaptureStorageBudget.adding(result.removedBytes, bytes)
+            return true
+        } catch {
+            if result.failures.count < 8 { result.failures.append(error.localizedDescription) }
+            return false
+        }
+    }
+}

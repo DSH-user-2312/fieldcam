@@ -357,11 +357,64 @@ struct SettingsScreen: View {
                 StatTile(icon: "archivebox.fill", title: "EXPORT ZIPS", value: AppFormat.bytes(library.totalExportBytes), tint: Theme.teal)
                 StatTile(icon: "photo.stack.fill", title: "CAPTURES", value: "\(library.records.count)", tint: Theme.sky)
                 StatTile(icon: "internaldrive.fill", title: "FREE SPACE", value: freeSpaceText, tint: Theme.violet)
+                StatTile(icon: "trash.fill", title: "TEMP FILES", value: AppFormat.bytes(library.cacheUsage.reclaimableBytes), tint: Theme.accent)
             }
             InfoRow(label: "Library folder", value: "Documents/FieldCam", icon: "folder.fill", monospaced: true)
             InfoRow(label: "Archive layout", value: "Captures · Thumbnails · Exports", icon: "square.stack.3d.up.fill")
+            if library.cacheUsage.hasPendingRecovery {
+                InfoRow(label: "Recovery data", value: "\(library.cacheUsage.pendingRecoveryCount) unfinished · \(AppFormat.bytes(library.cacheUsage.pendingRecoveryBytes)) — kept", icon: "clock.arrow.circlepath")
+            }
+            SecondaryActionButton(title: "Clear Cache", icon: "trash.slash.fill", tint: Theme.accent, disabled: cacheControlsDisabled) {
+                showClearCacheConfirm = true
+            }
+            .accessibilityIdentifier("settings.clearCache")
+            .confirmationDialog("Clear cached temporary files?", isPresented: $showClearCacheConfirm, titleVisibility: .visible) {
+                Button("Clear Cache") { clearCache(includePendingCaptures: false) }
+                if library.cacheUsage.hasPendingRecovery {
+                    Button("Clear Cache & Discard Unfinished", role: .destructive) { clearCache(includePendingCaptures: true) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(clearCacheMessage)
+            }
+            Text("Clear Cache removes temporary viewer copies, rendered exports, interrupted recording/depth/telemetry files, partial ZIPs and orphaned staging. Saved captures, exports and thumbnails are never touched.")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .cardStyle()
+    }
+
+    private var cacheControlsDisabled: Bool {
+        library.isSaving || library.isExporting || library.isRecoveringPendingCaptures || library.isClearingCache || app.isCameraCaptureBusy || app.isViewerProcessing
+            || (library.cacheUsage.reclaimableBytes == 0 && !library.cacheUsage.hasPendingRecovery)
+    }
+
+    private var clearCacheMessage: String {
+        let usage = library.cacheUsage
+        var message = "This removes \(AppFormat.bytes(usage.reclaimableBytes)) of disposable temporary files. Saved captures, completed exports and thumbnails stay."
+        if usage.hasPendingRecovery {
+            message += " \(usage.pendingRecoveryCount) unfinished capture snapshot\(usage.pendingRecoveryCount == 1 ? "" : "s") (\(AppFormat.bytes(usage.pendingRecoveryBytes))) will be kept for recovery. Only the destructive option discards them, and that cannot be undone."
+        }
+        return message
+    }
+
+    private func clearCache(includePendingCaptures: Bool) {
+        Task { @MainActor in
+            let result = await library.clearCache(
+                includePendingCaptures: includePendingCaptures,
+                foregroundBusy: app.isCameraCaptureBusy || app.isViewerProcessing
+            )
+            if result.removedBytes > 0 || result.discardedPendingCaptures > 0 {
+                let suffix = result.failures.isEmpty ? "" : " Some files could not be removed."
+                app.showToast("Removed \(AppFormat.bytes(result.removedBytes))\(suffix)", style: result.failures.isEmpty ? .success : .warning, icon: "trash.fill")
+            } else if let failure = result.failures.first {
+                app.showToast(failure, style: .warning, icon: "exclamationmark.triangle.fill")
+            } else {
+                app.showToast("Nothing temporary to clear", style: .info, icon: "trash.fill")
+            }
+            library.refreshCacheUsage()
+        }
     }
 
     // MARK: Permissions
@@ -496,6 +549,7 @@ struct SettingsScreen: View {
     }
 
     private func updateFreeSpace() {
+        library.refreshCacheUsage()
         let url = library.library.rootURL
         if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
            let capacity = values.volumeAvailableCapacityForImportantUsage {

@@ -4,18 +4,33 @@ import Combine
 @MainActor
 final class CaptureDetailModel: ObservableObject {
     @Published private(set) var loaded: LoadedCapture?
-    @Published private(set) var isLoading = false
-    @Published private(set) var isExporting = false
+    @Published private(set) var isLoading = false { didSet { publishBusyState() } }
+    @Published private(set) var isExporting = false { didSet { publishBusyState() } }
     @Published var loadError: String?
     @Published var actionMessage: String?
-    @Published private(set) var isAnalyzingAltitude = false
+    @Published private(set) var isAnalyzingAltitude = false { didSet { publishBusyState() } }
     @Published private(set) var altitudeAnalysisProgress = 0.0
     @Published private(set) var altitudeAnalysisStatus: String?
-    @Published private(set) var isAnalyzingSpatial = false
+    @Published private(set) var isAnalyzingSpatial = false { didSet { publishBusyState() } }
     @Published private(set) var spatialAnalysisProgress = 0.0
     @Published private(set) var spatialAnalysisStatus: String?
 
     private var loadedZipPath: String?
+    private weak var app: AppEnvironment?
+
+    /// True while a viewer job still needs its extracted copy (including unload-blocking work).
+    var isWorking: Bool { isLoading || isExporting || isAnalyzingAltitude || isAnalyzingSpatial }
+
+    /// The view supplies its environment object so jobs that outlive the screen keep the
+    /// global Clear Cache guard accurate until they finish.
+    func attach(app: AppEnvironment) {
+        self.app = app
+        publishBusyState()
+    }
+
+    private func publishBusyState() {
+        app?.isViewerProcessing = isWorking
+    }
 
     func load(zipURL: URL) async {
         if loaded != nil, loadedZipPath == zipURL.path { return }
@@ -26,13 +41,32 @@ final class CaptureDetailModel: ObservableObject {
             let capture = try await Task.detached(priority: .userInitiated) {
                 try CaptureBundleLoader.load(zipURL: zipURL)
             }.value
+            if Task.isCancelled {
+                try? FileManager.default.removeItem(at: capture.extractionDirectory)
+                isLoading = false
+                return
+            }
+            let previous = loaded
             loaded = capture
             loadedZipPath = zipURL.path
+            if let previous, previous.extractionDirectory != capture.extractionDirectory {
+                try? FileManager.default.removeItem(at: previous.extractionDirectory)
+            }
         } catch {
             loadError = error.localizedDescription
             loaded = nil
         }
         isLoading = false
+    }
+
+    /// Removes the viewer's extracted copy when leaving the detail screen. It can always be
+    /// re-extracted from the capture ZIP; the archive in Captures/ is never touched.
+    func unload() {
+        guard !isAnalyzingAltitude, !isAnalyzingSpatial, !isExporting else { return }
+        if let loaded { try? FileManager.default.removeItem(at: loaded.extractionDirectory) }
+        loaded = nil
+        loadedZipPath = nil
+        loadError = nil
     }
 
     func reload(zipURL: URL) async {

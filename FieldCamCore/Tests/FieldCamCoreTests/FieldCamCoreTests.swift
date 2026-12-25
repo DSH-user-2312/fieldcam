@@ -721,7 +721,7 @@ final class FieldCamCoreTests: XCTestCase {
         let library = try CaptureLibrary(rootURL: root)
         let pendingURL = library.pendingDirectoryURL.appendingPathComponent(id.uuidString, isDirectory: true)
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
-        XCTAssertEqual(library.pendingCaptureCount, 1)
+        XCTAssertEqual(library.pendingCaptureCount, 2)
         XCTAssertTrue(FileManager.default.fileExists(atPath: pendingURL.appendingPathComponent("pending.json").path))
         // A duplicate save for the same UUID must never replace the existing recoverable snapshot.
         XCTAssertThrowsError(try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)) { error in
@@ -954,6 +954,78 @@ final class FieldCamCoreTests: XCTestCase {
         fourth.markSessionActive()
         let fifth = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
         XCTAssertNotNil(fifth.beginSession(secondInfo))
+    }
+
+    func testCacheClearOnlyRemovesDisposableFiles() throws {
+        let root = try makeTempDirectory("cache-library")
+        let tempRoot = try makeTempDirectory("cache-temp")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: tempRoot)
+        }
+        let fm = FileManager.default
+        func write(_ bytes: Int, _ url: URL) throws {
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(repeating: 7, count: bytes).write(to: url)
+        }
+        let library = try CaptureLibrary(rootURL: root)
+        // User data and library-owned caches must never be deleted by Clear Cache.
+        try write(101, library.capturesDirectoryURL.appendingPathComponent("keep.zip"))
+        try write(202, library.exportsDirectoryURL.appendingPathComponent("FieldCam-Export-keep.zip"))
+        try write(303, library.thumbnailsDirectoryURL.appendingPathComponent("keep.jpg"))
+        // Crash remnants that the library does not count.
+        try write(33, root.appendingPathComponent("tmp/partial.zip"))
+        try write(22, library.exportsDirectoryURL.appendingPathComponent(".FieldCam-Export-x.zip.partial"))
+        let pendingID = UUID()
+        try write(123, library.pendingDirectoryURL.appendingPathComponent(pendingID.uuidString).appendingPathComponent("pending.json"))
+        let emptyPendingID = UUID()
+        try fm.createDirectory(at: library.pendingDirectoryURL.appendingPathComponent(emptyPendingID.uuidString), withIntermediateDirectories: true)
+        try write(77, library.pendingDirectoryURL.appendingPathComponent(".\(pendingID.uuidString).staging-test").appendingPathComponent("media.bin"))
+        try write(100, tempRoot.appendingPathComponent("FieldCamView/\(pendingID.uuidString)/media.bin"))
+        try write(200, tempRoot.appendingPathComponent("FieldCam-depth-test/depth_frames.bin"))
+        try write(50, tempRoot.appendingPathComponent("FieldCam-telemetry-test/location.jsonl"))
+        try write(25, tempRoot.appendingPathComponent("FieldCam-build-test/work.dat"))
+        try write(40, tempRoot.appendingPathComponent("FieldCam-Recording-test.mov"))
+        try write(35, tempRoot.appendingPathComponent("FieldCam-Rendered-test.mp4"))
+        try write(10, tempRoot.appendingPathComponent("fieldcam-analysis-test/work"))
+        try write(9, tempRoot.appendingPathComponent("fieldcam-velocity-test/work"))
+        try write(8, tempRoot.appendingPathComponent("FieldCam-fallback/library.json"))
+        try write(7, tempRoot.appendingPathComponent("OtherApp/keep"))
+
+        let before = library.cacheUsage(temporaryDirectory: tempRoot)
+        XCTAssertEqual(before.temporaryBytes, 100 + 200 + 50 + 25 + 40 + 35 + 10 + 9)
+        XCTAssertEqual(before.partialArchiveBytes, 33 + 22)
+        XCTAssertEqual(before.orphanedStagingBytes, 77)
+        XCTAssertEqual(before.pendingRecoveryBytes, 123)
+        XCTAssertEqual(before.pendingRecoveryCount, 2)
+        XCTAssertEqual(before.reclaimableBytes, 100 + 200 + 50 + 25 + 40 + 35 + 10 + 9 + 33 + 22 + 77)
+
+        let safe = library.clearCache(includePendingCaptures: false, temporaryDirectory: tempRoot)
+        XCTAssertTrue(safe.failures.isEmpty)
+        XCTAssertEqual(safe.removedBytes, before.reclaimableBytes)
+        XCTAssertEqual(safe.discardedPendingCaptures, 0)
+        for kept in [
+            library.capturesDirectoryURL.appendingPathComponent("keep.zip"),
+            library.exportsDirectoryURL.appendingPathComponent("FieldCam-Export-keep.zip"),
+            library.thumbnailsDirectoryURL.appendingPathComponent("keep.jpg"),
+            library.pendingDirectoryURL.appendingPathComponent(pendingID.uuidString).appendingPathComponent("pending.json"),
+            tempRoot.appendingPathComponent("FieldCam-fallback/library.json"),
+            tempRoot.appendingPathComponent("OtherApp/keep")
+        ] { XCTAssertTrue(fm.fileExists(atPath: kept.path), kept.lastPathComponent) }
+
+        let protected = library.cacheUsage(temporaryDirectory: tempRoot)
+        XCTAssertEqual(protected.reclaimableBytes, 0)
+        XCTAssertEqual(protected.pendingRecoveryCount, 2)
+        XCTAssertEqual(protected.pendingRecoveryBytes, 123)
+        XCTAssertEqual(library.pendingCaptureCount, 1)
+
+        let discarded = library.clearCache(includePendingCaptures: true, temporaryDirectory: tempRoot)
+        XCTAssertTrue(discarded.failures.isEmpty)
+        XCTAssertEqual(discarded.discardedPendingCaptures, 2)
+        XCTAssertEqual(discarded.removedBytes, 123)
+        XCTAssertEqual(library.cacheUsage(temporaryDirectory: tempRoot).pendingRecoveryCount, 0)
+        XCTAssertEqual(library.pendingCaptureCount, 0)
+        XCTAssertTrue(fm.fileExists(atPath: library.capturesDirectoryURL.appendingPathComponent("keep.zip").path))
     }
 
     func testLibraryRecoversFromCorruptIndex() throws {

@@ -348,6 +348,7 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   exports remain unencrypted. `ZipArchiveReader` intentionally rejects encrypted entries.
 - `rename` is index-and-future-export-only, intentionally leaving already-written archive content
   immutable. Delete removes archive, thumbnail and record; old export bundles are left untouched.
+- `CaptureCache` audits disposable temp data without touching captures, completed exports, thumbnails or the fallback library: allow-listed app temp prefixes (`FieldCamView`, `FieldCam-Recording-`, `FieldCam-depth-`, `FieldCam-telemetry-`, `FieldCam-build-`, `FieldCam-Rendered-`, `FieldCam-VirtualVideo-`, lowercase analysis/velocity workspaces), `tmp/` partial ZIPs, hidden `.partial` exports, and orphaned hidden `.staging-*` directories under `Pending/`. Visible `Pending/<uuid>` snapshots are reported separately as recovery data and are kept unless the Settings destructive opt-in explicitly discards them. Clear Cache is disabled while a camera capture/finalization, save, export, viewer load/analysis/export, or launch recovery is active; all deletions take the same library mutation lock. Viewer extraction (`tmp/FieldCamView/<id>`) is removed when leaving capture detail unless a viewer job still needs it, so it cannot grow without bound. The Storage card shows `TEMP FILES`, optional `Recovery data`, and a confirmation explaining exactly what is safe versus destructive.
 
 ## 7. Viewer
 

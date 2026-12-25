@@ -14,7 +14,7 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **35 tests are defined; 31/31 last passed** in [Codemagic build #8](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e7ff72ec2fb6a1d44e05d) (macOS, Xcode 16.4) for `0401eb2`, including the phase-2 depth, phase-3 velocity, pending-recovery and build-progress tests. The four new storage-budget, preflight and diagnostic-journal tests await the next Codemagic run. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #8 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
+| Swift core unit tests | **36 tests are defined; 31/31 last passed** in [Codemagic build #8](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e7ff72ec2fb6a1d44e05d) (macOS, Xcode 16.4) for `0401eb2`, including the phase-2 depth, phase-3 velocity, pending-recovery and build-progress tests. The five new storage-budget, preflight, diagnostic-journal and cache-cleanup tests await the next Codemagic run. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #8 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **68/68 files, exit code 0** (current local parse; includes storage-budget and diagnostics) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 35 XCTest cases. **All 31 tests then defined passed in Codemagic build #8** (macOS, Xcode 16.4); the four new storage-budget, preflight and diagnostic-journal tests below await the next Codemagic run. Test names:
+`swift test` contains 36 XCTest cases. **All 31 tests then defined passed in Codemagic build #8** (macOS, Xcode 16.4); the five new storage-budget, preflight, diagnostic-journal and cache-cleanup tests below await the next Codemagic run. Test names:
 
 | Area | Tests |
 |---|---|
@@ -113,11 +113,12 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Crash-safe packaging / progress | `testPendingCaptureRecoversAfterInterruptedPackaging`, `testCaptureBuildReportsMonotonicProgress` |
 | Storage budget / recovery preflight | `testStorageBudgetIncludesDepthTelemetryAndSaturates`, `testStorageBudgetForDraftCountsDepthAndTelemetry`, `testStoragePreflightRefusesExpensivePackagingAndPreservesPendingCapture` |
 | Local diagnostics / crash detection | `testDiagnosticJournalDetectsAbnormalExitAndBoundsLog` |
+| Cache cleanup | `testCacheClearOnlyRemovesDisposableFiles` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
 byte formats, not Apple-platform runtime behavior. Codemagic build #8 (macOS 15, Xcode 16.4 / Swift 6.1.2) passed all 31 tests then defined. The current
-suite defines 35, adding the storage-budget, preflight and diagnostic-journal tests. `SensorSimulator.swift` is part of the core package and the virtual
+suite defines 36, adding the storage-budget, preflight, diagnostic-journal and cache-cleanup tests. `SensorSimulator.swift` is part of the core package and the virtual
 app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
@@ -555,7 +556,7 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The combined job runs, on macOS: the 35 core tests; the fresh five-capture harness and validator
+The combined job runs, on macOS: the 36 core tests; the fresh five-capture harness and validator
 (176/176 and 571/571); the 66-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
