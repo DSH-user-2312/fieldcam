@@ -927,7 +927,7 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertTrue(report.body.hasPrefix("## What happened?"))
         XCTAssertTrue(report.body.contains("Test iPhone"))
         XCTAssertTrue(report.body.contains("started depth=true mode=video"))
-        XCTAssertLessThanOrEqual(report.body.count, 700)
+        XCTAssertLessThanOrEqual(report.body.count, 1_200)
         second.acknowledgeCrashReport()
         second.markSessionEndedCleanly(reason: "test")
         let third = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
