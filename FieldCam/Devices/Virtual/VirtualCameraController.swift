@@ -53,6 +53,9 @@ final class CameraController: NSObject, ObservableObject {
         return Int64(max(0, Date().timeIntervalSince(start)) * 300_000)
     }
 
+    /// The virtual device synthesizes images and records no LiDAR depth stream.
+    var recordingDepthFileSizeBytes: Int64 { 0 }
+
     // MARK: Preview
 
     /// Production-equivalent hook: CameraScreen previews through this method for both device backends.
