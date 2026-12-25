@@ -27,6 +27,8 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var videoMode = false
     @Published private(set) var videoFrameRate = 30
     @Published private(set) var luminance: Double?
+    /// The virtual device synthesizes images but has no LiDAR; always report depth unavailable.
+    @Published private(set) var depthRecordingAvailable = false
 
     var onPhotoCaptured: ((Result<PhotoCaptureOutput, Error>) -> Void)?
     var onVideoStarted: (() -> Void)?
@@ -139,6 +141,13 @@ final class CameraController: NSObject, ObservableObject {
             videoMode = enabled
             onStateChanged?()
         }
+    }
+
+    /// Mirrors the production controller's API. Virtual capture has no LiDAR depth output, so the
+    /// requested preference is accepted but the published availability stays false.
+    func setDepthRecordingEnabled(_ enabled: Bool) {
+        _ = enabled
+        depthRecordingAvailable = false
     }
 
     func setVideoRotationAngle(_ angle: CGFloat) {
