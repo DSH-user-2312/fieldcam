@@ -1274,10 +1274,15 @@ final class FieldCamCoreTests: XCTestCase {
 
         // Reverse install order on a fresh archive: velocity first, then altitude, must also preserve both entries.
         let reverseURL = directory.appendingPathComponent("velocity-reverse.zip")
-        _ = try CaptureBuilder.build(draft: draft, zipURL: reverseURL)
+        // A second CaptureBuilder call stamps metadata.json with a new exportedAt, so snapshot
+        // this fresh archive's own originals rather than comparing it with the first build.
+        let reverseBuilt = try CaptureBuilder.build(draft: draft, zipURL: reverseURL)
+        let reverseOriginalReader = try ZipArchiveReader(url: reverseURL)
+        var reverseOriginalData: [String: Data] = [:]
+        for file in reverseBuilt.manifest.files { reverseOriginalData[file.path] = try reverseOriginalReader.data(for: file.path) }
         _ = try CaptureAnalysisArchive.installReconstructedVelocity(velocityDoc, in: reverseURL)
         let afterReverse = try CaptureAnalysisArchive.installReconstructedAltitude(altitudeDoc, in: reverseURL)
-        XCTAssertEqual(afterReverse.manifest.files.count, originalManifest.files.count + 5)
+        XCTAssertEqual(afterReverse.manifest.files.count, reverseBuilt.manifest.files.count + 5)
         let reverseReader = try ZipArchiveReader(url: reverseURL)
         let reverseSummary = try DateCoding.decodeJSON(
             SpatialAnalysisSummaryDocument.self,
@@ -1285,7 +1290,7 @@ final class FieldCamCoreTests: XCTestCase {
         )
         XCTAssertEqual(reverseSummary.analyses.count, 2)
         XCTAssertEqual(Set(reverseSummary.analyses.map { $0.kind }), ["reconstructed_altitude", "reconstructed_velocity"])
-        for (path, data) in originalData { XCTAssertEqual(try reverseReader.data(for: path), data) }
+        for (path, data) in reverseOriginalData { XCTAssertEqual(try reverseReader.data(for: path), data) }
     }
     func testTitleAndFileComponentFormatting() {
         let date = Date(timeIntervalSince1970: 0)
