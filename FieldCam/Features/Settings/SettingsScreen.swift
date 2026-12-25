@@ -78,6 +78,7 @@ struct SettingsScreen: View {
     @StateObject private var permissions = PermissionsCenter()
     @State private var freeSpaceText = "—"
     @State private var showResetConfirm = false
+    @State private var showClearCacheConfirm = false
 
     var body: some View {
         NavigationStack {
