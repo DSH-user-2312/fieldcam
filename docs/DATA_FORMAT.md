@@ -49,6 +49,9 @@ media, thumbnail, location data, orientation data, then sensor data.
 | `data/estimated_velocity.json` | optional | `application/json` | GPS-independent coarse walking/running speed estimates; separate from GPS speed. |
 | `data/estimated_velocity.csv` | optional | `text/csv` | Estimated speed plus source, quality, step/distance context. |
 | `data/estimated_velocity_summary.json` | optional | `application/json` | Summary of that independent speed dataset. |
+| `data/reconstructed_altitude.json` | optional | `application/json` | Derived GPS-anchored barometric altitude reconstruction; added only after the user runs Analysis. |
+| `data/reconstructed_altitude.csv` | optional | `text/csv` | Reconstructed altitude table (fused value, GPS reference, barometer relative altitude, confidence). |
+| `data/spatial_analysis_summary.json` | optional | `application/json` | Index/provenance for post-capture spatial analyses; phase 1 has the reconstructed-altitude entry. |
 
 Notes:
 
@@ -71,6 +74,12 @@ Notes:
 - `metadata.json` is always emitted. It records the app name, bundle identifier, version/build and
   the ZIP identity (`id`, `fileName`, capture time and build/export time). `manifest.json` remains the
   complete technical manifest and also records the app identity inside `device`.
+- Post-capture altitude analysis (phase 1 of #29) is optional and only starts from the capture
+  detail screen. It atomically rewrites the ZIP, copying every existing payload member byte-for-byte
+  and adding/replacing the three derived members above. `manifest.files` is updated with their
+  SHA-256/byte sizes and roles (`reconstructed-altitude-json`, `reconstructed-altitude-csv`,
+  `spatial-analysis-summary`). The original payload hashes, `summary`, sample counts, `metadata.json`
+  and media are not changed. Repeating analysis replaces only those derived members.
 - ZIP entries use the capture `createdAt` as their modification time. Byte-for-byte determinism of
   the archive is not promised (UUIDs/timestamps differ), but sensor values are deterministic for a
   given simulator scenario, seed, rate, noise scale and sample window.
@@ -137,6 +146,8 @@ Top-level fields (schema version 1):
 - `estimatedVelocity` (optional, never part of the GPS `location` summary): `{ sampleCount, durationSeconds, startTime, endTime, minSpeedMetersPerSecond, meanSpeedMetersPerSecond, maxSpeedMetersPerSecond, source, quality }`. Current `source` is `core_motion_pedometer`; `quality` is `coarse`. Sample fields: `timestamp`, `speedMetersPerSecond`, optional `velocityXMetersPerSecond`/`velocityYMetersPerSecond`/`velocityZMetersPerSecond`, `directionDegrees`, `source`, `quality`, `steps`, `distanceMeters`, `stepFrequencyHz`. The pedometer currently supplies scalar magnitude only, so components and direction are absent. It must never be read as `LocationSample.speed`.
 - A summary section is absent when its recorder produced no samples. Disabling a recorder removes the
   files and summary, even if the sample store held data from that recorder.
+- Derived altitude analyses are not added to this build-time `summary`; they live in their own
+  `data/reconstructed_altitude.json` and `data/spatial_analysis_summary.json` documents.
 
 JSON is encoded with sorted keys. Sidecars produced by the in-memory builder are pretty-printed with
 a trailing newline (except intentionally compact `sensors.json`); streaming video sidecars are
@@ -266,6 +277,52 @@ speed**, not GPS ground speed (that remains in `location.csv`). `source` is
 `core_motion_pedometer`, `quality` is `coarse`, and the optional vector/direction columns are blank
 for this source. `steps` and `distance_m` are cumulative system-pedometer values and
 `step_frequency_hz` is the interval's steps per second.
+
+#### `data/reconstructed_altitude.csv`
+
+```text
+timestamp_iso,timestamp_unix,elapsed_s,fused_altitude_m,gps_reference_altitude_m,gps_reference_vertical_accuracy_m,gps_reference_time_delta_s,barometric_relative_altitude_m,pressure_hPa,confidence,quality
+```
+
+`elapsed_s` is seconds since `window.start`. `fused_altitude_m` is the derived altitude (meters
+above sea level); `gps_reference_altitude_m` and `gps_reference_vertical_accuracy_m` are the nearest
+matched original GPS fix, and `gps_reference_time_delta_s` is this row's time minus that fix's time.
+The barometric relative altitude/pressure and `confidence` (0–1) are included for comparison;
+`quality` is `good`, `fair` or `low`. Rows are in ascending timestamp order, one per barometer
+sample, and are not a replacement for `location.csv`.
+
+### Derived altitude analysis (optional)
+
+The three derived files appear only after the user runs **Analysis → Analyze altitude** in the
+capture detail. They never overwrite an original dataset.
+
+`data/reconstructed_altitude.json` has `{ schemaVersion: 1, captureId, generatedAt, algorithm,
+algorithmVersion, dataSources, count, summary, samples }`. Phase-1 values are `algorithm:
+"gps_anchored_barometric_offset"`, `algorithmVersion: "1.0"` and `dataSources: ["location.altitude",
+"location.verticalAccuracy", "sensors.relativeAltitudeMeters", "sensors.pressureHectopascals"]`.
+Each `samples[]` object has `timestamp`, `fusedAltitudeMeters`, `gpsReferenceAltitudeMeters`,
+`gpsReferenceVerticalAccuracyMeters`, `gpsReferenceTimeDeltaSeconds`,
+`barometricRelativeAltitudeMeters`, optional `pressureHectopascals`, `confidence` and `quality`.
+The `summary` records `sampleCount`, `durationSeconds`, start/end timestamps, `gpsFixCount`,
+`barometerSampleCount`, `matchedGPSAnchorCount`, `offsetMeters`, `offsetUncertaintyMeters`,
+`residualStdDevMeters`, `medianGpsVerticalAccuracyMeters`, fused start/end/min/max,
+`meanConfidence`, `minimumConfidence`, `maximumConfidence`, overall `quality` and `warnings`.
+
+Algorithm: take GPS fixes whose altitude is finite and whose `verticalAccuracy` is non-negative;
+use `sensors.relativeAltitudeMeters` (or, when that field is absent, relative standard-atmosphere
+altitude from `pressureHectopascals`); linearly interpolate the barometer at each GPS fix when the
+bracket gap is at most 3 s; fit one weighted offset to `GPS altitude − barometric relative altitude`
+with weight `1 / (max(verticalAccuracy, 0.5)^2 + 0.25)`; and emit `offset + relative altitude` for every
+barometer sample. Confidence is a heuristic, not a probability: base
+`1 / (1 + medianGpsVerticalAccuracy / 10) × (0.35 + 0.65 × min(1, matchedGPSAnchors / 3))`, multiplied
+by `0.5^(secondsToNearestAnchor / 45)`, clamped to 0…1. `good` is confidence ≥ 0.65, `fair` ≥ 0.30,
+otherwise `low`. Warnings make sparse/high-uncertainty inputs explicit.
+
+`data/spatial_analysis_summary.json` contains `{ schemaVersion, captureId, generatedAt, analyses: [
+{ kind: "reconstructed_altitude", algorithm, algorithmVersion, status: "complete", dataSources,
+sampleCount, startTime, endTime, quality, meanConfidence, warnings, derivedFiles } ] }`. Its
+`derivedFiles` lists the three paths above. Unsupported inputs (no valid GPS altitude, no barometer,
+or no time overlap) produce an error and no derived files. Original buffers/sidecars are only read.
 
 ### `data/location.geojson`
 

@@ -14,15 +14,15 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **22/22 passed** (macOS CI run [51628426743](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743)) | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Swift core unit tests | **24/24 passed** (macOS CI; Xcode 16.4 / Swift 6.1.2). The [previous run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **59/59 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **61/61 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
 | Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 12 Pro Max Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
-| Signed virtual-device runtime test | **Passed** — iPhone 12 Pro Max Simulator, iOS 18.5; XCUITests 2/2, capture validation 23/23 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Signed virtual-device runtime test | **Passed** — iPhone 12 Pro Max Simulator, iOS 18.5; XCUITests 2/2, capture validation 30/30 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
 | Production-app runtime on hardware | **Not run** | — |
 | Physical iPhone functional test | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` executed 22 XCTest cases with zero failures; the full test log is archived. Test names:
+`swift test` executed 24 XCTest cases with zero failures; the full test log is archived. Test names:
 
 | Area | Tests |
 |---|---|
@@ -107,10 +107,11 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Formatting | `testTitleAndFileComponentFormatting` |
 | Models / compatibility | `testDeviceInfoDecodesLegacyManifestWithoutAppIdentity`, `testFramePixelCopyFailuresDoNotAllowAppend` |
 | GPS-independent estimated velocity | `testEstimatedVelocityDatasetIsSeparateAndSummarized` |
+| Reconstructed altitude / derived archive | `testAltitudeFusionIsGPSAnchoredAndSeparate`, `testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 22 tests also passed in the macOS 15
+byte formats, not Apple-platform runtime behavior. The same 24 tests also passed in the macOS 15
 GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
 package and the virtual app target but is excluded from the production app target.
 
@@ -173,13 +174,13 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **59 files** (44 app + 14 core + 1 UI test) returned exit code 0 with no
-diagnostics. The 44 app files are 26 shared app sources + 8 real-device sources + 10 virtual-device
-sources; the production target uses 26 + 8 + 13 core = 47, and the virtual target uses 26 + 10 + 14
-core = 50. The archived log records the command and exit code. It is a local syntax-only check;
+`swiftc -parse` over the **61 files** (45 app + 15 core + 1 UI test) returned exit code 0 with no
+diagnostics. The 45 app files are 27 shared app sources + 8 real-device sources + 10 virtual-device
+sources; the production target uses 27 + 8 + 14 core = 49, and the virtual target uses 27 + 10 + 15
+core = 52. The archived log records the command and exit code. It is a local syntax-only check;
 full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 59-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 61-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
@@ -190,9 +191,9 @@ count; CI compiles the UI test through the Xcode UI-test target.
 
 - three native targets: production `FieldCam`, virtual `FieldCamVirtualDevice`, and UI-testing
   `FieldCamUITests`, with a target dependency from the UI test to the virtual app;
-- production source phase: 46 unique files matching 26 shared app + 7 real-device + 13 core Swift
+- production source phase: 49 unique files matching 27 shared app + 8 real-device + 14 core Swift
   files on disk; it excludes the virtual-device backend and `SensorSimulator.swift`;
-- virtual source phase: 49 unique files matching 26 shared app + 9 virtual-device + 14 core Swift
+- virtual source phase: 52 unique files matching 27 shared app + 10 virtual-device + 15 core Swift
   files on disk; it excludes the real-device backend;
 - UI-test source phase: the one `FieldCamVirtualDeviceUITests.swift` file;
 - resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; both `Info.plist` files referenced
@@ -520,8 +521,8 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The current job runs, on macOS: the 22 core tests; the fresh five-capture harness and validator
-(176/176 and 571/571); the 59-file syntax parse; `generate_xcodeproj.py` followed by
+The current job runs, on macOS: the 24 core tests; the fresh five-capture harness and validator
+(176/176 and 571/571); the 61-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
@@ -607,6 +608,9 @@ virtual target. Defaults (with no environment) are `walk`, seed `20261220`, 20 H
   PEDOMETER · COARSE` estimate and a distinct `GPS speed …` row;
 - the shutter shows a `Photo saved as ZIP …` toast;
 - Library shows `1 capture` and a `SIM` badge; opening the capture shows `Capture` and `SIMULATED`;
+- the capture detail's Analysis tab runs `analysis.runAltitude`; the UI reaches `analysis.result`
+  (screenshot `04b-altitude-analysis`) and returns to Overview. The derived JSON/CSV files and
+  updated manifest remain in the same capture ZIP;
 - the tab bar reaches Settings; there is no `settings.openSimulationLab` button and no `Simulation
   Lab` text;
 - after scrolling, the About card shows the simulated model `iPhone 12 Pro Max` and the row is
@@ -622,7 +626,10 @@ Camera and asserts it becomes landscape again. The override calls the same inter
 request path as CoreMotion; it is compiled only into the virtual target's Debug build via the
 `VIRTUAL_DEVICE` flag. The capture validator also checks the optional `estimated_velocity`
 JSON/CSV/summary files, their `core_motion_pedometer` / `coarse` labels, finite speeds, count
-consistency and that GPS location rows still retain their independent speed.
+consistency and that GPS location rows still retain their independent speed. After the Analysis
+UI flow it checks the three reconstructed-altitude files: provenance and algorithm version, count
+and CSV/JSON parity, finite confidence-bounded samples, `fused = offset + barometric change`,
+manifest coverage/roles, and the updated library `zipByteSize` (30 checks total).
 
 The detailed result numbers below are from the earlier iPhone 16 Pro run and retain its old device-model string. The current simulator-selection artifact records the model chosen for a run.
 

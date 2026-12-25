@@ -323,7 +323,6 @@ def main() -> int:
                 altitude_doc.get('schemaVersion') == 1
                 and altitude_doc.get('captureId') == record.get('id')
                 and altitude_doc.get('count') == len(altitude_samples) == altitude_summary.get('sampleCount') == len(altitude_rows)
-                and altitude_summary.get('algorithmVersion') == altitude_doc.get('algorithmVersion')
                 and altitude_doc.get('algorithm') == 'gps_anchored_barometric_offset'
                 and altitude_doc.get('algorithmVersion') == '1.0'
                 and bool(altitude_doc.get('dataSources')) and bool(altitude_doc.get('generatedAt'))

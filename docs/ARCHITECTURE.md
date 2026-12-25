@@ -381,6 +381,26 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   (the same add-only `PhotoLibraryExporter`). Save to Photos on the original capture records
   `exportedToPhotosAt` in the library; other share sheets use a `UIActivityViewController` wrapper.
 
+### Post-capture altitude analysis (phase 1 of #29)
+
+- `CaptureDetailView` adds an **Analysis** tab when both GPS and sensor data are present.
+  `CaptureDetailModel.analyzeAltitude()` runs `AltitudeFusion` off-main from the loaded samples. It
+  fits a GPS-anchored offset (weighted by vertical-accuracy variance) to the barometer's
+  relative-altitude series and emits a derived series at the barometer timestamps. No original
+  sample is mutated and nothing leaves the device.
+- `CaptureAnalysisArchive.installReconstructedAltitude` rewrites the capture into a sibling temp
+  ZIP, copying every original member by streaming from disk, replacing `manifest.json` with an
+  updated file list (three new hashes and roles), and adding the derived JSON, CSV and
+  `spatial_analysis_summary.json`. It then atomically replaces the archive. The original payload
+  hashes, capture summary, sample counts, metadata and media remain unchanged; a repeat run
+  replaces only the derived members. `LibraryStore.syncArchiveByteSize` persists the new
+  `zipByteSize` in `library.json` after the rewrite.
+- `CaptureBundleLoader` decodes `data/reconstructed_altitude.json` into `LoadedCapture`, and the
+  Analysis tab shows start/recompute, progress, fused-vs-original-GPS chart, confidence/quality,
+  warnings and links to the raw derived files. The source data is the loaded 50,000-sample/64 MiB
+  window; larger captures currently show a not-available message rather than streaming analysis.
+  LiDAR depth recording, spatial/velocity reconstruction and a non-LiDAR fallback are future phases.
+
 ## 8. Settings and design system
 
 - `SettingsScreen` groups Appearance, Storage, Permissions, Bug reports, and About & privacy;

@@ -204,11 +204,13 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
     private func checkAltitudeAnalysis() {
         let tab = app.buttons["detail.tab.analysis"]
         XCTAssertTrue(tab.waitForExistence(timeout: 20), "Capture detail should offer the altitude analysis tab")
+        for _ in 0..<4 where !tab.isHittable { app.swipeUp() }
         XCTAssertTrue(tab.isHittable, "The altitude analysis tab should be reachable")
         tab.tap()
 
         let run = app.buttons["analysis.runAltitude"]
         XCTAssertTrue(run.waitForExistence(timeout: 20), "Altitude analysis should offer a run action")
+        for _ in 0..<3 where !run.isHittable { app.swipeUp() }
         XCTAssertTrue(run.isHittable, "The altitude analysis run button should be hittable")
         XCTAssertFalse(app.staticTexts["analysis.result"].exists, "A fresh capture should not show an altitude result before analysis")
         run.tap()
@@ -221,7 +223,12 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
 
         let overview = app.buttons["detail.tab.overview"]
         XCTAssertTrue(overview.waitForExistence(timeout: 10), "Overview tab should remain reachable after analysis")
+        for _ in 0..<6 where !overview.isHittable { app.swipeDown() }
+        XCTAssertTrue(overview.isHittable, "The Overview tab should be reachable after the result appears")
         overview.tap()
+        // Restore the top-of-page scroll position expected by the subsequent Share with Data checks.
+        for _ in 0..<6 { app.swipeDown() }
+        Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20),
                       "Overview should return after the altitude analysis completes")
     }
