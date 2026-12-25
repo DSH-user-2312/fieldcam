@@ -14,7 +14,7 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **29 tests are present; 25/25 last passed** in macOS CI (Xcode 16.4 / Swift 6.1.2) before the four phase-2 depth and phase-3 velocity tests were added. Those four are queued for the next macOS run. The [historical run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (25-test log) |
+| Swift core unit tests | **29/29 passed** in Codemagic build #5 (macOS, Xcode 16.4) for `4b97ff1`, including the phase-2 depth and phase-3 velocity tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #5 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **65/65 files, exit code 0** (includes 3 phase-3 files) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 29 XCTest cases. **25/25 last passed in the completed macOS CI run**; the phase-2 depth tests and phase-3 velocity tests added since then await a runner. The 25-test log is archived. Test names:
+`swift test` contains 29 XCTest cases. **All 29 passed in Codemagic build #5** (macOS, Xcode 16.4), including the phase-2 depth and phase-3 velocity tests. Test names:
 
 | Area | Tests |
 |---|---|
@@ -576,13 +576,18 @@ tests). Only after those pass does it build the production target for `iphoneos`
 package the unsigned IPA/checksum. The artifacts also include `artifacts/simtest/**` and
 `artifacts/simulator/**` test evidence. A failed test stops the workflow before packaging.
 
-Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
-SUCCEEDED **`, Xcode 16.4, arm64, unsigned IPA 2,606,441 bytes, SHA-256
-`246792460b56055db26f0bdc8528760d4447529edc3c783bd5b18ff010a6be53`). It did not run the test
-suite. The test-enabled workflow was added afterwards; its first run must pass before relying on
-it as verification. GitHub's hosted macOS runner was still not being allocated for run
-51773920520 (job completed with no runner and no steps), which is why the manual Codemagic path
-is useful.
+The first test-enabled Codemagic run for commit `4b97ff1` (build #5) passed all gates: 29/29
+FieldCamCore tests, 176/176 harness checks, 571/571 validator checks, syntax/project checks, 2/2
+Simulator XCUITests, 30/30 simulator-capture checks, then the arm64 device build and IPA package.
+It took 6m22s. The unsigned IPA is 2,606,441 bytes with SHA-256
+`c8f2299cbba9a2b1b34de9920ccae985f94dc68dae68fe40a196f29a727b4832`; see
+[build #5](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e56e52ec2fb6a1d44ccff).
+
+Earlier Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
+SUCCEEDED **`, unsigned IPA 2,606,441 bytes, SHA-256
+`246792460b56055db26f0bdc8528760d4447529edc3c783bd5b18ff010a6be53`); it did not run the test
+suite. GitHub's hosted macOS runner was still not being allocated for run 51773920520 (job
+completed with no runner and no steps), which is why the manual Codemagic path is useful.
 
 ### CI-found issues and fixes (why the runner matters)
 
