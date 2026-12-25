@@ -4,7 +4,7 @@
 # not run this on pushes. Connect DSH-user-2312/fieldcam in Codemagic, choose
 # the `fieldcam-unsigned-ipa` workflow, and press "Start new build".
 #
-# This mirrors .github/workflows/unsigned-ipa.yml: build the production app for
+# This mirrors the unsigned-IPA steps in .github/workflows/ci.yml: build the production app for
 # device with code signing disabled, then package Payload/FieldCam.app as an
 # unsigned IPA. It needs no certificates, provisioning profiles, or Apple API
 # keys. The signed-installable IPA still has to be re-signed by the user.

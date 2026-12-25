@@ -508,9 +508,11 @@ permissions or file-system behavior.
 
 ## 10. macOS GitHub Actions CI
 
-The repository is at <https://github.com/DSH-user-2312/fieldcam>. Workflow:
+The repository is at <https://github.com/DSH-user-2312/fieldcam>. One workflow:
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), on GitHub-hosted `macos-15` (public
-standard runner label), started by pushes to `main`, pull requests and manual dispatch.
+standard runner label), started by pushes to `main`, pull requests and manual dispatch. The former
+separate `unsigned-ipa.yml` was merged into this same job so producing the IPA does not need a
+second runner start.
 
 Runtime-evidence run: [#50774417293](https://github.com/Minh123lc/fieldcam/actions/runs/50774417293), commit
 `9686971b4f2cbcf3dd4c31d633c9fe23b416220c`, started 2026-12-21T09:53:08Z, job success in 3m16s.
@@ -521,14 +523,18 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The current job runs, on macOS: the 25 core tests; the fresh five-capture harness and validator
+The combined job runs, on macOS: the 25 core tests; the fresh five-capture harness and validator
 (176/176 and 571/571); the 61-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
-virtual-device launch, UI test and capture validation; see section 11). It uploads the simulator
-evidence, the harness library and verification reports as artifacts. No repository secrets and no Apple Developer signing
-assets are used — CI uses ad-hoc Simulator signing only. macOS runner minutes are billed at GitHub's
-higher macOS multiplier and are subject to the repository plan's Actions allowance.
+virtual-device launch, UI test and capture validation; see section 11). For pushes to `main` and
+manual dispatches, the same job then builds the production `FieldCam` target for `iphoneos` Release
+with code signing disabled and packages `FieldCam-unsigned.ipa` plus its `.sha256` as the
+`fieldcam-unsigned-ipa` artifact. Pull requests skip the unsigned-IPA steps. It uploads the simulator
+evidence, the harness library, verification reports and the unsigned IPA/checksum as artifacts. No
+repository secrets and no Apple Developer signing assets are used: the Simulator apps are ad-hoc
+signed and the device IPA is unsigned (re-sign before installing). macOS runner minutes are billed at
+GitHub's higher macOS multiplier and are subject to the repository plan's Actions allowance.
 
 ### CI-found issues and fixes (why the runner matters)
 

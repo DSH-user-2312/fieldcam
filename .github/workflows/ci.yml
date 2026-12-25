@@ -17,7 +17,7 @@ jobs:
   build-and-verify:
     name: Build and verify on macOS
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
@@ -59,6 +59,58 @@ jobs:
 
       - name: Build signed production and virtual apps; run virtual-device UI tests
         run: bash Tools/run_simulator_tests.sh
+
+      - name: Build unsigned production IPA for device
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project FieldCam.xcodeproj \
+            -target FieldCam \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$RUNNER_TEMP/unsigned-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$RUNNER_TEMP/unsigned-build" -type d -name FieldCam.app -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "FieldCam.app was not produced" >&2
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+          lipo -info "$APP_PATH/FieldCam"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")"
+          BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")"
+          MIN_IOS="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_PATH/Info.plist")"
+          echo "Bundle: $BUNDLE_ID"
+          echo "Version: $VERSION ($BUILD_NUMBER), minimum iOS $MIN_IOS"
+          test "$BUNDLE_ID" = "com.fieldcam.app"
+          test "$MIN_IOS" = "17.0"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FieldCam.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry FieldCam-unsigned.ipa Payload
+          shasum -a 256 FieldCam-unsigned.ipa | tee FieldCam-unsigned.ipa.sha256
+          unzip -l FieldCam-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fieldcam-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/ipa/FieldCam-unsigned.ipa
+            ${{ runner.temp }}/ipa/FieldCam-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload signed builds and virtual-device runtime evidence
         if: always()
