@@ -85,9 +85,10 @@ final class CaptureDetailModel: ObservableObject {
     }
 
 
-    /// Runs optional on-device spatial reconstruction over sampled video frames. LiDAR depth gives
-    /// metric scale when present; otherwise GPS speed may scale the frame flow with low confidence.
-    /// Only derived JSON/CSV files and the shared analysis index are written into the capture ZIP.
+    /// Runs optional on-device sparse frame-translation analysis over sampled video frames. LiDAR
+    /// depth gives an approximate metric scale when present; otherwise GPS speed may supply a
+    /// low-confidence fallback. Direction is image-plane only, not a world bearing. Only derived
+    /// JSON/CSV files and the shared analysis index are written into the capture ZIP.
     func analyzeSpatial() async throws -> Int64? {
         guard let loaded, !isAnalyzingSpatial, !isAnalyzingAltitude else { return nil }
         guard loaded.manifest.kind == .video else { throw CaptureDetailAnalysisError.notVideo }
@@ -106,7 +107,6 @@ final class CaptureDetailModel: ObservableObject {
         let depth = loaded.depthRecording
         let locations = loaded.locationSamples
         let sensors = loaded.sensorSamples
-        let orientations = loaded.orientationSamples
         let zipURL = loaded.zipURL
         let extractionDirectory = loaded.extractionDirectory
 
@@ -121,12 +121,12 @@ final class CaptureDetailModel: ObservableObject {
         let output = try await Task.detached(priority: .userInitiated) {
             try SpatialMotionExtractor.extract(
                 mediaURL: mediaURL, window: window, depth: depth,
-                locationSamples: locations, sensorSamples: sensors, orientationSamples: orientations,
+                locationSamples: locations, sensorSamples: sensors,
                 progress: progressHandler
             )
         }.value
         spatialAnalysisProgress = 0.6
-        spatialAnalysisStatus = "Computing speed, direction, distance and confidence…"
+        spatialAnalysisStatus = "Computing sparse speed estimate, image shift and confidence…"
 
         let document = try await Task.detached(priority: .userInitiated) {
             try ReconstructedVelocityAnalyzer.analyze(

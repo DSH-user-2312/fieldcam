@@ -431,7 +431,7 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 - `CaptureDetailView` keeps the Analysis tab for every video (even without GPS or motion samples).
   It stacks the altitude panel and `SpatialAnalysisTabView`. The latter shows start/recompute,
   progress, reconstructed-speed-vs-original-GPS-speed chart, distance travelled, mean speed,
-  confidence, quality, relative/world direction notes, method mix, warnings and raw derived-file
+  conservative low confidence, quality, an image-plane direction caveat, method mix, warnings and raw derived-file
   names. A photo shows only altitude analysis. `CaptureDetailModel.analyzeSpatial()` prevents
   concurrent analyses, relays progress, runs work off-main, installs the result and reloads the
   archive so the library byte size can be synced.
@@ -443,17 +443,22 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   interval onto the same host clock as depth and sensor samples. It attaches the mean valid
   `meanDepthMeters` of depth-index frames in the interval (or the nearest within 0.25 s), a focal
   length from the depth index intrinsics rescaled by the image's longest edge (else a labelled 65°
-  FOV approximation), gyroscope-rate integral/acceleration RMS, nearest orientation's true heading,
-  and GPS course/mean valid speed. Without depth, valid GPS speed times the interval becomes the
-  coarse fallback distance; there is no invented IMU-only distance and no synthetic depth.
+  FOV approximation), and gyroscope-rate integral/acceleration RMS. Interval ranges are found by
+  binary search over the chronological sidecars rather than rescanning up to 50,000 samples per
+  pair. Without depth, mean valid GPS speed times the interval becomes the coarse fallback
+  distance; this is speed × time, not a visual displacement estimate. There is no invented
+  IMU-only distance and no synthetic depth. Orientation headings and GPS course are not converted
+  into a world direction.
 - `ReconstructedVelocityAnalyzer` (in `FieldCamCore/.../ReconstructedVelocity.swift`) is independent
   of AVFoundation/Vision. It computes `speed = hypot(tx,ty) / focal × depth / seconds` for
-  `lidar_depth_assisted_flow` intervals, retains relative direction (image plane) and an optional
-  world bearing (GPS course preferred, else heading + relative), accumulates distance, and applies
-  heuristic confidence caps/penalties. GPS/pedometer fallback intervals are explicitly low
-  (≤ 0.32). Depth-scaled intervals are capped at 0.76; `fair` requires ≥ 0.55 and no fallback in
-  the document. The summary and warnings expose method counts, missing coverage, approximate focal
-  lengths and the method's experimental limits. `CaptureCSV` adds the matching CSV.
+  `lidar_depth_assisted_flow` intervals and retains only `imageTranslationDirectionDegrees` — the
+  2D alignment-translation bearing (0° image-up, 90° image-right), never a compass/world heading.
+  It accumulates approximate distance and applies strict confidence caps/penalties. All current
+  intervals are `low`: depth-scaled intervals are capped at 0.45 and GPS/pedometer fallbacks at
+  0.20. Warnings say that confidence is only an input-condition heuristic, not a measure of the
+  unquantified geometric error from scalar mean depth, scene parallax or uncompensated rotation;
+  depth pairing uses host receipt timestamps and remains unvalidated. The summary is experimental
+  and `CaptureCSV` adds the matching CSV.
 - `CaptureAnalysisArchive.installReconstructedVelocity` validates the manifest/capture id, verifies
   every non-derived extracted member against its manifest SHA-256/size, writes a sibling temp ZIP
   with updated manifest hash/roles (`reconstructed-velocity-json`, `reconstructed-velocity-csv`),

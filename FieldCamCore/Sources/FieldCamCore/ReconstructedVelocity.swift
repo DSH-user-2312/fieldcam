@@ -37,8 +37,9 @@ public enum SpatialScaleFallback: String, Codable, Sendable {
 
 /// One adjacent-frame-pair observation produced on-device by the app's Vision extractor.
 /// `translationXPixels`/`translationYPixels` are the alignment translation required to move the
-/// newer image onto the earlier image (so they also describe camera movement in the upright image
-/// plane). `depthMeters` is the mean valid LiDAR depth near the interval, when available.
+/// newer image onto the earlier image. Their bearing is an image-plane value only: it is NOT a
+/// camera or world movement direction. `depthMeters` is the mean valid LiDAR depth near the
+/// interval, when available.
 public struct VisualMotionObservation: Equatable, Sendable {
     public var startTime: Date
     public var endTime: Date
@@ -50,12 +51,9 @@ public struct VisualMotionObservation: Equatable, Sendable {
     /// A coarse interval distance from GPS speed (or a pedometer) used only when LiDAR depth is absent.
     public var fallbackDistanceMeters: Double?
     public var fallbackSource: SpatialScaleFallback?
-    public var headingDegrees: Double?
-    public var gpsCourseDegrees: Double?
     public var rotationMagnitudeDegrees: Double
     public var accelerationRmsG: Double
     public var hasMotionContext: Bool
-    public var hasOrientationContext: Bool
 
     public init(
         startTime: Date,
@@ -67,12 +65,9 @@ public struct VisualMotionObservation: Equatable, Sendable {
         focalLengthIsApproximate: Bool = true,
         fallbackDistanceMeters: Double? = nil,
         fallbackSource: SpatialScaleFallback? = nil,
-        headingDegrees: Double? = nil,
-        gpsCourseDegrees: Double? = nil,
         rotationMagnitudeDegrees: Double = 0,
         accelerationRmsG: Double = 0,
-        hasMotionContext: Bool = false,
-        hasOrientationContext: Bool = false
+        hasMotionContext: Bool = false
     ) {
         self.startTime = startTime
         self.endTime = endTime
@@ -83,12 +78,9 @@ public struct VisualMotionObservation: Equatable, Sendable {
         self.focalLengthIsApproximate = focalLengthIsApproximate
         self.fallbackDistanceMeters = fallbackDistanceMeters
         self.fallbackSource = fallbackSource
-        self.headingDegrees = headingDegrees
-        self.gpsCourseDegrees = gpsCourseDegrees
         self.rotationMagnitudeDegrees = rotationMagnitudeDegrees
         self.accelerationRmsG = accelerationRmsG
         self.hasMotionContext = hasMotionContext
-        self.hasOrientationContext = hasOrientationContext
     }
 }
 
@@ -100,10 +92,9 @@ public struct ReconstructedVelocitySample: Codable, Equatable, Sendable {
     public var estimatedSpeedMetersPerSecond: Double
     public var distanceMeters: Double
     public var cumulativeDistanceMeters: Double
-    /// Movement direction in the upright image frame: 0 = image-up, 90 = image-right.
-    public var relativeDirectionDegrees: Double
-    /// Degrees clockwise from true north when GPS course or orientation heading was available.
-    public var worldDirectionDegrees: Double?
+    /// Bearing of the 2D alignment translation in the upright image: 0 = image-up, 90 = image-right.
+    /// This is an image-plane relative direction, not a camera or world movement bearing.
+    public var imageTranslationDirectionDegrees: Double
     public var imageTranslationXPixels: Double
     public var imageTranslationYPixels: Double
     public var imageTranslationMagnitudePixels: Double
@@ -171,7 +162,7 @@ public enum ReconstructedVelocityError: Error, LocalizedError, Equatable {
 public enum ReconstructedVelocityAnalyzer {
     public static let algorithm = "depth_assisted_sparse_frame_flow"
     public static let algorithmName = "Depth-assisted sparse frame-flow reconstruction"
-    public static let algorithmVersion = "0.1-experimental"
+    public static let algorithmVersion = "0.2-experimental"
     public static let maximumIntervalSeconds: TimeInterval = 10.0
     public static let maximumPlausibleSpeedMetersPerSecond: Double = 75.0
 
@@ -193,7 +184,6 @@ public enum ReconstructedVelocityAnalyzer {
         var approximateFocalCount = 0
         var heavyRotationCount = 0
         var hasMotionContext = false
-        var hasOrientationContext = false
         var firstStart: Date?
         var lastEnd: Date?
 
@@ -238,26 +228,23 @@ public enum ReconstructedVelocityAnalyzer {
             }
 
             let isDepth = method == .lidarDepthFlow
-            var confidence = isDepth ? 0.68 : 0.28
+            // Confidence is an input-condition heuristic, not an accuracy measure. The mean-depth
+            // and translation-only model has unquantified geometric error, so even depth-scaled
+            // intervals stay low and are capped at 0.45. GPS fallback is only a speed-times-time
+            // check and is capped at 0.20.
+            var confidence = isDepth ? 0.38 : 0.16
             if isDepth && observation.focalLengthIsApproximate { confidence -= 0.06 }
             if observation.rotationMagnitudeDegrees > 3 {
-                confidence -= min(0.24, (observation.rotationMagnitudeDegrees - 3) / 30 * 0.24)
+                confidence -= min(0.18, (observation.rotationMagnitudeDegrees - 3) / 30 * 0.24)
                 heavyRotationCount += 1
             }
             if observation.accelerationRmsG > 2.5 { confidence -= 0.04 }
             if magnitude < 0.75 { confidence -= 0.05 }
-            if !isDepth { confidence = min(confidence, 0.32) }
-            confidence = min(0.76, max(0.08, confidence))
-            let quality: SpatialReconstructionQuality = isDepth && confidence >= 0.55 ? .fair : .low
+            if !isDepth { confidence = min(confidence, 0.20) }
+            confidence = min(0.45, max(0.05, confidence))
+            let quality: SpatialReconstructionQuality = .low
 
-            let relativeDirection = normalizedDegrees(atan2(observation.translationXPixels, -observation.translationYPixels) * 180 / .pi)
-            var worldDirection: Double?
-            if let course = observation.gpsCourseDegrees, course.isFinite, course >= 0 {
-                worldDirection = normalizedDegrees(course)
-            } else if observation.hasOrientationContext,
-                      let heading = observation.headingDegrees, heading.isFinite, heading >= 0 {
-                worldDirection = normalizedDegrees(heading + relativeDirection)
-            }
+            let imageTranslationDirection = normalizedDegrees(atan2(observation.translationXPixels, -observation.translationYPixels) * 180 / .pi)
 
             cumulativeDistance += distance
             let sample = ReconstructedVelocitySample(
@@ -266,8 +253,7 @@ public enum ReconstructedVelocityAnalyzer {
                 estimatedSpeedMetersPerSecond: speed,
                 distanceMeters: distance,
                 cumulativeDistanceMeters: cumulativeDistance,
-                relativeDirectionDegrees: relativeDirection,
-                worldDirectionDegrees: worldDirection,
+                imageTranslationDirectionDegrees: imageTranslationDirection,
                 imageTranslationXPixels: observation.translationXPixels,
                 imageTranslationYPixels: observation.translationYPixels,
                 imageTranslationMagnitudePixels: magnitude,
@@ -282,7 +268,6 @@ public enum ReconstructedVelocityAnalyzer {
             if firstStart == nil { firstStart = observation.startTime }
             lastEnd = observation.endTime
             if observation.hasMotionContext { hasMotionContext = true }
-            if observation.hasOrientationContext { hasOrientationContext = true }
         }
 
         guard let first = samples.first, let last = samples.last else { throw ReconstructedVelocityError.noUsableMotion }
@@ -291,19 +276,19 @@ public enum ReconstructedVelocityAnalyzer {
         let confidences = samples.map { $0.confidence }
         let total = samples.reduce(0.0) { $0 + $1.distanceMeters }
         let meanConfidence = confidences.reduce(0, +) / Double(confidences.count)
-        let depthShare = Double(depthBacked) / Double(samples.count)
-        let quality: SpatialReconstructionQuality = (gpsScaled == 0 && pedometerScaled == 0 && depthShare >= 0.7 && meanConfidence >= 0.55) ? .fair : .low
+        let quality: SpatialReconstructionQuality = .low
 
         var warnings: [String] = []
         if skipped > 0 { warnings.append("\(skipped) frame intervals were skipped because registration, scale or plausibility checks failed.") }
         if depthBacked == 0 { warnings.append("No LiDAR-depth-scaled observations were usable. This result is a fallback and is not depth-derived.") }
-        if gpsScaled > 0 { warnings.append("\(gpsScaled) intervals use GPS speed as their scale because LiDAR depth was unavailable; their confidence is capped at 32%.") }
-        if pedometerScaled > 0 { warnings.append("\(pedometerScaled) intervals use pedometer speed as their scale; their confidence is capped at 32%.") }
+        if depthBacked > 0 { warnings.append("Depth/video pairing uses host receipt timestamps against the capture window; capture-session presentation timestamps are not used. Clock alignment and latency remain unvalidated.") }
+        if gpsScaled > 0 { warnings.append("\(gpsScaled) intervals use recorded GPS speed × elapsed time because LiDAR depth was unavailable; confidence is capped at 20%. This is a GPS-based fallback, not a visual displacement estimate or independent confirmation of speed.") }
+        if pedometerScaled > 0 { warnings.append("\(pedometerScaled) intervals use pedometer speed × elapsed time; confidence is capped at 20%. This is not a visual displacement estimate.") }
         if approximateFocalCount > 0 { warnings.append("\(approximateFocalCount) depth-scaled intervals used an estimated focal length because calibrated camera intrinsics were unavailable for the sampled frame.") }
         if heavyRotationCount > 0 { warnings.append("\(heavyRotationCount) intervals had significant device rotation; their confidence was reduced because pure translation flow cannot fully compensate for rotation.") }
         let videoDuration = max(0, videoDurationSeconds)
         if videoDuration > 0, analyzedDuration < videoDuration * 0.5 { warnings.append("Only \(String(format: "%.1f", analyzedDuration)) s of \(String(format: "%.1f", videoDuration)) s was covered by usable observations; distance is a lower bound over the gaps.") }
-        warnings.append("Experimental sparse translational flow: one translation and one mean scene-depth value per frame pair. It is not full 6-DOF visual-inertial odometry or a calibrated accuracy guarantee.")
+        warnings.append("Experimental sparse translational flow, not calibrated visual odometry: one translation and one mean scene-depth value per frame pair, with no rotation compensation. All intervals are labelled low confidence; confidence is only an input-condition heuristic and does not quantify geometric error from scene parallax, mean-depth scaling or camera rotation.")
 
         var methodCounts: [String: Int] = [:]
         for sample in samples { methodCounts[sample.method.rawValue, default: 0] += 1 }
@@ -311,7 +296,6 @@ public enum ReconstructedVelocityAnalyzer {
         var dataSources = ["video.frame_pair_translation", "video.timestamps"]
         if depthBacked > 0 { dataSources.append("lidar.depth_mean") }
         if hasMotionContext { dataSources.append("motion.rotation_and_acceleration_context") }
-        if hasOrientationContext { dataSources.append("orientation.heading_context") }
         if gpsScaled > 0 { dataSources.append("location.gps_speed_scale") }
         if pedometerScaled > 0 { dataSources.append("pedometer.speed_scale") }
         if approximateFocalCount > 0 { dataSources.append("video.estimated_focal_length") }
@@ -358,7 +342,7 @@ public enum ReconstructedVelocityAnalyzer {
 // MARK: - Derived CSV
 
 public extension CaptureCSV {
-    static let reconstructedVelocityHeader = "timestamp_iso,timestamp_unix,elapsed_s,interval_s,estimated_speed_mps,distance_m,cumulative_distance_m,relative_direction_deg,world_direction_deg,confidence,quality,method"
+    static let reconstructedVelocityHeader = "timestamp_iso,timestamp_unix,elapsed_s,interval_s,estimated_speed_mps,distance_m,cumulative_distance_m,image_translation_direction_deg,confidence,quality,method"
 
     static func reconstructedVelocityRow(_ sample: ReconstructedVelocitySample, captureStart: Date) -> String {
         [
@@ -369,8 +353,7 @@ public extension CaptureCSV {
             NumberText.fixed(sample.estimatedSpeedMetersPerSecond, decimals: 3),
             NumberText.fixed(sample.distanceMeters, decimals: 3),
             NumberText.fixed(sample.cumulativeDistanceMeters, decimals: 3),
-            NumberText.fixed(sample.relativeDirectionDegrees, decimals: 1),
-            NumberText.optional(sample.worldDirectionDegrees, decimals: 1),
+            NumberText.fixed(sample.imageTranslationDirectionDegrees, decimals: 1),
             NumberText.fixed(sample.confidence, decimals: 4),
             sample.quality.rawValue,
             sample.method.rawValue

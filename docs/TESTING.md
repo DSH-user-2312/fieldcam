@@ -404,17 +404,20 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       Toggle off or switch lens/camera: no depth files should be written. No LiDAR device must ever
       fabricate depth.
 - [ ] **Motion reconstruction with LiDAR:** record a short back-wide video with LiDAR depth on and
-      motion/orientation recording enabled. Open Analysis → **Analyze motion**; progress must be
-      visible and the result shows a reconstructed-speed-vs-raw-GPS chart, distance, mean speed,
-      confidence, direction and warnings. In the ZIP, `data/reconstructed_velocity.json`/`.csv`
-      and the shared `spatial_analysis_summary.json` must have `method=lidar_depth_assisted_flow`
-      intervals when depth scale was usable; inspect `estimated_speed_mps`, distances, direction,
-      confidence ≤ 0.76, `quality=fair` only above 0.55, provenance and file roles. Confirm the
-      video, depth, GPS, motion and original manifest file hashes are unchanged and the library
-      byte size updates. Recompute after Analyze altitude: both summary entries must remain.
+      motion recording enabled. Open Analysis → **Analyze motion**; progress must be visible and
+      the result shows an experimental speed-vs-raw-GPS chart, distance, mean speed, low confidence,
+      an image-plane shift direction and warnings. **No compass/world heading should be shown** and
+      UI text must not call this calibrated visual odometry. In the ZIP,
+      `data/reconstructed_velocity.json`/`.csv` and the shared `spatial_analysis_summary.json` must
+      have `method=lidar_depth_assisted_flow` intervals when depth scale was usable; inspect
+      `estimated_speed_mps`, distances, `image_translation_direction_deg`, confidence ≤ 0.45,
+      `quality=low`, provenance and file roles. Confirm the video, depth, GPS, motion and original
+      manifest file hashes are unchanged and the library byte size updates. Recompute after
+      Analyze altitude: both summary entries must remain, and reverse install order must work.
 - [ ] **Motion fallback without LiDAR:** record a video with GPS on but no depth (or use a
       non-LiDAR device). Run Analyze motion: usable intervals must say `gps_speed_scaled_flow`
-      / low confidence ≤ 0.32 and show the fallback warning; distance must not be labelled
+      / low confidence ≤ 0.20 and show a warning that this is GPS speed × elapsed time, not a
+      visual displacement estimate or independent speed confirmation; distance must not be labelled
       depth-derived. With GPS off and no depth, analysis must report no usable motion and write
       no files (no fabricated IMU-only distance). A photo must not offer the motion action.
 - [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom

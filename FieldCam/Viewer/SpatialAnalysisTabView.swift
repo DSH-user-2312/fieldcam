@@ -17,7 +17,7 @@ struct SpatialAnalysisTabView: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeading(
                 title: "Motion reconstruction",
-                subtitle: "Optional on-device analysis of sampled video frames. LiDAR depth gives metric scale when recorded; otherwise GPS speed can provide a low-confidence fallback. Only derived files are added."
+                subtitle: "Optional on-device sparse frame-translation analysis. LiDAR depth gives an approximate, uncalibrated metric scale; without it, GPS speed × elapsed time can provide a clearly low-confidence fallback. Direction is image-plane only. Only derived files are added."
             )
 
             if model.isAnalyzingSpatial {
@@ -43,7 +43,7 @@ struct SpatialAnalysisTabView: View {
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !hasDepth {
-                    Text("This capture has no LiDAR depth index. The analysis may fall back to GPS-speed-scaled frame flow (low confidence) and may decline if there is no usable scale.")
+                    Text("This capture has no LiDAR depth index. The fallback uses recorded GPS speed × elapsed time, not a visual displacement measurement, and may decline if no usable GPS speed exists.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -66,11 +66,11 @@ struct SpatialAnalysisTabView: View {
             Label("No motion reconstruction yet", systemImage: "figure.run")
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
-            Text("FieldCam compares adjacent sampled frames with a sparse translational registration and uses the average LiDAR depth of the matching interval to scale motion into metres. Gyroscope, accelerometer, orientation, GPS course and GPS speed add context and quality limits.")
+            Text("FieldCam compares adjacent sampled frames with a sparse translational registration and uses the mean LiDAR depth of the matching interval to approximate metric scale. Gyroscope and accelerometer add input-quality context; GPS speed may supply a fallback scale. The method does not compensate rotation or solve a full scene.")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("The result is an experimental estimate of speed over time, direction, distance and confidence. It is not a replacement for GPS speed or the pedometer estimate, and it never edits the video, depth, sensor or GPS files.")
+            Text("The result is an experimental speed-over-time estimate with an image-plane shift direction and deliberately conservative confidence. It is not a replacement for GPS speed or the pedometer estimate, and it never edits the video, depth, sensor or GPS files.")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -118,9 +118,8 @@ struct SpatialAnalysisTabView: View {
             ))
         }
         let confidencePercent = Int((summary.meanConfidence * 100).rounded())
-        let worldBearingCount = samples.filter { $0.worldDirectionDegrees != nil }.count
         let hasFallback = summary.gpsScaledCount > 0 || summary.pedometerScaledCount > 0
-        let lastDirection = samples.last?.worldDirectionDegrees.map { String(format: "%.0f°", $0) } ?? "relative only"
+        let lastImageShift = samples.last.map { String(format: "%.0f°", $0.imageTranslationDirectionDegrees) } ?? "—"
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
@@ -133,7 +132,7 @@ struct SpatialAnalysisTabView: View {
             }
 
             if hasFallback {
-                Label("No LiDAR scale was usable for some or all intervals: this is a low-confidence fallback, not a depth-derived velocity.", systemImage: "exclamationmark.triangle.fill")
+                Label("No LiDAR scale was usable for some or all intervals. GPS or pedometer fallback intervals use speed × elapsed time, not a visual displacement estimate, and do not independently confirm speed.", systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.accent)
                     .fixedSize(horizontal: false, vertical: true)
@@ -144,7 +143,7 @@ struct SpatialAnalysisTabView: View {
                 StatTile(icon: "point.topleft.down.curvedto.point.bottomright.up", title: "DISTANCE TRAVELLED", value: String(format: "%.2f", summary.totalDistanceMeters), unit: "m", tint: Theme.teal)
                 StatTile(icon: "speedometer", title: "MEAN SPEED", value: String(format: "%.2f", summary.meanSpeedMetersPerSecond), unit: "m/s", tint: Theme.accent)
                 StatTile(icon: "checkmark.seal.fill", title: "CONFIDENCE", value: "\(confidencePercent)", unit: "%", tint: Theme.violet)
-                StatTile(icon: "circle.dotted", title: "LAST DIRECTION", value: lastDirection, tint: Theme.sky)
+                StatTile(icon: "arrow.up.right.circle", title: "LAST IMAGE SHIFT", value: lastImageShift, tint: Theme.sky)
             }
 
             TelemetryChartCard(
@@ -157,10 +156,10 @@ struct SpatialAnalysisTabView: View {
             SummaryCard(title: "Motion reconstruction summary", icon: "figure.run", tint: Theme.accent, rows: summaryRows(document))
 
             VStack(alignment: .leading, spacing: 6) {
-                Label("How to read the direction", systemImage: "safari.fill")
+                Label("Image-plane direction only", systemImage: "arrow.up.right.circle")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
-                Text("Each row has a relative direction in the upright image frame (0° = image-up, 90° = image-right). A world direction clockwise from true north is available for \(worldBearingCount) of \(samples.count) intervals, using GPS course when present or the orientation heading plus relative flow otherwise. Treat bearing as approximate.")
+                Text("The reported direction is only the bearing of the 2D alignment translation in the upright image frame (0° = image-up, 90° = image-right). FieldCam deliberately does not convert it to a compass or world movement bearing: one orientation heading cannot account for pitch, roll, scene structure and depth variation. The sign convention and relation to camera motion still need validation on controlled recordings.")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -182,7 +181,7 @@ struct SpatialAnalysisTabView: View {
                 .cardStyle(padding: 14)
             }
 
-            Text("Confidence is a bounded heuristic score (0–1), not a statistical probability. Depth-derived intervals are capped at 76%; GPS/pedometer-scaled fallbacks are capped at 32%. This sparse method cannot recover full rotation or every degree of camera motion.")
+            Text("Confidence is a bounded input-condition heuristic (0–1), not a statistical or probability score. Scalar mean depth, uncompensated rotation and scene parallax create unquantified geometric error, so every current result is labelled low: depth-scaled intervals are capped at 45% and GPS/pedometer fallbacks at 20%. This is not calibrated visual odometry.")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -201,6 +200,7 @@ struct SpatialAnalysisTabView: View {
         return [
             ("Algorithm", "\(document.algorithmName) · v\(document.algorithmVersion)"),
             ("Quality", summary.quality.displayName),
+            ("Direction scope", "Image-plane translation only; no compass/world bearing"),
             ("Method mix", methodText.isEmpty ? "—" : methodText),
             ("Depth-backed / GPS-scaled / pedometer-scaled", "\(summary.depthBackedCount) / \(summary.gpsScaledCount) / \(summary.pedometerScaledCount)"),
             ("Derived intervals", "\(summary.sampleCount) · \(String(format: "%.1f", summary.analyzedDurationSeconds)) s analyzed of \(String(format: "%.1f", summary.videoDurationSeconds)) s"),

@@ -1104,18 +1104,16 @@ final class FieldCamCoreTests: XCTestCase {
             endTime: anchor.addingTimeInterval(0.5),
             translationXPixels: 10, translationYPixels: 0,
             depthMeters: 2, focalLengthPixels: 400, focalLengthIsApproximate: false,
-            headingDegrees: 350, gpsCourseDegrees: 123,
             rotationMagnitudeDegrees: 0.5, accelerationRmsG: 0.1,
-            hasMotionContext: true, hasOrientationContext: true
+            hasMotionContext: true
         )
         let fallbackObservation = VisualMotionObservation(
             startTime: anchor.addingTimeInterval(0.5),
             endTime: anchor.addingTimeInterval(1.0),
             translationXPixels: 4, translationYPixels: 0,
             fallbackDistanceMeters: 0.4, fallbackSource: .gps,
-            headingDegrees: 350,
             rotationMagnitudeDegrees: 0.5, accelerationRmsG: 0.1,
-            hasMotionContext: true, hasOrientationContext: true
+            hasMotionContext: true
         )
         let skipped = VisualMotionObservation(
             startTime: anchor.addingTimeInterval(1.0),
@@ -1132,16 +1130,15 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(document.samples[0].method, .lidarDepthFlow)
         XCTAssertEqual(document.samples[0].distanceMeters, 0.05, accuracy: 1e-12)
         XCTAssertEqual(document.samples[0].estimatedSpeedMetersPerSecond, 0.1, accuracy: 1e-12)
-        XCTAssertEqual(document.samples[0].relativeDirectionDegrees, 90, accuracy: 1e-9)
-        XCTAssertEqual(document.samples[0].worldDirectionDegrees ?? -1, 123, accuracy: 1e-9)
+        XCTAssertEqual(document.samples[0].imageTranslationDirectionDegrees, 90, accuracy: 1e-9)
         XCTAssertEqual(document.samples[0].depthMeters, 2)
-        XCTAssertEqual(document.samples[0].confidence, 0.68, accuracy: 1e-12)
-        XCTAssertEqual(document.samples[0].quality, .fair)
+        XCTAssertEqual(document.samples[0].confidence, 0.38, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[0].quality, .low)
         XCTAssertEqual(document.samples[1].method, .gpsScaledFlow)
         XCTAssertEqual(document.samples[1].estimatedSpeedMetersPerSecond, 0.8, accuracy: 1e-12)
-        XCTAssertLessThanOrEqual(document.samples[1].confidence, 0.32)
+        XCTAssertEqual(document.samples[1].confidence, 0.16, accuracy: 1e-12)
         XCTAssertEqual(document.samples[1].quality, .low)
-        XCTAssertEqual(document.samples[1].worldDirectionDegrees ?? -1, 80, accuracy: 1e-9)
+        XCTAssertEqual(document.samples[1].imageTranslationDirectionDegrees, 90, accuracy: 1e-9)
         XCTAssertNil(document.samples[1].depthMeters)
         XCTAssertEqual(document.summary.totalDistanceMeters, 0.45, accuracy: 1e-12)
         XCTAssertEqual(document.summary.meanSpeedMetersPerSecond, 0.45, accuracy: 1e-12)
@@ -1150,13 +1147,17 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(document.summary.quality, .low)
         XCTAssertTrue(document.dataSources.contains("lidar.depth_mean"))
         XCTAssertTrue(document.dataSources.contains("location.gps_speed_scale"))
-        XCTAssertTrue(document.summary.warnings.contains { $0.contains("not depth-derived") })
+        XCTAssertFalse(document.dataSources.contains { $0.contains("orientation") || $0.contains("heading") })
+        XCTAssertTrue(document.summary.warnings.contains { $0.contains("not a visual displacement estimate") })
+        XCTAssertLessThanOrEqual(document.summary.maximumConfidence, 0.45)
         let csv = String(decoding: CaptureCSV.reconstructedVelocityCSV(document.samples, captureStart: anchor), as: UTF8.self)
         let lines = csv.split(separator: "\n").map(String.init)
         XCTAssertEqual(lines.count, 3)
         XCTAssertEqual(lines.first, CaptureCSV.reconstructedVelocityHeader)
-        XCTAssertTrue(lines[1].hasSuffix(",fair,lidar_depth_assisted_flow"))
+        XCTAssertTrue(lines[1].hasSuffix(",low,lidar_depth_assisted_flow"))
         XCTAssertTrue(lines[2].hasSuffix(",low,gps_speed_scaled_flow"))
+        XCTAssertFalse(lines[0].contains("world_direction_deg"))
+        XCTAssertTrue(lines[0].contains("image_translation_direction_deg"))
     }
 
     func testVelocityArchiveInstallPreservesOriginalsAndMergesSummaryWithAltitude() throws {
@@ -1256,6 +1257,35 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(try afterRerun.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath), try reader.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath))
         for (path, data) in originalData { XCTAssertEqual(try afterRerun.data(for: path), data) }
         XCTAssertEqual(Set(afterRerun.paths).count, afterRerun.paths.count)
+
+        // Reinstalling velocity must replace its own files and leave exactly one merged entry per kind.
+        let afterVelocityRerun = try CaptureAnalysisArchive.installReconstructedVelocity(
+            velocityDoc, in: zipURL, modificationDate: anchor.addingTimeInterval(50)
+        )
+        XCTAssertEqual(afterVelocityRerun.manifest.files.count, originalManifest.files.count + 5)
+        let velocityRerunReader = try ZipArchiveReader(url: zipURL)
+        let summaryAfterVelocityRerun = try DateCoding.decodeJSON(
+            SpatialAnalysisSummaryDocument.self,
+            from: try velocityRerunReader.data(for: CaptureAnalysisArchive.spatialAnalysisSummaryPath)
+        )
+        XCTAssertEqual(summaryAfterVelocityRerun.analyses.count, 2)
+        XCTAssertEqual(Set(summaryAfterVelocityRerun.analyses.map { $0.kind }), ["reconstructed_altitude", "reconstructed_velocity"])
+        for (path, data) in originalData { XCTAssertEqual(try velocityRerunReader.data(for: path), data) }
+
+        // Reverse install order on a fresh archive: velocity first, then altitude, must also preserve both entries.
+        let reverseURL = directory.appendingPathComponent("velocity-reverse.zip")
+        _ = try CaptureBuilder.build(draft: draft, zipURL: reverseURL)
+        _ = try CaptureAnalysisArchive.installReconstructedVelocity(velocityDoc, in: reverseURL)
+        let afterReverse = try CaptureAnalysisArchive.installReconstructedAltitude(altitudeDoc, in: reverseURL)
+        XCTAssertEqual(afterReverse.manifest.files.count, originalManifest.files.count + 5)
+        let reverseReader = try ZipArchiveReader(url: reverseURL)
+        let reverseSummary = try DateCoding.decodeJSON(
+            SpatialAnalysisSummaryDocument.self,
+            from: try reverseReader.data(for: CaptureAnalysisArchive.spatialAnalysisSummaryPath)
+        )
+        XCTAssertEqual(reverseSummary.analyses.count, 2)
+        XCTAssertEqual(Set(reverseSummary.analyses.map { $0.kind }), ["reconstructed_altitude", "reconstructed_velocity"])
+        for (path, data) in originalData { XCTAssertEqual(try reverseReader.data(for: path), data) }
     }
     func testTitleAndFileComponentFormatting() {
         let date = Date(timeIntervalSince1970: 0)

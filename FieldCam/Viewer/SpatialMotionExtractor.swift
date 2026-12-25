@@ -34,7 +34,6 @@ enum SpatialMotionExtractor {
         depth: DepthRecordingIndexDocument?,
         locationSamples: [LocationSample],
         sensorSamples: [SensorSample],
-        orientationSamples: [OrientationSample],
         progress: ((Double) -> Void)? = nil
     ) throws -> SpatialMotionExtractorOutput {
         let asset = AVURLAsset(url: mediaURL)
@@ -80,8 +79,7 @@ enum SpatialMotionExtractor {
                 let motion = motionContext(
                     start: startDate, end: endDate, samples: sensorSamples
                 )
-                let orientation = nearestOrientation(to: startDate.addingTimeInterval((actualSeconds - previousSeconds) / 2), in: orientationSamples)
-                let gps = gpsContext(start: startDate, end: endDate, samples: locationSamples)
+                let gpsSpeed = gpsSpeedContext(start: startDate, end: endDate, samples: locationSamples)
                 let depthValue = meanDepth(
                     start: startDate, end: endDate, midpoint: startDate.addingTimeInterval((actualSeconds - previousSeconds) / 2),
                     in: depth
@@ -95,14 +93,11 @@ enum SpatialMotionExtractor {
                     depthMeters: depthValue,
                     focalLengthPixels: focal?.pixels,
                     focalLengthIsApproximate: focal?.isApproximate ?? true,
-                    fallbackDistanceMeters: gps.validSpeedMetersPerSecond.map { $0 * (actualSeconds - previousSeconds) },
-                    fallbackSource: gps.validSpeedMetersPerSecond == nil ? nil : .gps,
-                    headingDegrees: orientation?.trueHeadingDegrees,
-                    gpsCourseDegrees: gps.courseDegrees,
+                    fallbackDistanceMeters: gpsSpeed.map { $0 * (actualSeconds - previousSeconds) },
+                    fallbackSource: gpsSpeed == nil ? nil : .gps,
                     rotationMagnitudeDegrees: motion.rotationDegrees,
                     accelerationRmsG: motion.accelerationRmsG,
-                    hasMotionContext: motion.hasSamples,
-                    hasOrientationContext: (orientation?.trueHeadingDegrees ?? -1) >= 0
+                    hasMotionContext: motion.hasSamples
                 ))
             }
             previousImage = image
@@ -118,9 +113,9 @@ enum SpatialMotionExtractor {
         )
     }
 
-    /// Returns the alignment translation that moves the newer image onto the previous image.
-    /// With a right-moving camera the scene shifts left in the new image, so this translation
-    /// points in the camera's movement direction in the upright image plane.
+    /// Returns the translation that aligns the newer image onto the previous image. This is a
+    /// 2D image-registration value only: its sign convention and relation to camera motion must
+    /// be validated on controlled recordings before it is used as a movement direction.
     private static func translationalMotion(from previous: CGImage, to current: CGImage) -> CGPoint? {
         let request = VNTranslationalImageRegistrationRequest(targetedCGImage: current, options: [:])
         let handler = VNImageRequestHandler(cgImage: previous, options: [:])
@@ -132,8 +127,9 @@ enum SpatialMotionExtractor {
     }
 
     private static func motionContext(start: Date, end: Date, samples: [SensorSample]) -> (rotationDegrees: Double, accelerationRmsG: Double, hasSamples: Bool) {
-        let interval = samples.filter { $0.timestamp >= start && $0.timestamp <= end }
-        guard !interval.isEmpty else { return (0, 0, false) }
+        let range = timeRange(samples, start: start, end: end, timestamp: { $0.timestamp })
+        guard !range.isEmpty else { return (0, 0, false) }
+        let interval = samples[range]
         let rotationSquared = interval.reduce(0.0) { $0 + $1.rotationRateMagnitudeRadS * $1.rotationRateMagnitudeRadS }
         let rotationRateRms = sqrt(rotationSquared / Double(interval.count))
         let accelerationSquared = interval.reduce(0.0) { $0 + $1.userAccelerationMagnitudeG * $1.userAccelerationMagnitudeG }
@@ -144,58 +140,52 @@ enum SpatialMotionExtractor {
         )
     }
 
-    private static func nearestOrientation(to timestamp: Date, in samples: [OrientationSample]) -> OrientationSample? {
-        guard !samples.isEmpty else { return nil }
-        let target = timestamp.timeIntervalSince1970
-        var low = 0
-        var high = samples.count
-        while low < high {
-            let middle = (low + high) / 2
-            if samples[middle].timestamp.timeIntervalSince1970 < target { low = middle + 1 } else { high = middle }
-        }
-        if low == 0 { return samples[0] }
-        if low == samples.count { return samples[samples.count - 1] }
-        return abs(samples[low - 1].timestamp.timeIntervalSince1970 - target) <= abs(samples[low].timestamp.timeIntervalSince1970 - target) ? samples[low - 1] : samples[low]
-    }
-
-    private static func gpsContext(start: Date, end: Date, samples: [LocationSample]) -> (validSpeedMetersPerSecond: Double?, courseDegrees: Double?) {
-        let interval = samples.filter { $0.timestamp >= start && $0.timestamp <= end }
-        let velocities = interval.map(\.speed).filter { $0.isFinite && $0 >= 0 }
-        let course = interval.reversed().first { $0.course.isFinite && $0.course >= 0 }?.course
-        if !velocities.isEmpty {
-            return (velocities.reduce(0, +) / Double(velocities.count), course)
-        }
+    private static func gpsSpeedContext(start: Date, end: Date, samples: [LocationSample]) -> Double? {
+        let range = timeRange(samples, start: start, end: end, timestamp: { $0.timestamp })
+        let velocities = samples[range].map(\.speed).filter { $0.isFinite && $0 >= 0 }
+        if !velocities.isEmpty { return velocities.reduce(0, +) / Double(velocities.count) }
         // A 1 Hz GPS stream can miss a half-second registration interval; borrow the nearest fix only.
         let midpoint = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
-        guard let nearest = nearestLocation(to: midpoint, in: samples),
+        guard let nearest = nearestSample(to: midpoint, in: samples, timestamp: { $0.timestamp }),
               nearest.speed.isFinite, nearest.speed >= 0,
-              abs(nearest.timestamp.timeIntervalSince(midpoint)) <= 1.5 else { return (nil, course) }
-        return (nearest.speed, course ?? (nearest.course.isFinite && nearest.course >= 0 ? nearest.course : nil))
-    }
-
-    private static func nearestLocation(to timestamp: Date, in samples: [LocationSample]) -> LocationSample? {
-        guard !samples.isEmpty else { return nil }
-        let target = timestamp.timeIntervalSince1970
-        var low = 0
-        var high = samples.count
-        while low < high {
-            let middle = (low + high) / 2
-            if samples[middle].timestamp.timeIntervalSince1970 < target { low = middle + 1 } else { high = middle }
-        }
-        if low == 0 { return samples[0] }
-        if low == samples.count { return samples[samples.count - 1] }
-        return abs(samples[low - 1].timestamp.timeIntervalSince1970 - target) <= abs(samples[low].timestamp.timeIntervalSince1970 - target) ? samples[low - 1] : samples[low]
+              abs(nearest.timestamp.timeIntervalSince(midpoint)) <= 1.5 else { return nil }
+        return nearest.speed
     }
 
     private static func meanDepth(start: Date, end: Date, midpoint: Date, in depth: DepthRecordingIndexDocument?) -> Double? {
         guard let depth else { return nil }
-        let inInterval = depth.frames.filter { $0.timestamp >= start && $0.timestamp <= end }.compactMap(\.meanDepthMeters)
-        if !inInterval.isEmpty {
-            return inInterval.reduce(0, +) / Double(inInterval.count)
-        }
-        let nearest = depth.frames.min { abs($0.timestamp.timeIntervalSince(midpoint)) < abs($1.timestamp.timeIntervalSince(midpoint)) }
-        guard let nearest, abs(nearest.timestamp.timeIntervalSince(midpoint)) <= 0.25 else { return nil }
+        let range = timeRange(depth.frames, start: start, end: end, timestamp: { $0.timestamp })
+        let inInterval = depth.frames[range].compactMap(\.meanDepthMeters)
+        if !inInterval.isEmpty { return inInterval.reduce(0, +) / Double(inInterval.count) }
+        guard let nearest = nearestSample(to: midpoint, in: depth.frames, timestamp: { $0.timestamp }),
+              abs(nearest.timestamp.timeIntervalSince(midpoint)) <= 0.25 else { return nil }
         return nearest.meanDepthMeters
+    }
+
+    /// The capture sidecars are chronological. Binary-search the inclusive [start, end] range so
+    /// each of the up-to-119 intervals does not scan all 50,000 possible samples.
+    private static func timeRange<T>(_ samples: [T], start: Date, end: Date, timestamp: (T) -> Date) -> Range<Int> {
+        let lower = firstIndex(in: samples) { timestamp($0) >= start }
+        let upper = firstIndex(in: samples) { timestamp($0) > end }
+        return lower..<max(lower, upper)
+    }
+
+    private static func firstIndex<T>(in samples: [T], where predicate: (T) -> Bool) -> Int {
+        var low = 0
+        var high = samples.count
+        while low < high {
+            let middle = (low + high) / 2
+            if predicate(samples[middle]) { high = middle } else { low = middle + 1 }
+        }
+        return low
+    }
+
+    private static func nearestSample<T>(to date: Date, in samples: [T], timestamp: (T) -> Date) -> T? {
+        guard !samples.isEmpty else { return nil }
+        let upper = firstIndex(in: samples) { timestamp($0) >= date }
+        if upper == 0 { return samples[0] }
+        if upper == samples.count { return samples[samples.count - 1] }
+        return abs(timestamp(samples[upper - 1]).timeIntervalSince(date)) <= abs(timestamp(samples[upper]).timeIntervalSince(date)) ? samples[upper - 1] : samples[upper]
     }
 
     private static func focalLength(for image: CGImage, depth: DepthRecordingIndexDocument?) -> (pixels: Double, isApproximate: Bool)? {
