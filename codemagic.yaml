@@ -1,5 +1,86 @@
+# FieldCam unsigned IPA build for Codemagic.
+#
+# Manual only: there is intentionally no `triggering:` block, so Codemagic will
+# not run this on pushes. Connect DSH-user-2312/fieldcam in Codemagic, choose
+# the `fieldcam-unsigned-ipa` workflow, and press "Start new build".
+#
+# This mirrors .github/workflows/unsigned-ipa.yml: build the production app for
+# device with code signing disabled, then package Payload/FieldCam.app as an
+# unsigned IPA. It needs no certificates, provisioning profiles, or Apple API
+# keys. The signed-installable IPA still has to be re-signed by the user.
+
 workflows:
-  hello-world:
-    name: Hello world workflow
+  fieldcam-unsigned-ipa:
+    name: FieldCam unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      xcode: 16.4
+      vars:
+        XCODE_PROJECT: "FieldCam.xcodeproj"
+        XCODE_TARGET: "FieldCam"
+        IPA_NAME: "FieldCam-unsigned.ipa"
+
     scripts:
-        - echo "Hello World!"
+      - name: Show toolchain and project
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          xcodebuild -version
+          swift --version
+          test -f "$XCODE_PROJECT/project.pbxproj"
+
+      - name: Build production app for device without signing
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          BUILD_DIR="$HOME/build/fieldcam"
+          rm -rf "$BUILD_DIR"
+          mkdir -p "$BUILD_DIR"
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -target "$XCODE_TARGET" \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$BUILD_DIR/sym" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Verify and package unsigned IPA
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          BUILD_DIR="$HOME/build/fieldcam"
+          APP_PATH="$(find "$BUILD_DIR/sym" -type d -name FieldCam.app -print -quit)"
+          if [ -z "$APP_PATH" ] || [ ! -f "$APP_PATH/FieldCam" ]; then
+            echo "FieldCam.app or its executable was not produced" >&2
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+          lipo -info "$APP_PATH/FieldCam"
+          if ! lipo -archs "$APP_PATH/FieldCam" | tr ' ' '\n' | grep -qx arm64; then
+            echo "FieldCam executable is not arm64" >&2
+            exit 1
+          fi
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")"
+          BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")"
+          MIN_IOS="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_PATH/Info.plist")"
+          echo "Bundle: $BUNDLE_ID"
+          echo "Version: $VERSION ($BUILD_NUMBER), minimum iOS $MIN_IOS"
+          test "$BUNDLE_ID" = "com.fieldcam.app"
+          test "$MIN_IOS" = "17.0"
+          rm -rf "$BUILD_DIR/ipa"
+          mkdir -p "$BUILD_DIR/ipa/Payload"
+          cp -R "$APP_PATH" "$BUILD_DIR/ipa/Payload/FieldCam.app"
+          cd "$BUILD_DIR/ipa"
+          zip -qry "$IPA_NAME" Payload
+          shasum -a 256 "$IPA_NAME" | tee "$IPA_NAME.sha256"
+          unzip -l "$IPA_NAME"
+
+    artifacts:
+      - $HOME/build/fieldcam/ipa/*.ipa
+      - $HOME/build/fieldcam/ipa/*.sha256
