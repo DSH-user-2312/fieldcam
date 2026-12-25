@@ -25,8 +25,24 @@ public enum CaptureStorageBudget {
 
     /// The same requirement when the caller has only the live recording counters.
     public static func requiredFreeBytes(videoBytes: Int64, depthBytes: Int64, telemetryBytes: Int64) -> Int64 {
-        let payload = saturatedAdd(max(0, videoBytes), max(0, depthBytes))
+        let payload = adding(max(0, videoBytes), max(0, depthBytes))
         return requiredFreeBytes(payloadBytes: payload, telemetryBytes: telemetryBytes)
+    }
+
+    /// Up-front budget for `save`: the archive copy plus the worst-case staging copy (when a
+    /// filesystem cannot hard-link and must copy), plus the same telemetry/fixed headroom.
+    public static func requiredFreeBytesIncludingStagingCopy(payloadBytes: Int64, telemetryBytes: Int64) -> Int64 {
+        let payload = max(0, payloadBytes)
+        return adding(requiredFreeBytes(payloadBytes: payload, telemetryBytes: telemetryBytes), payload)
+    }
+
+    public static func requiredFreeBytesIncludingStagingCopy(for draft: CaptureDraft) -> Int64 {
+        requiredFreeBytesIncludingStagingCopy(payloadBytes: payloadBytes(for: draft), telemetryBytes: telemetryBytes(for: draft))
+    }
+
+    public static func requiredFreeBytesIncludingStagingCopy(videoBytes: Int64, depthBytes: Int64, telemetryBytes: Int64) -> Int64 {
+        let payload = adding(max(0, videoBytes), max(0, depthBytes))
+        return requiredFreeBytesIncludingStagingCopy(payloadBytes: payload, telemetryBytes: telemetryBytes)
     }
 
     /// Size of the file-backed or in-memory payload that will be written into the archive.
@@ -38,10 +54,10 @@ public enum CaptureStorageBudget {
             total = Int64(draft.mediaData.count)
         }
         if draft.kind == .video, draft.options.recordLiDARDepth, let depth = draft.depthRecording {
-            total = saturatedAdd(total, Int64(depth.expectedByteLength))
+            total = adding(total, Int64(depth.expectedByteLength))
         }
         if let thumbnail = draft.thumbnailJPEG {
-            total = saturatedAdd(total, Int64(thumbnail.count))
+            total = adding(total, Int64(thumbnail.count))
         }
         return total
     }
@@ -50,7 +66,7 @@ public enum CaptureStorageBudget {
         guard let log = draft.telemetryLog else { return 0 }
         var total: Int64 = 0
         for url in log.allFileURLs {
-            total = saturatedAdd(total, fileSize(at: url))
+            total = adding(total, fileSize(at: url))
         }
         return total
     }
@@ -66,7 +82,8 @@ public enum CaptureStorageBudget {
         return size.int64Value
     }
 
-    private static func saturatedAdd(_ lhs: Int64, _ rhs: Int64) -> Int64 {
+    /// Saturating Int64 addition shared by storage accounting and live recording counters.
+    public static func adding(_ lhs: Int64, _ rhs: Int64) -> Int64 {
         let (sum, overflow) = lhs.addingReportingOverflow(rhs)
         return overflow ? Int64.max : sum
     }

@@ -225,6 +225,14 @@ public final class CaptureLibrary {
         defer { Self.mutationLock.unlock() }
         progress?(0.01)
         let pendingURL = pendingDirectoryURL.appendingPathComponent(draft.id.uuidString, isDirectory: true)
+        // Check before staging: a filesystem without hard-link support copies the payload while
+        // staging, then the ZIP needs another copy. If even that worst case does not fit, try a
+        // link-only snapshot solely to preserve the capture, then fail before writing the archive.
+        let budget = CaptureStorageBudget.requiredFreeBytesIncludingStagingCopy(for: draft)
+        if let availableCapacity, let availableBytes = availableCapacity(), availableBytes < budget {
+            try? PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL, allowCopy: false)
+            throw CaptureLibraryError.insufficientStorage(requiredBytes: budget, availableBytes: availableBytes)
+        }
         try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
         let stagedDraft = try PendingCaptureStaging.loadDraft(from: pendingURL)
         return try publishStagedCapture(

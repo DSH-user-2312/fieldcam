@@ -23,8 +23,8 @@ struct RootView: View {
             }
             .alert(item: $app.pendingCrashReport) { report in
                 Alert(
-                    title: Text("FieldCam closed unexpectedly"),
-                    message: Text("The previous foreground session ended without a normal background transition. Would you like to open a prefilled GitHub bug report with app/device details and a short diagnostic log? You can review it before submitting."),
+                    title: Text("FieldCam ended unexpectedly"),
+                    message: Text("FieldCam did not finish its previous foreground session normally. Would you like to open a prefilled GitHub bug report with app/device details and a short diagnostic log? You can review it before submitting."),
                     primaryButton: .default(Text("Report Bug")) { app.reportPendingCrash() },
                     secondaryButton: .cancel(Text("Not Now")) { app.dismissPendingCrashReport() }
                 )

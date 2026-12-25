@@ -102,14 +102,18 @@ public final class DiagnosticJournal: @unchecked Sendable {
         try? fm.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         var combined = (try? Data(contentsOf: eventsURL)) ?? Data()
         combined.append(data)
-        if combined.count > maximumLogBytes {
-            var suffix = combined.subdata(in: (combined.count - maximumLogBytes)..<combined.count)
-            if let newline = suffix.firstIndex(of: 0x0A), newline + 1 < suffix.count {
-                suffix = suffix.subdata(in: (newline + 1)..<suffix.count)
-            }
-            combined = suffix
+        try? boundedLogData(combined).write(to: eventsURL, options: .atomic)
+    }
+
+    /// One cap used by every write path, including the launch header. Old bytes are dropped at a
+    /// line boundary so a record is never left partially written at the front of the log.
+    private func boundedLogData(_ data: Data) -> Data {
+        guard data.count > maximumLogBytes else { return data }
+        var suffix = data.subdata(in: (data.count - maximumLogBytes)..<data.count)
+        if let newline = suffix.firstIndex(of: 0x0A), newline + 1 < suffix.count {
+            suffix = suffix.subdata(in: (newline + 1)..<suffix.count)
         }
-        try? combined.write(to: eventsURL, options: .atomic)
+        return suffix
     }
 
     private func writeMarkerLocked(_ info: DiagnosticSessionInfo) {
@@ -144,7 +148,7 @@ public final class DiagnosticJournal: @unchecked Sendable {
             }
         }
         let header = ["[\(DateCoding.iso8601String(from: info.startedAt))] [INFO] [session] launch \(info.appVersion) (\(info.appBuild)) \(info.model) \(info.systemName) \(info.systemVersion) session=\(info.sessionID.uuidString)", ""].joined(separator: "\n")
-        try? Data(header.utf8).write(to: eventsURL, options: .atomic)
+        try? boundedLogData(Data(header.utf8)).write(to: eventsURL, options: .atomic)
         writeMarkerLocked(info)
         return report
     }
@@ -178,11 +182,11 @@ public final class DiagnosticJournal: @unchecked Sendable {
 
     private func makeCrashReport(previous info: DiagnosticSessionInfo, previousLog: String) -> DiagnosticCrashReport {
         let detected = Date()
-        let title = "Bug report: FieldCam closed unexpectedly during a session (\(info.appVersion) build \(info.appBuild))"
+        let title = "Bug report: FieldCam ended unexpectedly during its last session (\(info.appVersion) build \(info.appBuild))"
         let header = [
             "## What happened?",
             "",
-            "FieldCam closed unexpectedly during the previous foreground session.",
+            "FieldCam did not finish its previous foreground session normally.",
             "",
             "## App diagnostics",
             "- App: FieldCam \(info.appVersion) (\(info.appBuild))",
@@ -202,8 +206,9 @@ public final class DiagnosticJournal: @unchecked Sendable {
         ].joined(separator: "\n")
         let budget = max(0, maximumIssueBodyCharacters - header.count - footer.count)
         let excerpt = String(previousLog.suffix(budget))
-        var body = header + excerpt + footer
-        if body.count > maximumIssueBodyCharacters { body = String(body.suffix(maximumIssueBodyCharacters)) }
+        // If the configured cap is tighter than the fixed header/footer, keep the app/device
+        // context at the start rather than cutting off the front of the report.
+        let body = String((header + excerpt + footer).prefix(maximumIssueBodyCharacters))
         return DiagnosticCrashReport(detectedAt: detected, title: title, body: body)
     }
 }

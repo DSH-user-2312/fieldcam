@@ -797,6 +797,15 @@ final class FieldCamCoreTests: XCTestCase {
         let thirtyMiB: Int64 = 30 * 1024 * 1024
         XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: 1_000, depthBytes: 2_000, telemetryBytes: thirtyMiB), 3_000 + thirtyMiB * 6)
         XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: -1, depthBytes: -2, telemetryBytes: -3), headroom)
+        XCTAssertEqual(CaptureStorageBudget.adding(Int64.max, 1), Int64.max)
+        XCTAssertEqual(CaptureStorageBudget.adding(Int64.max, -1), Int64.max - 1)
+        XCTAssertEqual(CaptureStorageBudget.requiredFreeBytesIncludingStagingCopy(videoBytes: 1_000, depthBytes: 2_000, telemetryBytes: 0), 3_000 + headroom + 3_000)
+        let hugeFrames = [
+            DepthFrameMetadata(index: 0, timestamp: isoAnchor, presentationTimeSeconds: nil, byteOffset: 0, byteLength: Int.max, minDepthMeters: nil, maxDepthMeters: nil, meanDepthMeters: nil),
+            DepthFrameMetadata(index: 1, timestamp: isoAnchor, presentationTimeSeconds: nil, byteOffset: Int.max, byteLength: 1, minDepthMeters: nil, maxDepthMeters: nil, meanDepthMeters: nil)
+        ]
+        let hugeDepth = DepthRecordingInput(frameFileURL: URL(fileURLWithPath: "/unused"), width: 2, height: 2, accuracy: nil, quality: nil, isFiltered: false, intrinsics: nil, frames: hugeFrames)
+        XCTAssertEqual(hugeDepth.expectedByteLength, Int.max)
         XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: Int64.max, depthBytes: 1, telemetryBytes: 0), Int64.max)
         XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: Int64.max, depthBytes: Int64.max, telemetryBytes: Int64.max), Int64.max)
     }
@@ -835,6 +844,10 @@ final class FieldCamCoreTests: XCTestCase {
             CaptureStorageBudget.requiredFreeBytes(for: draft),
             CaptureStorageBudget.requiredFreeBytes(payloadBytes: payload, telemetryBytes: logBytes)
         )
+        XCTAssertEqual(
+            CaptureStorageBudget.requiredFreeBytesIncludingStagingCopy(for: draft),
+            CaptureStorageBudget.requiredFreeBytes(payloadBytes: payload, telemetryBytes: logBytes) + payload
+        )
         // Depth is ignored for photo drafts and when the opt-in toggle is off.
         var photo = draft; photo.kind = .photo
         XCTAssertEqual(CaptureStorageBudget.payloadBytes(for: photo), baseBytes)
@@ -859,20 +872,24 @@ final class FieldCamCoreTests: XCTestCase {
         var draft = makeDraft(id: id, kind: .video, options: CaptureOptions(videoEnabled: true, recordLiDARDepth: true))
         draft.depthRecording = depth
         let required = CaptureStorageBudget.requiredFreeBytes(for: draft)
-        var available = required - 1
+        let fullBudget = CaptureStorageBudget.requiredFreeBytesIncludingStagingCopy(for: draft)
+        XCTAssertGreaterThan(fullBudget, required)
+        var available = fullBudget - 1
         let library = try CaptureLibrary(rootURL: root)
 
         XCTAssertThrowsError(try library.save(draft: draft, availableCapacity: { available })) { error in
             guard case CaptureLibraryError.insufficientStorage(let requiredBytes, let availableBytes) = error else {
                 return XCTFail("expected insufficientStorage, got \(error)")
             }
-            XCTAssertEqual(requiredBytes, required)
+            XCTAssertEqual(requiredBytes, fullBudget)
             XCTAssertEqual(availableBytes, available)
         }
         XCTAssertEqual(library.pendingCaptureCount, 1)
         XCTAssertTrue(library.records.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: library.zipURL(forID: id).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.pendingDirectoryURL.appendingPathComponent(id.uuidString).appendingPathComponent("pending.json").path))
 
+        available = required - 1
         let blocked = library.recoverPendingCaptures(availableCapacity: { available })
         XCTAssertEqual(blocked.recoveredCount, 0)
         XCTAssertEqual(blocked.failedCaptureIDs, [id])
@@ -906,7 +923,8 @@ final class FieldCamCoreTests: XCTestCase {
         )
         let second = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
         let report = try XCTUnwrap(second.beginSession(secondInfo))
-        XCTAssertTrue(report.title.contains("closed unexpectedly"))
+        XCTAssertTrue(report.title.contains("ended unexpectedly"))
+        XCTAssertTrue(report.body.hasPrefix("## What happened?"))
         XCTAssertTrue(report.body.contains("Test iPhone"))
         XCTAssertTrue(report.body.contains("started depth=true mode=video"))
         XCTAssertLessThanOrEqual(report.body.count, 700)
@@ -927,6 +945,15 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertFalse(logText.contains("message 0 "))
         third.clearLogs()
         XCTAssertFalse(FileManager.default.fileExists(atPath: logURL.path))
+
+        // Background is clean, but a resumed foreground session that vanishes must be detected again.
+        third.markSessionEndedCleanly(reason: "test background")
+        let fourth = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
+        XCTAssertNil(fourth.beginSession(secondInfo))
+        fourth.markSessionEndedCleanly(reason: "entered background")
+        fourth.markSessionActive()
+        let fifth = DiagnosticJournal(directoryURL: dir, maximumLogBytes: 512, maximumIssueBodyCharacters: 1_200)
+        XCTAssertNotNil(fifth.beginSession(secondInfo))
     }
 
     func testLibraryRecoversFromCorruptIndex() throws {

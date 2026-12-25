@@ -77,9 +77,14 @@ final class AppEnvironment: ObservableObject {
             URLQueryItem(name: "title", value: report.title),
             URLQueryItem(name: "body", value: report.body)
         ]
-        if let url = components?.url { UIApplication.shared.open(url) }
-        DiagnosticJournal.shared.acknowledgeCrashReport()
-        pendingCrashReport = nil
+        guard let url = components?.url else { return }
+        UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+            guard opened else { return }
+            Task { @MainActor [weak self] in
+                DiagnosticJournal.shared.acknowledgeCrashReport()
+                if self?.pendingCrashReport?.id == report.id { self?.pendingCrashReport = nil }
+            }
+        }
     }
 
     func dismissPendingCrashReport() {

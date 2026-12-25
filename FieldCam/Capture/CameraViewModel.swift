@@ -865,8 +865,12 @@ final class CameraViewModel: ObservableObject {
 
     /// Stops before the volume is full so there is room to finish the video and build the ZIP.
     private func checkRecordingStorage() {
-        let url = FileManager.default.temporaryDirectory
-        guard let freeBytes = DeviceStorage.availableBytes(at: url) else { return }
+        let recordingURL = FileManager.default.temporaryDirectory
+        let libraryURL = app?.library.library.rootURL ?? recordingURL
+        // The movie is written in temp and then staged/archived in the library. Require room on
+        // both volumes; normally they are the same app-container volume.
+        let capacities = [recordingURL, libraryURL].compactMap { DeviceStorage.availableBytes(at: $0) }
+        guard let freeBytes = capacities.min() else { return }
         let videoBytes = camera.recordingFileSizeBytes
         // Depth is streamed uncompressed and can dwarf the movie; it must be counted both as
         // live input and as a second copy in the final ZIP. The same is true for long telemetry.
@@ -875,10 +879,11 @@ final class CameraViewModel: ObservableObject {
         if let log = telemetryRecorder?.log {
             for file in log.allFileURLs {
                 let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
-                telemetryBytes += (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+                let bytes = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+                telemetryBytes = CaptureStorageBudget.adding(telemetryBytes, bytes)
             }
         }
-        let required = CaptureStorageBudget.requiredFreeBytes(
+        let required = CaptureStorageBudget.requiredFreeBytesIncludingStagingCopy(
             videoBytes: videoBytes, depthBytes: depthBytes, telemetryBytes: telemetryBytes
         )
         guard freeBytes < required else { return }

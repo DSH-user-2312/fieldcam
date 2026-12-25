@@ -60,7 +60,10 @@ public struct DepthRecordingInput: Codable, Equatable, Sendable {
     }
 
     public var expectedByteLength: Int {
-        frames.reduce(0) { $0 + $1.byteLength }
+        frames.reduce(0) { partial, frame in
+            let (sum, overflow) = partial.addingReportingOverflow(frame.byteLength)
+            return overflow ? Int.max : sum
+        }
     }
 }
 

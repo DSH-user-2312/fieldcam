@@ -61,7 +61,7 @@ enum PendingCaptureStaging {
     static let telemetryDirectoryName = "telemetry"
     static let depthFileName = "depth_frames.bin"
 
-    static func stage(draft: CaptureDraft, directoryURL: URL) throws {
+    static func stage(draft: CaptureDraft, directoryURL: URL, allowCopy: Bool = true) throws {
         let fm = FileManager.default
         // Never replace an existing recoverable snapshot. Build a sibling and promote only when complete.
         guard !fm.fileExists(atPath: directoryURL.path) else { throw PendingCaptureStagingError.pendingAlreadyExists }
@@ -73,7 +73,7 @@ enum PendingCaptureStaging {
             let mediaURL = stagingURL.appendingPathComponent(mediaFileName)
             if let source = draft.mediaFileURL {
                 guard fm.fileExists(atPath: source.path) else { throw PendingCaptureStagingError.missingSource(source.lastPathComponent) }
-                try linkOrCopy(from: source, to: mediaURL)
+                try linkOrCopy(from: source, to: mediaURL, allowCopy: allowCopy)
             } else {
                 guard !draft.mediaData.isEmpty else { throw CaptureBuilderError.emptyMedia }
                 try draft.mediaData.write(to: mediaURL, options: .atomic)
@@ -85,7 +85,7 @@ enum PendingCaptureStaging {
                 let telemetryDirectory = stagingURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
                 try fm.createDirectory(at: telemetryDirectory, withIntermediateDirectories: true)
                 for source in log.allFileURLs where fm.fileExists(atPath: source.path) {
-                    try linkOrCopy(from: source, to: telemetryDirectory.appendingPathComponent(source.lastPathComponent))
+                    try linkOrCopy(from: source, to: telemetryDirectory.appendingPathComponent(source.lastPathComponent), allowCopy: allowCopy)
                 }
                 staged.telemetryLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
             }
@@ -93,7 +93,7 @@ enum PendingCaptureStaging {
             if var depth = draft.depthRecording {
                 guard fm.fileExists(atPath: depth.frameFileURL.path) else { throw PendingCaptureStagingError.missingSource(depth.frameFileURL.lastPathComponent) }
                 let destination = stagingURL.appendingPathComponent(depthFileName)
-                try linkOrCopy(from: depth.frameFileURL, to: destination)
+                try linkOrCopy(from: depth.frameFileURL, to: destination, allowCopy: allowCopy)
                 depth.frameFileURL = destination
                 staged.depthRecording = depth
             }
@@ -141,12 +141,13 @@ enum PendingCaptureStaging {
         return draft
     }
 
-    private static func linkOrCopy(from source: URL, to destination: URL) throws {
+    private static func linkOrCopy(from source: URL, to destination: URL, allowCopy: Bool = true) throws {
         let fm = FileManager.default
         if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
         do {
             try fm.linkItem(at: source, to: destination)
         } catch {
+            guard allowCopy else { throw error }
             try fm.copyItem(at: source, to: destination)
         }
     }
