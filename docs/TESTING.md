@@ -14,7 +14,7 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **31 tests are defined; 29/29 passed** in Codemagic build #5 (macOS, Xcode 16.4) for `4b97ff1`, including the phase-2 depth and phase-3 velocity tests. The two new pending-recovery and build-progress tests await the next Codemagic run. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #5 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
+| Swift core unit tests | **31/31 passed** in [Codemagic build #7](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e6d072ec2fb6a1d44d759) (macOS, Xcode 16.4) for `33f6102`, including the phase-2 depth, phase-3 velocity, pending-recovery and build-progress tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #7 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **66/66 files, exit code 0** (includes pending-capture and phase-3 files) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 31 XCTest cases. **29/29 passed in Codemagic build #5** (macOS, Xcode 16.4), including the phase-2 depth and phase-3 velocity tests. The two new pending-recovery and build-progress tests await the next Codemagic run. Test names:
+`swift test` contains 31 XCTest cases. **All 31 passed in Codemagic build #7** (macOS, Xcode 16.4), including the phase-2 depth, phase-3 velocity, pending-recovery and build-progress tests. Test names:
 
 | Area | Tests |
 |---|---|
@@ -114,9 +114,8 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. Codemagic build #5 (macOS 15, Xcode 16.4 / Swift
-6.1.2) passed all 29 tests then defined, including phase 2/3; the two new recovery/progress tests
-await the next Codemagic run. `SensorSimulator.swift` is part of the core package and the virtual
+byte formats, not Apple-platform runtime behavior. Codemagic build #7 (macOS 15, Xcode 16.4 / Swift 6.1.2) passed all 31 defined tests, including
+phase 2/3 and the new recovery/progress tests. `SensorSimulator.swift` is part of the core package and the virtual
 app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
@@ -584,6 +583,8 @@ Simulator XCUITests, 30/30 simulator-capture checks, then the arm64 device build
 It took 6m22s. The unsigned IPA is 2,606,441 bytes with SHA-256
 `c8f2299cbba9a2b1b34de9920ccae985f94dc68dae68fe40a196f29a727b4832`; see
 [build #5](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e56e52ec2fb6a1d44ccff).
+
+The next green test-enabled build, [#7](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e6d072ec2fb6a1d44d759) at `33f6102`, passed **31/31** FieldCamCore tests (including both new #30 tests), 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. It took 10m4s. The unsigned IPA is 2,649,917 bytes with SHA-256 `39cce50a5502c95f245ed51506f19e76e5b0f71cad9ff27bd105e91e02ee3123`. Its evidence ZIP has 107 CRC-clean entries. That artifact identified itself as 1.3.0 (23); the source version was bumped to 1.4.0 (24) for the subsequent release build. No physical LiDAR device validation was performed.
 
 Earlier Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
 SUCCEEDED **`, unsigned IPA 2,606,441 bytes, SHA-256
