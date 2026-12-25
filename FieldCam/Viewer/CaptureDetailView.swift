@@ -90,7 +90,7 @@ struct CaptureDetailView: View {
 
     private var availableTabs: [DetailTab] {
         var tabs: [DetailTab] = [.overview]
-        if currentRecord.hasLocation && currentRecord.hasSensors { tabs.append(.analysis) }
+        if currentRecord.kind == .video || (currentRecord.hasLocation && currentRecord.hasSensors) { tabs.append(.analysis) }
         if currentRecord.hasLocation { tabs.append(.location) }
         if currentRecord.hasOrientation { tabs.append(.heading) }
         if currentRecord.hasSensors { tabs.append(.motion) }
@@ -379,7 +379,12 @@ struct CaptureDetailView: View {
             case .overview:
                 OverviewTabView(manifest: loaded.manifest, zipByteSize: currentRecord.zipByteSize)
             case .analysis:
-                AltitudeAnalysisTabView(loaded: loaded, model: model, onAnalyze: runAltitudeAnalysis)
+                VStack(alignment: .leading, spacing: 16) {
+                    AltitudeAnalysisTabView(loaded: loaded, model: model, onAnalyze: runAltitudeAnalysis)
+                    if loaded.manifest.kind == .video {
+                        SpatialAnalysisTabView(loaded: loaded, model: model, onAnalyze: runSpatialAnalysis)
+                    }
+                }
             case .location:
                 LocationTabView(loaded: loaded)
             case .heading:
@@ -423,6 +428,19 @@ struct CaptureDetailView: View {
                 guard let newSize = try await model.analyzeAltitude() else { return }
                 try library.syncArchiveByteSize(id: record.id, byteSize: newSize)
                 app.showToast("Reconstructed altitude saved", style: .success, icon: "chart.line.uptrend.xyaxis")
+            } catch {
+                app.showToast(error.localizedDescription, style: .error)
+            }
+        }
+    }
+
+    private func runSpatialAnalysis() {
+        guard !model.isAnalyzingSpatial else { return }
+        Task {
+            do {
+                guard let newSize = try await model.analyzeSpatial() else { return }
+                try library.syncArchiveByteSize(id: record.id, byteSize: newSize)
+                app.showToast("Reconstructed motion saved", style: .success, icon: "figure.run")
             } catch {
                 app.showToast(error.localizedDescription, style: .error)
             }
@@ -798,7 +816,9 @@ struct FilesTabView: View {
         case "orientation-json", "orientation-csv", "heading-csv": return ("location.north.fill", Theme.sky, "Orientation / heading")
         case "sensors-json", "sensors-csv", "sensors-summary": return ("waveform.path.ecg", Theme.violet, "Motion sensors")
         case "estimated-velocity-json", "estimated-velocity-csv", "estimated-velocity-summary": return ("figure.walk.motion", Theme.accent, "Estimated speed (no GPS)")
-        case "reconstructed-altitude-json", "reconstructed-altitude-csv", "spatial-analysis-summary": return ("chart.line.uptrend.xyaxis", Theme.teal, "Derived altitude analysis")
+        case "reconstructed-altitude-json", "reconstructed-altitude-csv": return ("chart.line.uptrend.xyaxis", Theme.teal, "Derived altitude analysis")
+        case "reconstructed-velocity-json", "reconstructed-velocity-csv": return ("figure.run", Theme.accent, "Derived motion reconstruction")
+        case "spatial-analysis-summary": return ("chart.bar.doc.horizontal", Theme.accent, "Derived analysis summary")
         case "depth-index": return ("cube.transparent", Theme.teal, "LiDAR depth index")
         case "depth-frames": return ("cube.fill", Theme.sky, "LiDAR depth frames")
         case "metadata": return ("info.circle.fill", Theme.accent, "App / ZIP metadata")

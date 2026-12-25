@@ -938,7 +938,8 @@ extension CameraController: AVCaptureDepthDataOutputDelegate {
                     directoryURL: directory, width: width, height: height,
                     accuracy: String(describing: depthData.depthDataAccuracy),
                     quality: String(describing: depthData.depthDataQuality),
-                    isFiltered: depthData.isDepthDataFiltered, intrinsics: nil
+                    isFiltered: depthData.isDepthDataFiltered,
+                    intrinsics: Self.depthIntrinsics(from: depthData)
                 )
             } catch {
                 depthRecordingActive = false
@@ -958,6 +959,23 @@ extension CameraController: AVCaptureDepthDataOutputDelegate {
         }
         _ = output
         _ = connection
+    }
+
+    private static func depthIntrinsics(from depthData: AVDepthData) -> DepthCameraIntrinsics? {
+        guard let calibration = depthData.cameraCalibrationData else { return nil }
+        let matrix = calibration.intrinsicMatrix
+        let reference = calibration.intrinsicMatrixReferenceDimensions
+        guard reference.width > 0, reference.height > 0 else { return nil }
+        let fx = Double(matrix.columns.0.x)
+        let fy = Double(matrix.columns.1.y)
+        let cx = Double(matrix.columns.2.x)
+        let cy = Double(matrix.columns.2.y)
+        guard fx.isFinite, fy.isFinite, cx.isFinite, cy.isFinite, fx > 0, fy > 0 else { return nil }
+        return DepthCameraIntrinsics(
+            fxPixels: fx, fyPixels: fy, cxPixels: cx, cyPixels: cy,
+            referenceWidth: Int(reference.width.rounded()),
+            referenceHeight: Int(reference.height.rounded())
+        )
     }
 
     private static func depthMillimetres(from buffer: CVPixelBuffer) -> [UInt16]? {

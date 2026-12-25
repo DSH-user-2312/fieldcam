@@ -14,10 +14,10 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **27/27 passed** (macOS CI; Xcode 16.4 / Swift 6.1.2). The [previous run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) |
+| Swift core unit tests | **29 tests are present; 25/25 last passed** in macOS CI (Xcode 16.4 / Swift 6.1.2) before the four phase-2 depth and phase-3 velocity tests were added. Those four are queued for the next macOS run. The [historical run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **62/62 files, exit code 0** | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **65/65 files, exit code 0** (includes 3 phase-3 files) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` executed 27 XCTest cases with zero failures; the full test log is archived. Test names:
+`swift test` contains 29 XCTest cases. **25/25 last passed in the completed macOS CI run**; the phase-2 depth tests and phase-3 velocity tests added since then await a runner. The 25-test log is archived. Test names:
 
 | Area | Tests |
 |---|---|
@@ -109,11 +109,12 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | GPS-independent estimated velocity | `testEstimatedVelocityDatasetIsSeparateAndSummarized` |
 | Reconstructed altitude / derived archive | `testAltitudeFusionIsGPSAnchoredAndSeparate`, `testAltitudeFusionPenalizesInconsistentGPSAnchors`, `testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles` |
 | LiDAR depth storage | `testDepthFrameWriterStreamsAndIndexesFrames`, `testDepthArchiveEntriesAreWrittenOnlyWhenEnabledAndVideo` |
+| Reconstructed velocity | `testReconstructedVelocityUsesDepthScaleAndCapsGPSFallback`, `testVelocityArchiveInstallPreservesOriginalsAndMergesSummaryWithAltitude` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 27 tests also passed in the macOS 15
-GitHub Actions job with Xcode 16.4 / Swift 6.1.2. `SensorSimulator.swift` is part of the core
+byte formats, not Apple-platform runtime behavior. The same 25 tests last passed in the macOS 15
+GitHub Actions job with Xcode 16.4 / Swift 6.1.2; the four phase-2/3 tests still need that runner. `SensorSimulator.swift` is part of the core
 package and the virtual app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
@@ -175,13 +176,13 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **62 files** (45 app + 16 core + 1 UI test) returned exit code 0 with no
-diagnostics. The 45 app files are 27 shared app sources + 8 real-device sources + 10 virtual-device
-sources; the production target uses 27 + 8 + 15 core = 50, and the virtual target uses 27 + 10 + 16
-core = 53. The archived log records the command and exit code. It is a local syntax-only check;
+`swiftc -parse` over the **65 files** (47 app + 17 core + 1 UI test) returned exit code 0 with no
+diagnostics. The 47 app files are 29 shared app sources + 8 real-device sources + 10 virtual-device
+sources; the production target uses 29 + 8 + 16 core = 53, and the virtual target uses 29 + 10 + 17
+core = 56. The archived log records the command and exit code. It is a local syntax-only check;
 full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 62-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 65-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
@@ -192,9 +193,9 @@ count; CI compiles the UI test through the Xcode UI-test target.
 
 - three native targets: production `FieldCam`, virtual `FieldCamVirtualDevice`, and UI-testing
   `FieldCamUITests`, with a target dependency from the UI test to the virtual app;
-- production source phase: 50 unique files matching 27 shared app + 8 real-device + 15 core Swift
+- production source phase: 53 unique files matching 29 shared app + 8 real-device + 16 core Swift
   files on disk; it excludes the virtual-device backend and `SensorSimulator.swift`;
-- virtual source phase: 53 unique files matching 27 shared app + 10 virtual-device + 16 core Swift
+- virtual source phase: 56 unique files matching 29 shared app + 10 virtual-device + 17 core Swift
   files on disk; it excludes the real-device backend;
 - UI-test source phase: the one `FieldCamVirtualDeviceUITests.swift` file;
 - resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; both `Info.plist` files referenced
@@ -402,6 +403,20 @@ treat unchecked items as passed. Reproduce them from a clean derived-data folder
       original data are byte-identical, and the tile defaults to `Off` after Reset preferences.
       Toggle off or switch lens/camera: no depth files should be written. No LiDAR device must ever
       fabricate depth.
+- [ ] **Motion reconstruction with LiDAR:** record a short back-wide video with LiDAR depth on and
+      motion/orientation recording enabled. Open Analysis → **Analyze motion**; progress must be
+      visible and the result shows a reconstructed-speed-vs-raw-GPS chart, distance, mean speed,
+      confidence, direction and warnings. In the ZIP, `data/reconstructed_velocity.json`/`.csv`
+      and the shared `spatial_analysis_summary.json` must have `method=lidar_depth_assisted_flow`
+      intervals when depth scale was usable; inspect `estimated_speed_mps`, distances, direction,
+      confidence ≤ 0.76, `quality=fair` only above 0.55, provenance and file roles. Confirm the
+      video, depth, GPS, motion and original manifest file hashes are unchanged and the library
+      byte size updates. Recompute after Analyze altitude: both summary entries must remain.
+- [ ] **Motion fallback without LiDAR:** record a video with GPS on but no depth (or use a
+      non-LiDAR device). Run Analyze motion: usable intervals must say `gps_speed_scaled_flow`
+      / low confidence ≤ 0.32 and show the fallback warning; distance must not be labelled
+      depth-derived. With GPS off and no depth, analysis must report no usable motion and write
+      no files (no fabricated IMU-only distance). A photo must not offer the motion action.
 - [ ] Drag the live HUD around the viewfinder; confirm it clamps between the top bar and bottom
       controls, does not clip, remembers its position after changing tabs or relaunching, and
       resets with a double-tap or Settings → Reset preferences. Confirm Show live HUD still hides it.
@@ -534,8 +549,8 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The combined job runs, on macOS: the 27 core tests; the fresh five-capture harness and validator
-(176/176 and 571/571); the 62-file syntax parse; `generate_xcodeproj.py` followed by
+The combined job runs, on macOS: the 29 core tests; the fresh five-capture harness and validator
+(176/176 and 571/571); the 65-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). For pushes to `main` and

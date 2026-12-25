@@ -53,7 +53,9 @@ media, thumbnail, location data, orientation data, then sensor data.
 | `data/depth/depth_frames.bin` | optional | `application/octet-stream` | Raw depth frames as tightly packed little-endian UInt16 millimetres (zero = invalid), row-major. |
 | `data/reconstructed_altitude.json` | optional | `application/json` | Derived GPS-anchored barometric altitude reconstruction; added only after the user runs Analysis. |
 | `data/reconstructed_altitude.csv` | optional | `text/csv` | Reconstructed altitude table (fused value, GPS reference, barometer relative altitude, confidence). |
-| `data/spatial_analysis_summary.json` | optional | `application/json` | Index/provenance for post-capture spatial analyses; phase 1 has the reconstructed-altitude entry. |
+| `data/reconstructed_velocity.json` | optional | `application/json` | Derived sparse motion reconstruction: per-interval speed, direction, distance, confidence, quality and method. |
+| `data/reconstructed_velocity.csv` | optional | `text/csv` | Reconstructed motion time series (method, scale source, direction and confidence). |
+| `data/spatial_analysis_summary.json` | optional | `application/json` | Shared index/provenance; contains one entry per completed derived analysis (altitude and/or motion). |
 
 Notes:
 
@@ -78,7 +80,8 @@ Notes:
   complete technical manifest and also records the app identity inside `device`.
 - Post-capture altitude analysis (phase 1 of #29) is optional and only starts from the capture
   detail screen. It atomically rewrites the ZIP, copying every existing payload member byte-for-byte
-  and adding/replacing the three derived members above. `manifest.files` is updated with their
+  and adding/replacing its derived members. The shared `spatial_analysis_summary.json` is merged by
+  analysis kind, so running altitude never erases a motion entry (and vice versa). `manifest.files` is updated with their
   SHA-256/byte sizes and roles (`reconstructed-altitude-json`, `reconstructed-altitude-csv`,
   `spatial-analysis-summary`). Every original member is rechecked against its manifest SHA-256 and
   byte size before the archive is replaced; a mismatch aborts the rewrite. The original payload
@@ -354,7 +357,29 @@ sampleCount, startTime, endTime, quality, meanConfidence, warnings, derivedFiles
 `derivedFiles` lists the three paths above. Unsupported inputs (no valid GPS altitude, no barometer,
 or no time overlap) produce an error and no derived files. Original buffers/sidecars are only read.
 
+### Derived motion reconstruction (optional)
+
+After **Analysis → Analyze motion** on a video, FieldCam adds `data/reconstructed_velocity.json` and `.csv` and merges a `reconstructed_velocity` entry into `data/spatial_analysis_summary.json`. These are separate derived files: the original video, LiDAR depth, GPS, orientation and motion members are never edited. A video is eligible even without GPS; LiDAR depth alone is enough when usable frames remain. Without depth, usable GPS speed is required for scale and the result is explicitly low-confidence.
+
+`data/reconstructed_velocity.json` has `{ schemaVersion: 1, captureId, generatedAt, algorithm, algorithmName, algorithmVersion, dataSources, summary, samples }`. The current values are `algorithm: "depth_assisted_sparse_frame_flow"`, `algorithmVersion: "0.1-experimental"` and `algorithmName: "Depth-assisted sparse frame-flow reconstruction"`. `dataSources` records the channels actually used (for example `video.frame_pair_translation`, `video.timestamps`, `lidar.depth_mean`, `motion.rotation_and_acceleration_context`, `orientation.heading_context` and `location.gps_speed_scale`).
+
+Each `samples[]` object contains:
+
+- `timestamp` (now the interval end, on the host clock), `intervalSeconds`, `estimatedSpeedMetersPerSecond`, `distanceMeters`, `cumulativeDistanceMeters`;
+- `relativeDirectionDegrees` in the upright image frame (0° = image-up, 90° = image-right) and optional `worldDirectionDegrees` (degrees clockwise from true north: GPS course preferred, otherwise orientation true heading plus relative direction);
+- `imageTranslationXPixels`, `imageTranslationYPixels`, `imageTranslationMagnitudePixels` (Vision alignment translation), optional `depthMeters` and `focalLengthPixels`, and `focalLengthIsApproximate`;
+- `confidence` (0–1 heuristic), `quality` (`good`/`fair`/`low`; the current analyzer assigns `fair` to confident depth-scaled intervals and `low` otherwise), and `method` (`lidar_depth_assisted_flow`, `gps_speed_scaled_flow` or `pedometer_scaled_flow`).
+
+The `summary` records `sampleCount`, `videoDurationSeconds`, `analyzedDurationSeconds`, start/end timestamps, `totalDistanceMeters`, `meanSpeedMetersPerSecond`, `maximumSpeedMetersPerSecond`, confidence min/mean/max, overall `quality`, `methodCounts`, `depthBackedCount`, `gpsScaledCount`, `pedometerScaledCount`, `skippedObservationCount` and `warnings`.
+
+Algorithm: sample at most 120 frames with `AVAssetImageGenerator` (maximum edge 480 px, upright preferred transform), registering each consecutive pair with Vision's `VNTranslationalImageRegistrationRequest`; `(tx, ty)` is the translation that aligns the newer image onto the previous one. For each interval, take the mean of valid `meanDepthMeters` values from LiDAR depth-index frames whose host timestamps fall in the interval (or the nearest frame within 0.25 s). Use the mean focal length from the depth index's calibrated `intrinsics`, rescaled by the longest image edge, or label a 65° horizontal field-of-view estimate as approximate when intrinsics are absent. Depth-scaled distance is `hypot(tx, ty) / focalLengthPixels × depthMeters`; speed is distance divided by the true frame interval. Without depth, a mean of valid GPS `speed` samples in the interval (or the nearest fix within 1.5 s) times the interval provides the fallback distance. No IMU integration or inferred depth is used; if neither a depth scale nor a GPS-speed scale is usable, the interval is skipped.
+
+Confidence is a bounded heuristic, not a probability: depth-scaled intervals start at 0.68 (minus 0.06 for approximate focal length), with penalties for rotation above 3° (up to 0.24), acceleration RMS above 2.5 g (0.04) and flow below 0.75 px (0.05), then clamp to 0.08…0.76. GPS- or pedometer-scaled intervals start at 0.28 and are capped at 0.32. Only depth-scaled intervals with confidence at least 0.55 are `fair`; fallbacks are `low`. Overall quality is `fair` only when there is no fallback, at least 70% of intervals are depth-backed and mean confidence is at least 0.55; otherwise `low`. Warnings flag skipped intervals, fallback use, approximate focal lengths, heavy rotation, partial time coverage and the experimental sparse method.
+
+`data/reconstructed_velocity.csv` header: `timestamp_iso,timestamp_unix,elapsed_s,interval_s,estimated_speed_mps,distance_m,cumulative_distance_m,relative_direction_deg,world_direction_deg,confidence,quality,method`. The shared summary's velocity entry has `kind: "reconstructed_velocity"`, `status: "experimental"`, sample count/times, quality, mean confidence, warnings and `derivedFiles` listing the JSON, CSV and summary. The three members are replaced atomically on recompute after checking every non-derived member against its manifest hash. Installing altitude and motion in either order preserves both index entries. Attempting an unavailable fallback returns a message and writes nothing. This sparse translational model cannot recover full rotation or six-degree-of-freedom motion, and real-device accuracy has not been calibrated.
+
 ### `data/location.geojson`
+
 
 A GeoJSON `FeatureCollection` named `FieldCam location <capture id>` with:
 

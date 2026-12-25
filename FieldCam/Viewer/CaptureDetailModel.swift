@@ -11,6 +11,9 @@ final class CaptureDetailModel: ObservableObject {
     @Published private(set) var isAnalyzingAltitude = false
     @Published private(set) var altitudeAnalysisProgress = 0.0
     @Published private(set) var altitudeAnalysisStatus: String?
+    @Published private(set) var isAnalyzingSpatial = false
+    @Published private(set) var spatialAnalysisProgress = 0.0
+    @Published private(set) var spatialAnalysisStatus: String?
 
     private var loadedZipPath: String?
 
@@ -42,7 +45,7 @@ final class CaptureDetailModel: ObservableObject {
     /// separate derived files into the capture ZIP. Returns the rewritten archive size so the
     /// library record can be synced; original sample files are never edited.
     func analyzeAltitude() async throws -> Int64? {
-        guard let loaded, !isAnalyzingAltitude else { return nil }
+        guard let loaded, !isAnalyzingAltitude, !isAnalyzingSpatial else { return nil }
         if loaded.locationDataOmitted || loaded.sensorDataOmitted {
             throw CaptureDetailAnalysisError.datasetTooLarge
         }
@@ -81,6 +84,72 @@ final class CaptureDetailModel: ObservableObject {
         return result.archiveByteSize
     }
 
+
+    /// Runs optional on-device spatial reconstruction over sampled video frames. LiDAR depth gives
+    /// metric scale when present; otherwise GPS speed may scale the frame flow with low confidence.
+    /// Only derived JSON/CSV files and the shared analysis index are written into the capture ZIP.
+    func analyzeSpatial() async throws -> Int64? {
+        guard let loaded, !isAnalyzingSpatial, !isAnalyzingAltitude else { return nil }
+        guard loaded.manifest.kind == .video else { throw CaptureDetailAnalysisError.notVideo }
+
+        isAnalyzingSpatial = true
+        spatialAnalysisProgress = 0.03
+        spatialAnalysisStatus = "Reading video frames and matching depth…"
+        defer {
+            isAnalyzingSpatial = false
+            spatialAnalysisStatus = nil
+        }
+
+        let captureId = loaded.manifest.id
+        let window = loaded.manifest.window
+        let mediaURL = loaded.mediaURL
+        let depth = loaded.depthRecording
+        let locations = loaded.locationSamples
+        let sensors = loaded.sensorSamples
+        let orientations = loaded.orientationSamples
+        let zipURL = loaded.zipURL
+        let extractionDirectory = loaded.extractionDirectory
+
+        let progressHandler: (Double) -> Void = { [weak self] fraction in
+            Task { @MainActor [weak self] in
+                guard let self, self.isAnalyzingSpatial else { return }
+                self.spatialAnalysisProgress = 0.05 + max(0, min(1, fraction)) * 0.5
+                self.spatialAnalysisStatus = "Registering video frames… \(Int((fraction * 100).rounded()))%"
+            }
+        }
+
+        let output = try await Task.detached(priority: .userInitiated) {
+            try SpatialMotionExtractor.extract(
+                mediaURL: mediaURL, window: window, depth: depth,
+                locationSamples: locations, sensorSamples: sensors, orientationSamples: orientations,
+                progress: progressHandler
+            )
+        }.value
+        spatialAnalysisProgress = 0.6
+        spatialAnalysisStatus = "Computing speed, direction, distance and confidence…"
+
+        let document = try await Task.detached(priority: .userInitiated) {
+            try ReconstructedVelocityAnalyzer.analyze(
+                captureId: captureId,
+                observations: output.observations,
+                videoDurationSeconds: output.videoDurationSeconds
+            )
+        }.value
+        spatialAnalysisProgress = 0.78
+        spatialAnalysisStatus = "Writing separate reconstructed-motion files…"
+
+        let result = try await Task.detached(priority: .userInitiated) {
+            try CaptureAnalysisArchive.installReconstructedVelocity(
+                document, in: zipURL, extractedDirectory: extractionDirectory
+            )
+        }.value
+        spatialAnalysisProgress = 0.92
+        spatialAnalysisStatus = "Reloading the reconstructed motion…"
+        await reload(zipURL: zipURL)
+        spatialAnalysisProgress = 1.0
+        return result.archiveByteSize
+    }
+
     /// Returns true when the media was successfully added to the Photos library.
     func exportMediaToPhotos() async -> Bool {
         guard let capture = loaded, !isExporting else { return false }
@@ -105,6 +174,7 @@ enum CaptureDetailAnalysisError: LocalizedError {
     case missingLocationData
     case missingSensorData
     case datasetTooLarge
+    case notVideo
 
     var errorDescription: String? {
         switch self {
@@ -114,6 +184,8 @@ enum CaptureDetailAnalysisError: LocalizedError {
             return "Altitude analysis needs barometer readings in the motion-sensor stream. This capture has none."
         case .datasetTooLarge:
             return "This is a long capture whose samples were kept on disk for the viewer. Streaming analysis is not available yet; no data was changed."
+        case .notVideo:
+            return "Spatial motion reconstruction needs a video capture; photos have no frame sequence."
         }
     }
 }

@@ -504,7 +504,10 @@ public enum CaptureAnalysisArchive {
             }
         }
 
-        let summaryDoc = summaryDocument(for: document)
+        let summaryDoc = try mergedSpatialSummary(
+            reader: reader, captureId: document.captureId, generatedAt: document.generatedAt,
+            replacingKind: "reconstructed_altitude", newEntries: summaryDocument(for: document).analyses
+        )
         let jsonData = try DateCoding.encodeJSON(document, prettyPrinted: true)
         let csvData = CaptureCSV.reconstructedAltitudeCSV(document.samples, captureStart: original.window.start)
         let summaryData = try DateCoding.encodeJSON(summaryDoc, prettyPrinted: true)

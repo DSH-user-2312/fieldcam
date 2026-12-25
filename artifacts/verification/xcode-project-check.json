@@ -5,14 +5,14 @@
     "FieldCamUITests",
     "FieldCamVirtualDevice"
   ],
-  "productionSourceBuildFiles": 50,
-  "virtualSourceBuildFiles": 53,
+  "productionSourceBuildFiles": 53,
+  "virtualSourceBuildFiles": 56,
   "uiTestSwiftFiles": 1,
-  "sharedAppSwiftFiles": 27,
+  "sharedAppSwiftFiles": 29,
   "realDeviceSwiftFiles": 8,
   "virtualDeviceSwiftFiles": 10,
-  "coreSwiftFiles": 16,
-  "coreSharedSwiftFiles": 15,
+  "coreSwiftFiles": 17,
+  "coreSharedSwiftFiles": 16,
   "simulatorCoreSwiftFiles": 1,
   "resourceBuildFiles": [
     "Assets.xcassets",
@@ -49,7 +49,7 @@
     {
       "name": "shared app sources exist",
       "passed": true,
-      "detail": 27
+      "detail": 29
     },
     {
       "name": "real-device source set exists",
@@ -99,12 +99,12 @@
     {
       "name": "production source build files match shared + real + core (minus SensorSimulator)",
       "passed": true,
-      "detail": "50 files"
+      "detail": "53 files"
     },
     {
       "name": "production source build files are unique",
       "passed": true,
-      "detail": 50
+      "detail": 53
     },
     {
       "name": "production excludes the virtual-device backend",
@@ -133,12 +133,12 @@
     {
       "name": "virtual app source build files match shared + virtual + all core",
       "passed": true,
-      "detail": "53 files"
+      "detail": "56 files"
     },
     {
       "name": "virtual app source build files are unique",
       "passed": true,
-      "detail": 53
+      "detail": 56
     },
     {
       "name": "virtual app excludes the real-device backend",
@@ -171,7 +171,7 @@
     {
       "name": "shared-app source count is stable",
       "passed": true,
-      "detail": "27 shared app files"
+      "detail": "29 shared app files"
     },
     {
       "name": "production Info.plist ref resolves to FieldCam/Resources/Info.plist",

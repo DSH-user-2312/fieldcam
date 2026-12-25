@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 46 Swift sources = 26 shared app + 7 real-device + 13 core (all core
+**Production app target:** 53 Swift sources = 29 shared app + 8 real-device + 16 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 49 Swift sources = 26 shared app + 9 virtual-device + 14 core. It is
+**Virtual device target:** 56 Swift sources = 29 shared app + 10 virtual-device + 17 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -383,7 +383,7 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ### Post-capture altitude analysis (phase 1 of #29)
 
-- `CaptureDetailView` adds an **Analysis** tab when both GPS and sensor data are present.
+- `CaptureDetailView` adds an **Analysis** tab for videos, and for captures that have both GPS and sensor data.
   `CaptureDetailModel.analyzeAltitude()` runs `AltitudeFusion` off-main from the loaded samples. It
   fits a GPS-anchored offset (weighted by vertical-accuracy variance) to the barometer's
   relative-altitude series and emits a derived series at the barometer timestamps. No original
@@ -401,7 +401,7 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   Analysis tab shows start/recompute, progress, fused-vs-original-GPS chart, confidence/quality,
   warnings and links to the raw derived files. The source data is the loaded 50,000-sample/64 MiB
   window; larger captures currently show a not-available message rather than streaming analysis.
-  LiDAR depth recording, spatial/velocity reconstruction and a non-LiDAR fallback are future phases.
+  LiDAR depth recording and spatial/velocity reconstruction (including its non-LiDAR GPS-scaled fallback) are the separate phases below.
 
 ### LiDAR depth capture (phase 2 of #29)
 
@@ -420,9 +420,53 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   recording ends; an optional `DepthRecordingInput` travels through `VideoCaptureOutput` into
   `CaptureDraft`. `CaptureBuilder` adds `data/depth/index.json` and `data/depth/depth_frames.bin`
   with roles `depth-index` and `depth-frames`. The temp depth directory is deleted after archival.
-- Camera calibration intrinsics are not populated yet (`intrinsics` is null), and real LiDAR
-  hardware has not been available in CI; the simulator must report Unavailable rather than synth-
-  esize depth. This path needs a physical LiDAR-capable back-wide video test.
+- On the first depth frame, `depthIntrinsics(from:)` copies the focal lengths and principal point
+  from `AVCameraCalibrationData.intrinsicMatrix` (plus its reference dimensions) into the index.
+  Older indexes may have null intrinsics. Real LiDAR hardware has still not been available in CI;
+  the simulator must report Unavailable rather than synthesize depth. This path needs a physical
+  LiDAR-capable back-wide video test.
+
+### Spatial motion reconstruction (phase 3 of #29)
+
+- `CaptureDetailView` keeps the Analysis tab for every video (even without GPS or motion samples).
+  It stacks the altitude panel and `SpatialAnalysisTabView`. The latter shows start/recompute,
+  progress, reconstructed-speed-vs-original-GPS-speed chart, distance travelled, mean speed,
+  confidence, quality, relative/world direction notes, method mix, warnings and raw derived-file
+  names. A photo shows only altitude analysis. `CaptureDetailModel.analyzeSpatial()` prevents
+  concurrent analyses, relays progress, runs work off-main, installs the result and reloads the
+  archive so the library byte size can be synced.
+- `SpatialMotionExtractor` opens the video with `AVURLAsset` and reads at most **120** frames via
+  `AVAssetImageGenerator` at a 480 px maximum edge with the preferred upright transform. Long
+  recordings widen the frame interval rather than growing memory/time without bound. For each
+  adjacent pair, `VNTranslationalImageRegistrationRequest`/`VNImageTranslationAlignmentObservation`
+  gives the alignment translation; `window.shutter` plus the asset's actual frame time maps the
+  interval onto the same host clock as depth and sensor samples. It attaches the mean valid
+  `meanDepthMeters` of depth-index frames in the interval (or the nearest within 0.25 s), a focal
+  length from the depth index intrinsics rescaled by the image's longest edge (else a labelled 65°
+  FOV approximation), gyroscope-rate integral/acceleration RMS, nearest orientation's true heading,
+  and GPS course/mean valid speed. Without depth, valid GPS speed times the interval becomes the
+  coarse fallback distance; there is no invented IMU-only distance and no synthetic depth.
+- `ReconstructedVelocityAnalyzer` (in `FieldCamCore/.../ReconstructedVelocity.swift`) is independent
+  of AVFoundation/Vision. It computes `speed = hypot(tx,ty) / focal × depth / seconds` for
+  `lidar_depth_assisted_flow` intervals, retains relative direction (image plane) and an optional
+  world bearing (GPS course preferred, else heading + relative), accumulates distance, and applies
+  heuristic confidence caps/penalties. GPS/pedometer fallback intervals are explicitly low
+  (≤ 0.32). Depth-scaled intervals are capped at 0.76; `fair` requires ≥ 0.55 and no fallback in
+  the document. The summary and warnings expose method counts, missing coverage, approximate focal
+  lengths and the method's experimental limits. `CaptureCSV` adds the matching CSV.
+- `CaptureAnalysisArchive.installReconstructedVelocity` validates the manifest/capture id, verifies
+  every non-derived extracted member against its manifest SHA-256/size, writes a sibling temp ZIP
+  with updated manifest hash/roles (`reconstructed-velocity-json`, `reconstructed-velocity-csv`),
+  then atomically replaces the original and verifies the result. Both installers merge the shared
+  `spatial_analysis_summary.json` by `kind` (a rerun replaces its own entry and preserves the
+  other). Original video, depth, GPS, orientation and motion bytes remain unchanged. The loader
+  decodes both `depthRecording` and `reconstructedVelocity`; the Files tab labels the new roles.
+- Limits: this is a sparse translational-flow prototype, not full 6-DOF visual-inertial odometry
+  and not a calibrated speedometer. It does not solve rotation, integrate IMU acceleration or
+  densify depth, and real-device LiDAR accuracy has not yet been validated. The 25 earlier core
+  tests were CI-verified; the 4 new phase-2/3 tests and the whole new app compile still need the
+  next macOS runner, and the simulator has no LiDAR feed so it exercises only compilation/fallback
+  paths, not real depth-scaled accuracy.
 
 ## 8. Settings and design system
 
@@ -479,11 +523,11 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 26 shared app files + 7 real-device files + 13 core files (core
+- Production `FieldCam` target: 29 shared app files + 8 real-device files + 16 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
-- Virtual `FieldCamVirtualDevice` target: the same 26 shared app files + 9 virtual-device files +
-  all 14 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
+- Virtual `FieldCamVirtualDevice` target: the same 29 shared app files + 10 virtual-device files +
+  all 17 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally
   empty development team. Both compile `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources.

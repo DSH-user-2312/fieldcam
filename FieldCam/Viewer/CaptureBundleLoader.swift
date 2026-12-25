@@ -28,6 +28,10 @@ struct LoadedCapture: Sendable {
     let sensorDataOmitted: Bool
     /// Optional post-capture altitude reconstruction stored in this archive.
     let reconstructedAltitude: ReconstructedAltitudeDocument?
+    /// Optional phase-2 LiDAR depth index; the frame data stays on disk inside this archive's extraction.
+    let depthRecording: DepthRecordingIndexDocument?
+    /// Optional post-capture sparse motion/velocity reconstruction stored in this archive.
+    let reconstructedVelocity: ReconstructedVelocityDocument?
 }
 
 enum CaptureBundleLoader {
@@ -112,6 +116,26 @@ enum CaptureBundleLoader {
             reconstructedAltitude = nil
         }
 
+        let depthRecording: DepthRecordingIndexDocument?
+        if reader.contains(DepthRecordingInput.indexPath) {
+            depthRecording = try DateCoding.decodeJSON(
+                DepthRecordingIndexDocument.self,
+                from: try reader.data(for: DepthRecordingInput.indexPath)
+            )
+        } else {
+            depthRecording = nil
+        }
+
+        let reconstructedVelocity: ReconstructedVelocityDocument?
+        if reader.contains(CaptureAnalysisArchive.reconstructedVelocityJSONPath) {
+            reconstructedVelocity = try DateCoding.decodeJSON(
+                ReconstructedVelocityDocument.self,
+                from: try reader.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath)
+            )
+        } else {
+            reconstructedVelocity = nil
+        }
+
         return LoadedCapture(
             manifest: manifest,
             extractionDirectory: directory,
@@ -124,7 +148,9 @@ enum CaptureBundleLoader {
             locationDataOmitted: locationDataOmitted,
             orientationDataOmitted: orientationDataOmitted,
             sensorDataOmitted: sensorDataOmitted,
-            reconstructedAltitude: reconstructedAltitude
+            reconstructedAltitude: reconstructedAltitude,
+            depthRecording: depthRecording,
+            reconstructedVelocity: reconstructedVelocity
         )
     }
 }

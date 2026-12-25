@@ -1095,6 +1095,168 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertFalse(FramePixelCopyResult.contextUnavailable.allowsAppend)
     }
 
+    func testReconstructedVelocityUsesDepthScaleAndCapsGPSFallback() throws {
+        let anchor = isoAnchor
+        let id = UUID()
+        let generatedAt = anchor.addingTimeInterval(10)
+        let depthObservation = VisualMotionObservation(
+            startTime: anchor,
+            endTime: anchor.addingTimeInterval(0.5),
+            translationXPixels: 10, translationYPixels: 0,
+            depthMeters: 2, focalLengthPixels: 400, focalLengthIsApproximate: false,
+            headingDegrees: 350, gpsCourseDegrees: 123,
+            rotationMagnitudeDegrees: 0.5, accelerationRmsG: 0.1,
+            hasMotionContext: true, hasOrientationContext: true
+        )
+        let fallbackObservation = VisualMotionObservation(
+            startTime: anchor.addingTimeInterval(0.5),
+            endTime: anchor.addingTimeInterval(1.0),
+            translationXPixels: 4, translationYPixels: 0,
+            fallbackDistanceMeters: 0.4, fallbackSource: .gps,
+            headingDegrees: 350,
+            rotationMagnitudeDegrees: 0.5, accelerationRmsG: 0.1,
+            hasMotionContext: true, hasOrientationContext: true
+        )
+        let skipped = VisualMotionObservation(
+            startTime: anchor.addingTimeInterval(1.0),
+            endTime: anchor.addingTimeInterval(1.5),
+            translationXPixels: 0, translationYPixels: 0
+        )
+        let document = try ReconstructedVelocityAnalyzer.analyze(
+            captureId: id, generatedAt: generatedAt,
+            observations: [depthObservation, fallbackObservation, skipped],
+            videoDurationSeconds: 1.6
+        )
+        XCTAssertEqual(document.samples.count, 2)
+        XCTAssertEqual(document.summary.skippedObservationCount, 1)
+        XCTAssertEqual(document.samples[0].method, .lidarDepthFlow)
+        XCTAssertEqual(document.samples[0].distanceMeters, 0.05, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[0].estimatedSpeedMetersPerSecond, 0.1, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[0].relativeDirectionDegrees, 90, accuracy: 1e-9)
+        XCTAssertEqual(document.samples[0].worldDirectionDegrees ?? -1, 123, accuracy: 1e-9)
+        XCTAssertEqual(document.samples[0].depthMeters, 2)
+        XCTAssertEqual(document.samples[0].confidence, 0.68, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[0].quality, .fair)
+        XCTAssertEqual(document.samples[1].method, .gpsScaledFlow)
+        XCTAssertEqual(document.samples[1].estimatedSpeedMetersPerSecond, 0.8, accuracy: 1e-12)
+        XCTAssertLessThanOrEqual(document.samples[1].confidence, 0.32)
+        XCTAssertEqual(document.samples[1].quality, .low)
+        XCTAssertEqual(document.samples[1].worldDirectionDegrees ?? -1, 80, accuracy: 1e-9)
+        XCTAssertNil(document.samples[1].depthMeters)
+        XCTAssertEqual(document.summary.totalDistanceMeters, 0.45, accuracy: 1e-12)
+        XCTAssertEqual(document.summary.meanSpeedMetersPerSecond, 0.45, accuracy: 1e-12)
+        XCTAssertEqual(document.summary.depthBackedCount, 1)
+        XCTAssertEqual(document.summary.gpsScaledCount, 1)
+        XCTAssertEqual(document.summary.quality, .low)
+        XCTAssertTrue(document.dataSources.contains("lidar.depth_mean"))
+        XCTAssertTrue(document.dataSources.contains("location.gps_speed_scale"))
+        XCTAssertTrue(document.summary.warnings.contains { $0.contains("not depth-derived") })
+        let csv = String(decoding: CaptureCSV.reconstructedVelocityCSV(document.samples, captureStart: anchor), as: UTF8.self)
+        let lines = csv.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertEqual(lines.first, CaptureCSV.reconstructedVelocityHeader)
+        XCTAssertTrue(lines[1].hasSuffix(",fair,lidar_depth_assisted_flow"))
+        XCTAssertTrue(lines[2].hasSuffix(",low,gps_speed_scaled_flow"))
+    }
+
+    func testVelocityArchiveInstallPreservesOriginalsAndMergesSummaryWithAltitude() throws {
+        let anchor = isoAnchor
+        let id = UUID()
+        let start = anchor
+        let end = anchor.addingTimeInterval(2)
+        var clip = CaptureSampleClip()
+        for index in 0...4 {
+            clip.locations.append(LocationSample(
+                timestamp: anchor.addingTimeInterval(Double(index) * 0.5),
+                latitude: 10.7769, longitude: 106.7009,
+                altitude: 100.2 + Double(index) * 0.3,
+                horizontalAccuracy: 5, verticalAccuracy: 3, speed: 1, course: 90
+            ))
+        }
+        for index in 0...20 {
+            clip.sensors.append(altitudeSensorSample(
+                at: anchor.addingTimeInterval(Double(index) * 0.1), relativeAltitude: Double(index) * 0.1
+            ))
+        }
+        let options = CaptureOptions(
+            recordLocation: true, recordOrientation: false, recordSensors: true, videoEnabled: false,
+            sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0
+        )
+        let draft = makeDraft(id: id, options: options, samples: clip, start: start, end: end)
+        let directory = try makeTempDirectory("velocity-analysis")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let zipURL = directory.appendingPathComponent("velocity.zip")
+        let built = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        let originalManifest = built.manifest
+        let originalReader = try ZipArchiveReader(url: zipURL)
+        var originalData: [String: Data] = [:]
+        for file in originalManifest.files { originalData[file.path] = try originalReader.data(for: file.path) }
+        XCTAssertFalse(CaptureAnalysisArchive.hasReconstructedVelocity(originalManifest))
+
+        let altitudeDoc = try AltitudeFusion.analyze(
+            captureId: id, locations: clip.locations, sensors: clip.sensors, generatedAt: anchor.addingTimeInterval(20)
+        )
+        _ = try CaptureAnalysisArchive.installReconstructedAltitude(altitudeDoc, in: zipURL)
+        let observation = VisualMotionObservation(
+            startTime: anchor, endTime: anchor.addingTimeInterval(0.5),
+            translationXPixels: 10, translationYPixels: 0, depthMeters: 2,
+            focalLengthPixels: 400, focalLengthIsApproximate: false
+        )
+        let velocityDoc = try ReconstructedVelocityAnalyzer.analyze(
+            captureId: id, generatedAt: anchor.addingTimeInterval(30),
+            observations: [observation], videoDurationSeconds: 2
+        )
+        let installed = try CaptureAnalysisArchive.installReconstructedVelocity(
+            velocityDoc, in: zipURL, modificationDate: anchor.addingTimeInterval(30)
+        )
+        XCTAssertEqual(installed.manifest.files.count, originalManifest.files.count + 5)
+        XCTAssertTrue(CaptureAnalysisArchive.hasReconstructedVelocity(installed.manifest))
+        let reader = try ZipArchiveReader(url: zipURL)
+        for (path, data) in originalData { XCTAssertEqual(try reader.data(for: path), data) }
+        for file in installed.manifest.files {
+            XCTAssertEqual(try reader.data(for: file.path).count, file.byteSize)
+            XCTAssertEqual(SHA256.hexDigest(try reader.data(for: file.path)), file.sha256)
+        }
+        var summaryDoc = try DateCoding.decodeJSON(
+            SpatialAnalysisSummaryDocument.self,
+            from: try reader.data(for: CaptureAnalysisArchive.spatialAnalysisSummaryPath)
+        )
+        XCTAssertEqual(summaryDoc.analyses.count, 2)
+        XCTAssertEqual(Set(summaryDoc.analyses.map { $0.kind }), ["reconstructed_altitude", "reconstructed_velocity"])
+        let velocityEntry = try XCTUnwrap(summaryDoc.analyses.first { $0.kind == "reconstructed_velocity" })
+        XCTAssertEqual(velocityEntry.status, "experimental")
+        XCTAssertEqual(velocityEntry.sampleCount, 1)
+        XCTAssertEqual(velocityEntry.derivedFiles, [
+            CaptureAnalysisArchive.reconstructedVelocityJSONPath,
+            CaptureAnalysisArchive.reconstructedVelocityCSVPath,
+            CaptureAnalysisArchive.spatialAnalysisSummaryPath
+        ])
+        let decodedVelocity = try DateCoding.decodeJSON(
+            ReconstructedVelocityDocument.self,
+            from: try reader.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath)
+        )
+        XCTAssertEqual(decodedVelocity.samples.count, 1)
+        XCTAssertEqual(decodedVelocity.summary.totalDistanceMeters, 0.05, accuracy: 1e-12)
+
+        // Rerunning altitude must keep the velocity entry and its JSON/CSV instead of replacing the shared index.
+        let rerunAltitude = try AltitudeFusion.analyze(
+            captureId: id, locations: clip.locations, sensors: clip.sensors, generatedAt: anchor.addingTimeInterval(45)
+        )
+        let reinstalled = try CaptureAnalysisArchive.installReconstructedAltitude(
+            rerunAltitude, in: zipURL, modificationDate: anchor.addingTimeInterval(45)
+        )
+        XCTAssertEqual(reinstalled.manifest.files.count, originalManifest.files.count + 5)
+        let afterRerun = try ZipArchiveReader(url: zipURL)
+        summaryDoc = try DateCoding.decodeJSON(
+            SpatialAnalysisSummaryDocument.self,
+            from: try afterRerun.data(for: CaptureAnalysisArchive.spatialAnalysisSummaryPath)
+        )
+        XCTAssertEqual(summaryDoc.analyses.count, 2)
+        XCTAssertEqual(Set(summaryDoc.analyses.map { $0.kind }), ["reconstructed_altitude", "reconstructed_velocity"])
+        XCTAssertEqual(try afterRerun.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath), try reader.data(for: CaptureAnalysisArchive.reconstructedVelocityJSONPath))
+        for (path, data) in originalData { XCTAssertEqual(try afterRerun.data(for: path), data) }
+        XCTAssertEqual(Set(afterRerun.paths).count, afterRerun.paths.count)
+    }
     func testTitleAndFileComponentFormatting() {
         let date = Date(timeIntervalSince1970: 0)
         XCTAssertEqual(CaptureNaming.timestampFileComponent(date: date, timeZone: TimeZone(secondsFromGMT: 0)!), "19700101-000000")

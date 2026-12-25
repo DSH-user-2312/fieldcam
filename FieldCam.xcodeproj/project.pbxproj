@@ -67,6 +67,10 @@
 			isa = PBXBuildFile;
 			fileRef = B74BF0D0054BCB73F1CCD895;
 		};
+		1A8DA214058A80A047DBC2C2 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 93966F8B5DB2AB4FA86702D2;
+		};
 		1D5A6091F91EC5C294E46A03 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 3F9EEDF87B75DD511FCF8176;
@@ -170,6 +174,14 @@
 		467A6D761AF3A6A0C1CE81E4 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 97EF28D3D0D02C769A50FE36;
+		};
+		46BA436AA5706D9FBBED81ED /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 93966F8B5DB2AB4FA86702D2;
+		};
+		5248AE8C3378462C35D2ED51 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 0E2260F687A3434B41044C48;
 		};
 		54BA791F60DBE6148C5D3DF3 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
@@ -303,6 +315,10 @@
 			isa = PBXBuildFile;
 			fileRef = EDA7DFCA91BA17F8979FDAFA;
 		};
+		B139C92DB5ABD7F2B87A08D2 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = D953F855065B04C4F4943E4F;
+		};
 		B1E635865C9C46B680495DFE /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = A865057FB1851F3B9A7756F1;
@@ -334,6 +350,10 @@
 		BDA96149103494B6A93875F9 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = E8FE91F33EE8033E9C98D813;
+		};
+		BE2B1FCB4592E6EBF3C4F111 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = 0E2260F687A3434B41044C48;
 		};
 		C0CB2AFBCDDC45D12D5C841E /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
@@ -382,6 +402,10 @@
 		E41D8D090C3FDD4369C21E83 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = A7D4406A05D3F64E79068D70;
+		};
+		E54B9E7AF59BD761F8C10E23 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = D953F855065B04C4F4943E4F;
 		};
 		EC5056D914A25179525C0F13 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
@@ -498,6 +522,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = ReconstructedAltitude.swift;
+			sourceTree = "<group>";
+		};
+		0E2260F687A3434B41044C48 /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SpatialMotionExtractor.swift;
 			sourceTree = "<group>";
 		};
 		16075D004355D242208676F4 /* PBXFileReference */ = {
@@ -701,6 +731,12 @@
 			path = CameraScreen.swift;
 			sourceTree = "<group>";
 		};
+		93966F8B5DB2AB4FA86702D2 /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SpatialAnalysisTabView.swift;
+			sourceTree = "<group>";
+		};
 		940E863F4E335A805C7D0623 /* PBXFileReference */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -813,6 +849,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = AppSettings.swift;
+			sourceTree = "<group>";
+		};
+		D953F855065B04C4F4943E4F /* PBXFileReference */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ReconstructedVelocity.swift;
 			sourceTree = "<group>";
 		};
 		DD318F0582B58546C0DC4B52 /* PBXFileReference */ = {
@@ -974,6 +1016,8 @@
 				97EF28D3D0D02C769A50FE36,
 				E8FE91F33EE8033E9C98D813,
 				0532C10D2F7E829F10CE27B8,
+				93966F8B5DB2AB4FA86702D2,
+				0E2260F687A3434B41044C48,
 				165A1BE08995C0D3218C8C62,
 			);
 			path = Viewer;
@@ -1025,6 +1069,7 @@
 				FD1D1F7E713EE1A0B465E75D,
 				83EFA8967033DF704B5D06BB,
 				0D29D7BDC8C1A6DAA1DCBDA5,
+				D953F855065B04C4F4943E4F,
 				553C8F5E9CF80241294CC566,
 				3F0CE2DBBBD048A441BFE345,
 				3F9EEDF87B75DD511FCF8176,
@@ -1248,6 +1293,8 @@
 				467A6D761AF3A6A0C1CE81E4,
 				BDA96149103494B6A93875F9,
 				7D319EE2020660CE25E50DBE,
+				1A8DA214058A80A047DBC2C2,
+				5248AE8C3378462C35D2ED51,
 				00E9FF5438EC111460919A4A,
 				81D008D7758D7F957166CCDD,
 				3755B3A676FD641615D1BF50,
@@ -1269,6 +1316,7 @@
 				178579239DB54AC75E5B39CC,
 				45D6C9A652B232D1A6D79280,
 				85C8514C2E44A954C0077D95,
+				B139C92DB5ABD7F2B87A08D2,
 				860907C0098F243341E1E028,
 				5DD479DC0FBA8D5A5733378A,
 				9E93BB5E04F3DEA936472B7E,
@@ -1305,6 +1353,8 @@
 				58746A9F79530A4A803DF2C9,
 				D231D350A9EAB8F38E64142F,
 				B48FBBFE477BCBB9808C026F,
+				46BA436AA5706D9FBBED81ED,
+				BE2B1FCB4592E6EBF3C4F111,
 				3AD7D7284F5BB0B64780CE95,
 				9B36D21417096D068B6E97B0,
 				B7966B4460402542722FBB8E,
@@ -1328,6 +1378,7 @@
 				1F68B77914351A79D2934EF2,
 				14C5BCCF4653D0A95A2AF280,
 				E0D20199B18532AF3AAD388F,
+				E54B9E7AF59BD761F8C10E23,
 				CAD9444F9BB3D8E0992B070B,
 				B97E313AA58B3119B52E69C7,
 				1D5A6091F91EC5C294E46A03,
