@@ -5,6 +5,7 @@ import Foundation
 
 enum DetailTab: String, Identifiable {
     case overview
+    case analysis
     case location
     case heading
     case motion
@@ -15,6 +16,7 @@ enum DetailTab: String, Identifiable {
     var title: String {
         switch self {
         case .overview: return "Overview"
+        case .analysis: return "Analysis"
         case .location: return "Location"
         case .heading: return "Heading"
         case .motion: return "Motion"
@@ -25,6 +27,7 @@ enum DetailTab: String, Identifiable {
     var icon: String {
         switch self {
         case .overview: return "square.text.square"
+        case .analysis: return "chart.line.uptrend.xyaxis"
         case .location: return "map.fill"
         case .heading: return "safari.fill"
         case .motion: return "waveform.path.ecg"
@@ -87,6 +90,7 @@ struct CaptureDetailView: View {
 
     private var availableTabs: [DetailTab] {
         var tabs: [DetailTab] = [.overview]
+        if currentRecord.hasLocation && currentRecord.hasSensors { tabs.append(.analysis) }
         if currentRecord.hasLocation { tabs.append(.location) }
         if currentRecord.hasOrientation { tabs.append(.heading) }
         if currentRecord.hasSensors { tabs.append(.motion) }
@@ -361,6 +365,7 @@ struct CaptureDetailView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("detail.tab.\(tab.rawValue)")
                 }
             }
             .padding(.vertical, 1)
@@ -373,6 +378,8 @@ struct CaptureDetailView: View {
             switch effectiveTab {
             case .overview:
                 OverviewTabView(manifest: loaded.manifest, zipByteSize: currentRecord.zipByteSize)
+            case .analysis:
+                AltitudeAnalysisTabView(loaded: loaded, model: model, onAnalyze: runAltitudeAnalysis)
             case .location:
                 LocationTabView(loaded: loaded)
             case .heading:
@@ -408,6 +415,19 @@ struct CaptureDetailView: View {
     }
 
     // MARK: Actions
+
+    private func runAltitudeAnalysis() {
+        guard !model.isAnalyzingAltitude else { return }
+        Task {
+            do {
+                guard let newSize = try await model.analyzeAltitude() else { return }
+                try library.syncArchiveByteSize(id: record.id, byteSize: newSize)
+                app.showToast("Reconstructed altitude saved", style: .success, icon: "chart.line.uptrend.xyaxis")
+            } catch {
+                app.showToast(error.localizedDescription, style: .error)
+            }
+        }
+    }
 
     private func exportToPhotos() {
         Task {
@@ -778,6 +798,7 @@ struct FilesTabView: View {
         case "orientation-json", "orientation-csv", "heading-csv": return ("location.north.fill", Theme.sky, "Orientation / heading")
         case "sensors-json", "sensors-csv", "sensors-summary": return ("waveform.path.ecg", Theme.violet, "Motion sensors")
         case "estimated-velocity-json", "estimated-velocity-csv", "estimated-velocity-summary": return ("figure.walk.motion", Theme.accent, "Estimated speed (no GPS)")
+        case "reconstructed-altitude-json", "reconstructed-altitude-csv", "spatial-analysis-summary": return ("chart.line.uptrend.xyaxis", Theme.teal, "Derived altitude analysis")
         case "metadata": return ("info.circle.fill", Theme.accent, "App / ZIP metadata")
         default: return ("doc.fill", Theme.textSecondary, "Data file")
         }

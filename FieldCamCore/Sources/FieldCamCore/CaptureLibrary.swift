@@ -245,6 +245,17 @@ public final class CaptureLibrary {
         try persist()
     }
 
+    /// Keeps the index in sync after an optional in-archive post-capture analysis rewrite.
+    @discardableResult
+    public func updateZipByteSize(id: UUID, byteSize: Int64) throws -> CaptureRecord {
+        guard let index = records.firstIndex(where: { $0.id == id }) else {
+            throw CaptureLibraryError.notFound(id)
+        }
+        records[index].zipByteSize = byteSize
+        try persist()
+        return records[index]
+    }
+
     @discardableResult
     public func rename(id: UUID, title: String) throws -> CaptureRecord {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)

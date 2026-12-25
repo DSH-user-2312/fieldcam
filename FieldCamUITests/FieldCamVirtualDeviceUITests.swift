@@ -106,6 +106,7 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Capture"].waitForExistence(timeout: 30), "Capture detail should open")
         XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20), "Detail should show the simulated provenance badge")
         attachScreenshot("04-capture-overview")
+        checkAltitudeAnalysis()
 
         // Capture detail is a navigation destination in the portrait-only Library flow. Even with
         // a physical simulator rotation and system orientation lock off it must stay upright.
@@ -196,6 +197,33 @@ final class FieldCamVirtualDeviceUITests: XCTestCase {
 
         app.navigationBars["Share with Data"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Capture"].waitForExistence(timeout: 20), "Done should return to capture detail")
+    }
+
+    /// Runs the optional phase-1 altitude reconstruction from the detail screen and verifies that
+    /// the UI reports the persisted result. The simulator validator checks the derived files.
+    private func checkAltitudeAnalysis() {
+        let tab = app.buttons["detail.tab.analysis"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20), "Capture detail should offer the altitude analysis tab")
+        XCTAssertTrue(tab.isHittable, "The altitude analysis tab should be reachable")
+        tab.tap()
+
+        let run = app.buttons["analysis.runAltitude"]
+        XCTAssertTrue(run.waitForExistence(timeout: 20), "Altitude analysis should offer a run action")
+        XCTAssertTrue(run.isHittable, "The altitude analysis run button should be hittable")
+        XCTAssertFalse(app.staticTexts["analysis.result"].exists, "A fresh capture should not show an altitude result before analysis")
+        run.tap()
+
+        XCTAssertTrue(app.staticTexts["analysis.result"].waitForExistence(timeout: 60),
+                      "Altitude fusion should complete and show its reconstructed-altitude result")
+        XCTAssertTrue(app.staticTexts["analysis.result"].label.contains("Reconstructed altitude"),
+                      "The analysis result heading should identify the reconstructed altitude")
+        attachScreenshot("04b-altitude-analysis")
+
+        let overview = app.buttons["detail.tab.overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 10), "Overview tab should remain reachable after analysis")
+        overview.tap()
+        XCTAssertTrue(app.staticTexts["SIMULATED"].firstMatch.waitForExistence(timeout: 20),
+                      "Overview should return after the altitude analysis completes")
     }
 
     /// The Simulator cannot generate CoreMotion rotation. The virtual target maps this launch

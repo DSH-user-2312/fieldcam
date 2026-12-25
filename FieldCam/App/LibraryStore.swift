@@ -99,6 +99,12 @@ final class LibraryStore: ObservableObject {
         reload()
     }
 
+    /// An in-archive analysis rewrite can change the ZIP byte size without changing capture data.
+    func syncArchiveByteSize(id: UUID, byteSize: Int64) throws {
+        try library.updateZipByteSize(id: id, byteSize: byteSize)
+        reload()
+    }
+
     func zipURL(for record: CaptureRecord) -> URL {
         library.zipURL(for: record)
     }

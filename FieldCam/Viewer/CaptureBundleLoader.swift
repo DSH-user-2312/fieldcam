@@ -26,6 +26,8 @@ struct LoadedCapture: Sendable {
     let locationDataOmitted: Bool
     let orientationDataOmitted: Bool
     let sensorDataOmitted: Bool
+    /// Optional post-capture altitude reconstruction stored in this archive.
+    let reconstructedAltitude: ReconstructedAltitudeDocument?
 }
 
 enum CaptureBundleLoader {
@@ -100,6 +102,16 @@ enum CaptureBundleLoader {
             }
         }
 
+        let reconstructedAltitude: ReconstructedAltitudeDocument?
+        if reader.contains(CaptureAnalysisArchive.reconstructedAltitudeJSONPath) {
+            reconstructedAltitude = try DateCoding.decodeJSON(
+                ReconstructedAltitudeDocument.self,
+                from: try reader.data(for: CaptureAnalysisArchive.reconstructedAltitudeJSONPath)
+            )
+        } else {
+            reconstructedAltitude = nil
+        }
+
         return LoadedCapture(
             manifest: manifest,
             extractionDirectory: directory,
@@ -111,7 +123,8 @@ enum CaptureBundleLoader {
             zipURL: zipURL,
             locationDataOmitted: locationDataOmitted,
             orientationDataOmitted: orientationDataOmitted,
-            sensorDataOmitted: sensorDataOmitted
+            sensorDataOmitted: sensorDataOmitted,
+            reconstructedAltitude: reconstructedAltitude
         )
     }
 }

@@ -44,6 +44,20 @@ final class FieldCamCoreTests: XCTestCase {
         )
     }
 
+    private func altitudeSensorSample(at timestamp: Date, relativeAltitude: Double) -> SensorSample {
+        SensorSample(
+            timestamp: timestamp,
+            userAccelerationXG: 0, userAccelerationYG: 0, userAccelerationZG: 0,
+            gravityXG: 0, gravityYG: 0, gravityZG: -1,
+            rotationRateXRadS: 0, rotationRateYRadS: 0, rotationRateZRadS: 0,
+            magneticFieldXMicrotesla: 0, magneticFieldYMicrotesla: 0, magneticFieldZMicrotesla: 0,
+            magneticFieldAccuracy: 0,
+            attitudeRollDegrees: 0, attitudePitchDegrees: 0, attitudeYawDegrees: 0,
+            pressureHectopascals: 1013.25 - relativeAltitude * 0.1,
+            relativeAltitudeMeters: relativeAltitude
+        )
+    }
+
     // MARK: Primitives
 
     func testSHA256Vectors() {
@@ -771,6 +785,204 @@ final class FieldCamCoreTests: XCTestCase {
         let legacyClip = try DateCoding.decodeJSON(CaptureSampleClip.self, from: legacyData)
         XCTAssertEqual(legacyClip.locations.count, 1)
         XCTAssertTrue(legacyClip.estimatedVelocitySamples.isEmpty)
+    }
+
+    func testAltitudeFusionIsGPSAnchoredAndSeparate() throws {
+        let anchor = isoAnchor
+        let id = UUID()
+        let generatedAt = anchor.addingTimeInterval(10)
+        let sensors = (0...8).map { index in
+            altitudeSensorSample(at: anchor.addingTimeInterval(Double(index) * 0.25), relativeAltitude: Double(index) * 0.25)
+        }
+        var locations: [LocationSample] = []
+        let gpsAltitudes = [100.6, 100.4, 101.4, 101.2, 102.2]
+        for index in 0...4 {
+            locations.append(LocationSample(
+                timestamp: anchor.addingTimeInterval(Double(index) * 0.5),
+                latitude: 10.7769, longitude: 106.7009, altitude: gpsAltitudes[index],
+                horizontalAccuracy: 5, verticalAccuracy: 4, speed: 1, course: 90
+            ))
+        }
+        // Invalid vertical accuracy must not influence the offset or the GPS count.
+        locations.append(LocationSample(
+            timestamp: anchor.addingTimeInterval(1.25), latitude: 10.7769, longitude: 106.7009,
+            altitude: 999, horizontalAccuracy: 5, verticalAccuracy: -1, speed: 1, course: 90
+        ))
+        let originalLocations = locations
+        let originalSensors = sensors
+
+        let document = try AltitudeFusion.analyze(
+            captureId: id, locations: locations, sensors: sensors, generatedAt: generatedAt
+        )
+        XCTAssertEqual(document.captureId, id)
+        XCTAssertEqual(document.generatedAt, generatedAt)
+        XCTAssertEqual(document.algorithm, AltitudeFusion.algorithm)
+        XCTAssertEqual(document.algorithmVersion, AltitudeFusion.algorithmVersion)
+        XCTAssertEqual(document.dataSources, AltitudeFusion.dataSources)
+        XCTAssertEqual(document.count, 9)
+        XCTAssertEqual(document.summary.gpsFixCount, 5)
+        XCTAssertEqual(document.summary.matchedGPSAnchorCount, 5)
+        XCTAssertEqual(document.summary.offsetMeters, 100.16, accuracy: 1e-12)
+        XCTAssertEqual(document.summary.quality, .good)
+        XCTAssertEqual(document.samples[0].fusedAltitudeMeters, 100.16, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[4].fusedAltitudeMeters, 101.16, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[8].fusedAltitudeMeters, 102.16, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[4].gpsReferenceAltitudeMeters, 101.4, accuracy: 1e-12)
+        XCTAssertEqual(document.samples[1].gpsReferenceTimeDeltaSeconds, 0.25, accuracy: 1e-9)
+        XCTAssertEqual(
+            document.samples.last!.fusedAltitudeMeters - document.samples.first!.fusedAltitudeMeters,
+            2.0, accuracy: 1e-12
+        )
+        XCTAssertTrue(document.samples.allSatisfy { $0.confidence.isFinite && (0...1).contains($0.confidence) })
+        XCTAssertTrue(document.samples.allSatisfy { $0.quality == AltitudeFusion.quality(for: $0.confidence) })
+        XCTAssertGreaterThan(document.summary.meanConfidence, 0.65)
+        XCTAssertEqual(locations, originalLocations)
+        XCTAssertEqual(sensors, originalSensors)
+
+        // Pressure-only sensors still produce relative altitude change via the standard atmosphere.
+        var pressureOnly = sensors
+        for index in pressureOnly.indices { pressureOnly[index].relativeAltitudeMeters = nil }
+        let fallback = try AltitudeFusion.analyze(
+            captureId: id, locations: originalLocations, sensors: pressureOnly, generatedAt: generatedAt
+        )
+        XCTAssertEqual(fallback.samples.count, 9)
+        XCTAssertEqual(fallback.samples.first?.barometricRelativeAltitudeMeters ?? -1, 0, accuracy: 1e-12)
+        XCTAssertGreaterThan(fallback.samples.last?.barometricRelativeAltitudeMeters ?? 0, 0)
+
+        var noBarometer = sensors
+        for index in noBarometer.indices {
+            noBarometer[index].relativeAltitudeMeters = nil
+            noBarometer[index].pressureHectopascals = nil
+        }
+        XCTAssertThrowsError(try AltitudeFusion.analyze(captureId: id, locations: originalLocations, sensors: noBarometer)) { error in
+            XCTAssertTrue(error.localizedDescription.localizedCaseInsensitiveContains("barometric"))
+        }
+    }
+
+    func testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles() throws {
+        let anchor = isoAnchor
+        let id = UUID()
+        let start = anchor
+        let end = anchor.addingTimeInterval(2)
+        var clip = CaptureSampleClip()
+        for index in 0...4 {
+            clip.locations.append(LocationSample(
+                timestamp: anchor.addingTimeInterval(Double(index) * 0.5),
+                latitude: 10.7769, longitude: 106.7009,
+                altitude: 100.2 + Double(index) * 0.3,
+                horizontalAccuracy: 5, verticalAccuracy: 3, speed: 1, course: 90
+            ))
+        }
+        for index in 0...20 {
+            clip.sensors.append(altitudeSensorSample(
+                at: anchor.addingTimeInterval(Double(index) * 0.1), relativeAltitude: Double(index) * 0.1
+            ))
+        }
+        let options = CaptureOptions(
+            recordLocation: true, recordOrientation: false, recordSensors: true, videoEnabled: false,
+            sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0
+        )
+        let draft = makeDraft(id: id, options: options, samples: clip, start: start, end: end)
+        let directory = try makeTempDirectory("altitude-analysis")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let zipURL = directory.appendingPathComponent("altitude.zip")
+        let built = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        let originalManifest = built.manifest
+        let originalReader = try ZipArchiveReader(url: zipURL)
+        var originalData: [String: Data] = [:]
+        for file in originalManifest.files { originalData[file.path] = try originalReader.data(for: file.path) }
+        XCTAssertFalse(CaptureAnalysisArchive.hasReconstructedAltitude(originalManifest))
+
+        let generatedAt = anchor.addingTimeInterval(30)
+        let document = try AltitudeFusion.analyze(
+            captureId: id, locations: clip.locations, sensors: clip.sensors, generatedAt: generatedAt
+        )
+        let installed = try CaptureAnalysisArchive.installReconstructedAltitude(
+            document, in: zipURL, modificationDate: generatedAt
+        )
+        let archiveAfterInstall = try Data(contentsOf: zipURL)
+        XCTAssertEqual(installed.archiveByteSize, Int64(archiveAfterInstall.count))
+        let reader = try ZipArchiveReader(data: archiveAfterInstall)
+        let manifest = try DateCoding.decodeJSON(CaptureManifest.self, from: try reader.data(for: "manifest.json"))
+        XCTAssertEqual(manifest.id, id)
+        XCTAssertEqual(manifest.summary, originalManifest.summary)
+        XCTAssertEqual(manifest.files.count, originalManifest.files.count + 3)
+        XCTAssertTrue(CaptureAnalysisArchive.hasReconstructedAltitude(manifest))
+        XCTAssertEqual(Set(reader.paths).count, reader.paths.count, "rewritten ZIP must not contain duplicate entries")
+        XCTAssertEqual(
+            Set(manifest.files.map { $0.path }),
+            Set(reader.paths).subtracting(["README.txt", "manifest.json"])
+        )
+
+        for original in originalManifest.files {
+            let current = manifest.files.first { $0.path == original.path }
+            XCTAssertEqual(current, original)
+            XCTAssertEqual(try reader.data(for: original.path), originalData[original.path])
+        }
+        for file in manifest.files {
+            XCTAssertEqual(try reader.data(for: file.path).count, file.byteSize)
+            XCTAssertEqual(SHA256.hexDigest(try reader.data(for: file.path)), file.sha256)
+        }
+
+        let decoded = try DateCoding.decodeJSON(
+            ReconstructedAltitudeDocument.self,
+            from: try reader.data(for: CaptureAnalysisArchive.reconstructedAltitudeJSONPath)
+        )
+        XCTAssertEqual(decoded.captureId, id)
+        XCTAssertEqual(decoded.count, document.samples.count)
+        XCTAssertEqual(decoded.summary.offsetMeters, document.summary.offsetMeters, accuracy: 1e-12)
+        XCTAssertEqual(decoded.algorithmVersion, AltitudeFusion.algorithmVersion)
+        XCTAssertEqual(decoded.dataSources, AltitudeFusion.dataSources)
+        let csv = String(decoding: try reader.data(for: CaptureAnalysisArchive.reconstructedAltitudeCSVPath), as: UTF8.self)
+        let csvLines = csv.split(separator: "\n").map(String.init)
+        XCTAssertEqual(csvLines.count, document.samples.count + 1)
+        XCTAssertEqual(csvLines.first, CaptureCSV.reconstructedAltitudeHeader)
+        XCTAssertTrue(csvLines.dropFirst().allSatisfy { $0.hasSuffix(",good") || $0.hasSuffix(",fair") || $0.hasSuffix(",low") })
+        let summaryDoc = try DateCoding.decodeJSON(
+            SpatialAnalysisSummaryDocument.self,
+            from: try reader.data(for: CaptureAnalysisArchive.spatialAnalysisSummaryPath)
+        )
+        XCTAssertEqual(summaryDoc.captureId, id)
+        XCTAssertEqual(summaryDoc.analyses.count, 1)
+        let entry = try XCTUnwrap(summaryDoc.analyses.first)
+        XCTAssertEqual(entry.kind, "reconstructed_altitude")
+        XCTAssertEqual(entry.algorithm, AltitudeFusion.algorithm)
+        XCTAssertEqual(entry.algorithmVersion, AltitudeFusion.algorithmVersion)
+        XCTAssertEqual(entry.status, "complete")
+        XCTAssertEqual(entry.sampleCount, document.samples.count)
+        XCTAssertEqual(entry.quality, document.summary.quality)
+        XCTAssertEqual(entry.derivedFiles, [
+            CaptureAnalysisArchive.reconstructedAltitudeJSONPath,
+            CaptureAnalysisArchive.reconstructedAltitudeCSVPath,
+            CaptureAnalysisArchive.spatialAnalysisSummaryPath
+        ])
+
+        // A repeat run must replace, not duplicate, the three derived entries while originals remain identical.
+        let rerunAt = anchor.addingTimeInterval(60)
+        let rerun = try AltitudeFusion.analyze(
+            captureId: id, locations: clip.locations, sensors: clip.sensors, generatedAt: rerunAt
+        )
+        let reinstalled = try CaptureAnalysisArchive.installReconstructedAltitude(rerun, in: zipURL, modificationDate: rerunAt)
+        XCTAssertEqual(reinstalled.manifest.files.count, manifest.files.count)
+        let derivedRoles = reinstalled.manifest.files.map { $0.role }.filter {
+            CaptureAnalysisArchive.reconstructedAltitudeRoles.contains($0)
+        }
+        XCTAssertEqual(derivedRoles.count, 3)
+        let rerunReader = try ZipArchiveReader(url: zipURL)
+        for (path, data) in originalData { XCTAssertEqual(try rerunReader.data(for: path), data) }
+        let rerunDoc = try DateCoding.decodeJSON(
+            ReconstructedAltitudeDocument.self,
+            from: try rerunReader.data(for: CaptureAnalysisArchive.reconstructedAltitudeJSONPath)
+        )
+        XCTAssertEqual(rerunDoc.generatedAt.timeIntervalSince1970, rerunAt.timeIntervalSince1970, accuracy: 0.001)
+
+        // A document for another capture must be rejected without changing the archive.
+        let wrong = try AltitudeFusion.analyze(
+            captureId: UUID(), locations: clip.locations, sensors: clip.sensors, generatedAt: rerunAt
+        )
+        let beforeRejected = try Data(contentsOf: zipURL)
+        XCTAssertThrowsError(try CaptureAnalysisArchive.installReconstructedAltitude(wrong, in: zipURL))
+        XCTAssertEqual(try Data(contentsOf: zipURL), beforeRejected)
     }
 
     func testFramePixelCopyFailuresDoNotAllowAppend() {

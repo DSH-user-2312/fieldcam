@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import sys
 import zipfile
 from datetime import datetime
@@ -129,6 +130,10 @@ def main() -> int:
             'data/estimated_velocity.json', 'data/estimated_velocity.csv', 'data/estimated_velocity_summary.json',
         }
         check('ZIP contains the separate GPS-independent estimated velocity files', velocity_members <= names, sorted(velocity_members - names))
+        analysis_members = {
+            'data/reconstructed_altitude.json', 'data/reconstructed_altitude.csv', 'data/spatial_analysis_summary.json',
+        }
+        check('ZIP contains the separate reconstructed-altitude analysis files', analysis_members <= names, sorted(analysis_members - names))
         missing = required.union(data_members) - names
         if missing:
             return finish()
@@ -279,6 +284,92 @@ def main() -> int:
             report['estimatedVelocity'] = {
                 'rowCount': len(velocity_rows), 'summary': velocity_summary,
                 'gpsSummaryMaxSpeed': location_summary.get('maxSpeedMetersPerSecond'),
+            }
+
+        analysis_present = analysis_members <= names
+        if analysis_present:
+            altitude_doc = json.loads(archive.read('data/reconstructed_altitude.json').decode('utf-8'))
+            altitude_summary_doc = json.loads(archive.read('data/spatial_analysis_summary.json').decode('utf-8'))
+            altitude_rows = rows('data/reconstructed_altitude.csv')
+            altitude_samples = altitude_doc.get('samples', [])
+            altitude_summary = altitude_doc.get('summary', {})
+            altitude_window_start = parse_iso((manifest.get('window') or {}).get('start'))
+            altitude_window_end = parse_iso((manifest.get('window') or {}).get('end'))
+            numeric_keys = (
+                'fusedAltitudeMeters', 'gpsReferenceAltitudeMeters', 'gpsReferenceVerticalAccuracyMeters',
+                'gpsReferenceTimeDeltaSeconds', 'barometricRelativeAltitudeMeters', 'confidence',
+            )
+            altitude_numbers_ok = bool(altitude_samples) and all(
+                math.isfinite(float(sample.get(key, float('nan'))))
+                for sample in altitude_samples for key in numeric_keys
+            )
+            offset = float(altitude_summary.get('offsetMeters', 0.0))
+            fusion_ok = altitude_numbers_ok and all(
+                abs(float(sample['fusedAltitudeMeters']) - (offset + float(sample['barometricRelativeAltitudeMeters']))) < 1e-6
+                and 0.0 <= float(sample['confidence']) <= 1.0
+                and sample.get('quality') in ('good', 'fair', 'low')
+                for sample in altitude_samples
+            )
+            timestamp_ok = altitude_window_start is not None and altitude_window_end is not None and all(
+                (parsed := parse_iso(sample.get('timestamp'))) is not None and altitude_window_start <= parsed <= altitude_window_end
+                for sample in altitude_samples
+            )
+            check(
+                'reconstructed altitude is finite, confidence-bounded and offset + barometric change',
+                fusion_ok and timestamp_ok,
+                {'samples': len(altitude_samples), 'offsetMeters': altitude_summary.get('offsetMeters'), 'quality': altitude_summary.get('quality')},
+            )
+            count_ok = (
+                altitude_doc.get('schemaVersion') == 1
+                and altitude_doc.get('captureId') == record.get('id')
+                and altitude_doc.get('count') == len(altitude_samples) == altitude_summary.get('sampleCount') == len(altitude_rows)
+                and altitude_summary.get('algorithmVersion') == altitude_doc.get('algorithmVersion')
+                and altitude_doc.get('algorithm') == 'gps_anchored_barometric_offset'
+                and altitude_doc.get('algorithmVersion') == '1.0'
+                and bool(altitude_doc.get('dataSources')) and bool(altitude_doc.get('generatedAt'))
+            )
+            check('reconstructed altitude JSON and CSV counts, provenance and identity agree', count_ok, {'count': altitude_doc.get('count'), 'csvRows': len(altitude_rows), 'algorithm': altitude_doc.get('algorithmVersion')})
+            csv_matches = len(altitude_rows) == len(altitude_samples) and all(
+                abs(float(row.get('fused_altitude_m', 'nan')) - float(sample['fusedAltitudeMeters'])) <= 0.0011
+                and row.get('quality') == sample.get('quality')
+                and parse_iso(row.get('timestamp_iso')) == parse_iso(sample.get('timestamp'))
+                for row, sample in zip(altitude_rows, altitude_samples)
+            )
+            check('reconstructed altitude CSV rows mirror JSON altitude, quality and timestamp', csv_matches)
+            analyses = altitude_summary_doc.get('analyses') or []
+            analysis_entry = analyses[0] if len(analyses) == 1 else {}
+            summary_ok = (
+                altitude_summary_doc.get('schemaVersion') == 1
+                and altitude_summary_doc.get('captureId') == record.get('id')
+                and analysis_entry.get('kind') == 'reconstructed_altitude'
+                and analysis_entry.get('algorithm') == 'gps_anchored_barometric_offset'
+                and analysis_entry.get('algorithmVersion') == '1.0'
+                and analysis_entry.get('status') == 'complete'
+                and analysis_entry.get('sampleCount') == len(altitude_samples)
+                and analysis_entry.get('quality') == altitude_summary.get('quality')
+                and bool(analysis_entry.get('dataSources'))
+                and set(analysis_entry.get('derivedFiles') or []) == analysis_members
+            )
+            check('spatial analysis summary indexes the altitude result and derived files', summary_ok, analysis_entry.get('derivedFiles'))
+            roles_after = {str(item.get('role')) for item in manifest.get('files', [])}
+            manifest_paths = {str(item.get('path')) for item in manifest.get('files', [])}
+            check(
+                'rewritten manifest lists the derived files and exactly matches archive payload entries',
+                {'reconstructed-altitude-json', 'reconstructed-altitude-csv', 'spatial-analysis-summary'} <= roles_after
+                and manifest_paths == names - {'README.txt', 'manifest.json'},
+                {'paths': len(manifest_paths), 'payloads': len(names) - 2},
+            )
+            check(
+                'library record zipByteSize matches the archive after in-ZIP analysis',
+                record.get('zipByteSize') == zip_path.stat().st_size,
+                {'record': record.get('zipByteSize'), 'file': zip_path.stat().st_size},
+            )
+            report['reconstructedAltitude'] = {
+                'schemaVersion': altitude_doc.get('schemaVersion'), 'algorithm': altitude_doc.get('algorithm'),
+                'algorithmVersion': altitude_doc.get('algorithmVersion'), 'quality': altitude_summary.get('quality'),
+                'sampleCount': len(altitude_samples), 'offsetMeters': altitude_summary.get('offsetMeters'),
+                'matchedGPSAnchorCount': altitude_summary.get('matchedGPSAnchorCount'),
+                'derivedRoles': sorted(roles_after & {'reconstructed-altitude-json', 'reconstructed-altitude-csv', 'spatial-analysis-summary'}),
             }
 
         media = archive.read('media/photo.jpg')
