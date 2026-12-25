@@ -4,12 +4,14 @@ public enum CaptureBuilderError: Error, LocalizedError {
     case emptyMedia
     case invalidMediaFileName(String)
     case missingDeviceInfo
+    case invalidDepthRecording
 
     public var errorDescription: String? {
         switch self {
         case .emptyMedia: return "The capture has no media data."
         case .invalidMediaFileName(let name): return "Invalid media file name: \(name)"
         case .missingDeviceInfo: return "Device information is missing."
+        case .invalidDepthRecording: return "The optional LiDAR depth stream is incomplete or inconsistent with its frame index."
         }
     }
 }
@@ -211,6 +213,26 @@ public enum CaptureBuilder {
             }
         }
 
+        if let depth = draft.depthRecording, options.recordLiDARDepth, kind == .video {
+            let expectedLength = depth.width * depth.height * 2
+            let offsetsValid = depth.frames.enumerated().allSatisfy { index, frame in
+                frame.index == index && frame.byteOffset == index * expectedLength && frame.byteLength == expectedLength
+            }
+            let timesOrdered = zip(depth.frames, depth.frames.dropFirst()).allSatisfy { $0.timestamp <= $1.timestamp }
+            guard depth.width > 0, depth.height > 0, !depth.frames.isEmpty, offsetsValid, timesOrdered,
+                  depth.frames.first?.byteOffset == 0, depth.expectedByteLength == expectedLength * depth.frames.count
+            else { throw CaptureBuilderError.invalidDepthRecording }
+            let depthDocument = DepthRecordingIndexDocument(captureId: draft.id, input: depth)
+            let depthIndexData = try DateCoding.encodeJSON(depthDocument, prettyPrinted: true)
+            entries.append(dataEntry(path: DepthRecordingInput.indexPath, role: "depth-index", contentType: "application/json", data: depthIndexData, recordCount: depth.frames.count))
+            let depthDigest = try FileDigestReader.compute(fileURL: depth.frameFileURL)
+            guard depthDigest.byteSize == depth.expectedByteLength else { throw CaptureBuilderError.invalidDepthRecording }
+            entries.append(fileEntry(
+                path: DepthRecordingInput.frameDataPath, role: "depth-frames",
+                contentType: "application/octet-stream", fileURL: depth.frameFileURL,
+                digest: depthDigest, recordCount: depth.frames.count, compression: .store
+            ))
+        }
         let fileInfos = entries.map { $0.fileInfo }
 
         let title = (draft.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)

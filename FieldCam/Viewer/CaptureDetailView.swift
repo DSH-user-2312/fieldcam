@@ -799,6 +799,8 @@ struct FilesTabView: View {
         case "sensors-json", "sensors-csv", "sensors-summary": return ("waveform.path.ecg", Theme.violet, "Motion sensors")
         case "estimated-velocity-json", "estimated-velocity-csv", "estimated-velocity-summary": return ("figure.walk.motion", Theme.accent, "Estimated speed (no GPS)")
         case "reconstructed-altitude-json", "reconstructed-altitude-csv", "spatial-analysis-summary": return ("chart.line.uptrend.xyaxis", Theme.teal, "Derived altitude analysis")
+        case "depth-index": return ("cube.transparent", Theme.teal, "LiDAR depth index")
+        case "depth-frames": return ("cube.fill", Theme.sky, "LiDAR depth frames")
         case "metadata": return ("info.circle.fill", Theme.accent, "App / ZIP metadata")
         default: return ("doc.fill", Theme.textSecondary, "Data file")
         }

@@ -883,6 +883,71 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertGreaterThan(document.summary.offsetUncertaintyMeters, 10)
     }
 
+    func testDepthFrameWriterStreamsAndIndexesFrames() throws {
+        let directory = try makeTempDirectory("depth-writer")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let writer = try DepthFrameWriter(directoryURL: directory.appendingPathComponent("depth", isDirectory: true), width: 2, height: 2, accuracy: "absolute", quality: "high", isFiltered: false, intrinsics: nil)
+        XCTAssertNoThrow(try writer.append(timestamp: isoAnchor, presentationTimeSeconds: 1.25, depthMillimetres: [0, 1000, 2000, 65535]))
+        XCTAssertNoThrow(try writer.append(timestamp: isoAnchor.addingTimeInterval(0.1), depthMillimetres: [3000, 4000, 0, 5000]))
+        let input = try writer.finish()
+        XCTAssertEqual(input.frames.count, 2)
+        XCTAssertEqual(input.width, 2)
+        XCTAssertEqual(input.frames[0].byteOffset, 0)
+        XCTAssertEqual(input.frames[0].byteLength, 8)
+        XCTAssertEqual(input.frames[1].byteOffset, 8)
+        XCTAssertEqual(input.frames[0].minDepthMeters, 1, accuracy: 1e-12)
+        XCTAssertEqual(input.frames[0].maxDepthMeters, 2, accuracy: 1e-12)
+        XCTAssertEqual(input.frames[0].meanDepthMeters ?? 0, 1.5, accuracy: 1e-12)
+        XCTAssertEqual(input.frames[0].presentationTimeSeconds ?? 0, 1.25, accuracy: 1e-12)
+        XCTAssertEqual(input.expectedByteLength, 16)
+        let bytes = try Data(contentsOf: input.frameFileURL)
+        XCTAssertEqual(bytes.count, 16)
+        let words = bytes.withUnsafeBytes { Array($0.bindMemory(to: UInt16.self)) }
+        XCTAssertEqual(words.map { Int(UInt16(littleEndian: $0)) }, [0, 1000, 2000, 65535, 3000, 4000, 0, 5000])
+        let document = DepthRecordingIndexDocument(captureId: UUID(), input: input)
+        XCTAssertEqual(document.frameCount, 2)
+        XCTAssertEqual(document.format, DepthRecordingInput.formatName)
+        XCTAssertEqual(document.frameDataFile, DepthRecordingInput.frameDataPath)
+
+        // Legacy CaptureOptions JSON without the new key must still decode, with the depth option off.
+        let legacy = Data("{\"recordLocation\":true,\"recordOrientation\":true,\"recordSensors\":true,\"videoEnabled\":false,\"sensorSampleRateHz\":20,\"preRollSeconds\":1.5,\"postRollSeconds\":0.35}".utf8)
+        let decoded = try JSONDecoder().decode(CaptureOptions.self, from: legacy)
+        XCTAssertFalse(decoded.recordLiDARDepth)
+    }
+
+    func testDepthArchiveEntriesAreWrittenOnlyWhenEnabledAndVideo() throws {
+        let dir = try makeTempDirectory("depth-builder")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let writer = try DepthFrameWriter(directoryURL: dir.appendingPathComponent("source-depth", isDirectory: true), width: 2, height: 2, accuracy: "absolute", quality: "high", isFiltered: false, intrinsics: nil)
+        try writer.append(timestamp: isoAnchor, depthMillimetres: [1000, 1000, 1000, 1000])
+        try writer.append(timestamp: isoAnchor.addingTimeInterval(0.1), depthMillimetres: [2000, 2000, 2000, 2000])
+        let input = try writer.finish()
+        let options = CaptureOptions(recordLocation: false, recordOrientation: false, recordSensors: false, videoEnabled: true, sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0, recordLiDARDepth: true)
+        var draft = makeDraft(kind: .video, options: options, start: isoAnchor, end: isoAnchor.addingTimeInterval(1))
+        draft.depthRecording = input
+        let zipURL = dir.appendingPathComponent("depth-enabled.zip")
+        let result = try CaptureBuilder.build(draft: draft, zipURL: zipURL)
+        XCTAssertTrue(result.manifest.options.recordLiDARDepth)
+        let roles = result.manifest.files.map { $0.role }
+        XCTAssertTrue(roles.contains("depth-index"))
+        XCTAssertTrue(roles.contains("depth-frames"))
+        let reader = try ZipArchiveReader(url: zipURL)
+        let index = try DateCoding.decodeJSON(DepthRecordingIndexDocument.self, from: try reader.data(for: DepthRecordingInput.indexPath))
+        XCTAssertEqual(index.captureId, draft.id)
+        XCTAssertEqual(index.frameCount, 2)
+        XCTAssertEqual(index.frames.map { $0.meanDepthMeters ?? 0 }, [1, 2])
+        XCTAssertEqual(try reader.data(for: DepthRecordingInput.frameDataPath).count, input.expectedByteLength)
+        XCTAssertEqual(result.manifest.files.first { $0.role == "depth-frames" }?.recordCount, 2)
+
+        var disabled = draft
+        disabled.id = UUID()
+        disabled.options.recordLiDARDepth = false
+        let disabledZip = dir.appendingPathComponent("depth-disabled.zip")
+        let disabledResult = try CaptureBuilder.build(draft: disabled, zipURL: disabledZip)
+        XCTAssertFalse(disabledResult.manifest.files.contains { $0.role == "depth-index" || $0.role == "depth-frames" })
+        XCTAssertFalse(try ZipArchiveReader(url: disabledZip).contains(DepthRecordingInput.frameDataPath))
+    }
+
     func testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles() throws {
         let anchor = isoAnchor
         let id = UUID()

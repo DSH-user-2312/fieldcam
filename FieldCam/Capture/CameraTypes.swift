@@ -58,6 +58,8 @@ struct VideoCaptureOutput {
     let contentType: String
     let pixelWidth: Int
     let pixelHeight: Int
+    /// Optional LiDAR depth stream captured alongside this movie; its temp directory must be removed by the caller.
+    let depthRecording: DepthRecordingInput?
 
     init(
         fileURL: URL,
@@ -68,7 +70,8 @@ struct VideoCaptureOutput {
         fileName: String = "video.mov",
         contentType: String = "video/quicktime",
         pixelWidth: Int = 1080,
-        pixelHeight: Int = 1920
+        pixelHeight: Int = 1920,
+        depthRecording: DepthRecordingInput? = nil
     ) {
         self.fileURL = fileURL
         self.duration = duration
@@ -79,6 +82,7 @@ struct VideoCaptureOutput {
         self.contentType = contentType
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
+        self.depthRecording = depthRecording
     }
 }
 

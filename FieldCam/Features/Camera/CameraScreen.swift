@@ -159,6 +159,7 @@ struct CameraScreen: View {
                 || oldValue.videoResolution != newValue.videoResolution
                 || oldValue.videoFrameRate != newValue.videoFrameRate
                 || oldValue.estimateSpeedWithoutGPS != newValue.estimateSpeedWithoutGPS
+                || oldValue.recordLiDARDepth != newValue.recordLiDARDepth
             guard affectsCamera else { return }
             model.settingsDidChange(newValue)
         }
@@ -669,6 +670,12 @@ private struct CameraControlsMenu: View {
     private var settings: AppSettings { settingsStore.settings }
     private var locked: Bool { model.areControlsLocked }
 
+    private var lidarDepthValue: String {
+        guard settings.recordLiDARDepth else { return "Off" }
+        guard model.videoEnabled else { return "Video only" }
+        return model.lidarDepthAvailable ? "On" : "Unavailable"
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -687,6 +694,7 @@ private struct CameraControlsMenu: View {
                         CameraControlTile(title: "Heading", icon: "location.north.fill", value: settings.recordOrientation ? "On" : "Off", tint: Theme.sky, isOn: settings.recordOrientation, disabled: locked) { toggle(\.recordOrientation) }
                         CameraControlTile(title: "Sensors", icon: "waveform.path.ecg", value: settings.recordSensors ? "On" : "Off", tint: Theme.violet, isOn: settings.recordSensors, disabled: locked) { toggle(\.recordSensors) }
                         CameraControlTile(title: "Est. speed", icon: "figure.walk.motion", value: settings.estimateSpeedWithoutGPS ? "On" : "Off", tint: Theme.accent, isOn: settings.estimateSpeedWithoutGPS, disabled: locked) { toggle(\.estimateSpeedWithoutGPS) }
+                        CameraControlTile(title: "LiDAR depth", icon: "cube.transparent", value: lidarDepthValue, tint: Theme.teal, isOn: settings.recordLiDARDepth, disabled: locked) { toggle(\.recordLiDARDepth) }
                         CameraControlTile(title: "Resolution", icon: "aspectratio", value: settings.videoResolution.label, tint: Theme.sky, isOn: true, disabled: locked) { cycleVideoResolution() }
                         CameraControlTile(title: "Frame rate", icon: "speedometer", value: settings.videoFrameRate.label, tint: Theme.accent, isOn: true, disabled: locked) { cycleVideoFrameRate() }
                     }
@@ -705,6 +713,10 @@ private struct CameraControlsMenu: View {
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Est. speed is an optional Core Motion pedometer estimate for walking and running. It is coarse, independent of GPS, not a general device velocity, and may become unavailable while stationary or in vehicles.")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("LiDAR depth is optional and records with video only, using the back wide camera on supported iPhones. It writes timestamped depth frames to separate data/depth files in the capture ZIP and never changes the movie. It is unavailable without LiDAR, in Photo mode, or on other cameras/lenses.")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

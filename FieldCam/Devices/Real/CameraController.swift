@@ -30,6 +30,8 @@ final class CameraController: NSObject, ObservableObject {
     private let movieOutput = AVCaptureMovieFileOutput()
     private let videoDataOutput = AVCaptureVideoDataOutput()
     private let videoDataQueue = DispatchQueue(label: "com.fieldcam.camera.video-data")
+    private let depthDataOutput = AVCaptureDepthDataOutput()
+    private let depthDataQueue = DispatchQueue(label: "com.fieldcam.camera.depth")
     private let luminanceContext = CIContext(options: nil)
     private var lastLuminanceTime = Date.distantPast
 
@@ -42,6 +44,12 @@ final class CameraController: NSObject, ObservableObject {
     private var desiredVideoResolution: VideoResolution = .hd1080
     private var desiredVideoFrameRate: VideoFrameRate = .fps30
     private var desiredVideoRotationAngle: CGFloat = 90
+    private var desiredDepthRecording = false
+    private var depthOutputConfigured = false
+    // Owned by depthDataQueue.
+    private var depthRecordingArmed = false
+    private var depthRecordingActive = false
+    private var depthWriter: DepthFrameWriter?
     private var videoInput: AVCaptureDeviceInput?
     private var audioInput: AVCaptureDeviceInput?
     private var activeDevice: AVCaptureDevice?
@@ -74,6 +82,8 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var isTorchOn = false
     @Published private(set) var videoMode = false
     @Published private(set) var videoFrameRate = 30
+    /// True when the active back-wide video configuration is actually delivering depth.
+    @Published private(set) var depthRecordingAvailable = false
     /// Average camera-scene luminance (0…1), sampled from the live video stream.
     @Published private(set) var luminance: Double?
 
@@ -105,7 +115,7 @@ final class CameraController: NSObject, ObservableObject {
         return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
     }
 
-    private static func bestFormat(for device: AVCaptureDevice, resolution: VideoResolution, frameRate: VideoFrameRate) -> AVCaptureDevice.Format? {
+    private static func bestFormat(for device: AVCaptureDevice, resolution: VideoResolution, frameRate: VideoFrameRate, requireDepth: Bool = false) -> AVCaptureDevice.Format? {
         let wantedFPS = Double(frameRate.rawValue)
         let sameResolution = device.formats.filter { format in
             let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
@@ -115,10 +125,15 @@ final class CameraController: NSObject, ObservableObject {
                 || (width == resolution.pixelWidth && height == resolution.pixelHeight)
         }
         return sameResolution.first { format in
-            format.videoSupportedFrameRateRanges.contains {
+            (!requireDepth || !format.supportedDepthDataFormats.isEmpty)
+                && format.videoSupportedFrameRateRanges.contains {
                 wantedFPS >= $0.minFrameRate && wantedFPS <= $0.maxFrameRate
             }
         }
+    }
+
+    private static func lidarDepthDevice() -> AVCaptureDevice? {
+        AVCaptureDevice.default(.builtInLiDARDepthCamera, for: .video, position: .back)
     }
 
     private static func lensOptions(for position: CameraPosition) -> [CameraLens] {
@@ -260,12 +275,16 @@ final class CameraController: NSObject, ObservableObject {
         if desiredPosition == .front || !Self.lensOptions(for: desiredPosition).contains(desiredLens) {
             desiredLens = .wide
         }
-        guard let device = Self.device(for: desiredPosition, lens: desiredLens) else {
+        let depthEligible = desiredDepthRecording && desiredVideoMode && desiredPosition == .back && desiredLens == .wide
+        let depthDevice = depthEligible ? Self.lidarDepthDevice() : nil
+        guard let device = depthDevice ?? Self.device(for: desiredPosition, lens: desiredLens) else {
             configured = false
+            depthOutputConfigured = false
             onMain {
                 self.isUnavailable = true
                 self.isConfigured = false
                 self.isRunning = false
+                self.depthRecordingAvailable = false
                 self.onError?("No camera is available on this device.")
                 self.onStateChanged?()
             }
@@ -282,9 +301,19 @@ final class CameraController: NSObject, ObservableObject {
         // A session preset selects a default format (often 30 fps). Pick an explicit device
         // format that advertises the requested resolution and frame rate instead; otherwise
         // choosing 60 fps silently stays at 30.
-        let matchedVideoFormat = desiredVideoMode
-            ? Self.bestFormat(for: device, resolution: desiredVideoResolution, frameRate: desiredVideoFrameRate)
+        var matchedVideoFormat = desiredVideoMode
+            ? Self.bestFormat(for: device, resolution: desiredVideoResolution, frameRate: desiredVideoFrameRate, requireDepth: depthDevice != nil)
             : nil
+        var depthFormat: AVCaptureDevice.Format?
+        if depthDevice != nil {
+            depthFormat = matchedVideoFormat?.supportedDepthDataFormats.first {
+                $0.formatDescription.mediaSubType.rawValue == kCVPixelFormatType_DepthFloat16
+            } ?? matchedVideoFormat?.supportedDepthDataFormats.first
+            if matchedVideoFormat == nil || depthFormat == nil {
+                matchedVideoFormat = Self.bestFormat(for: device, resolution: desiredVideoResolution, frameRate: desiredVideoFrameRate)
+                depthFormat = nil
+            }
+        }
         if matchedVideoFormat != nil {
             session.sessionPreset = .inputPriority
         } else {
@@ -307,7 +336,6 @@ final class CameraController: NSObject, ObservableObject {
             videoDataOutput.setSampleBufferDelegate(self, queue: videoDataQueue)
             session.addOutput(videoDataOutput)
         }
-
         do {
             let input = try AVCaptureDeviceInput(device: device)
             guard session.canAddInput(input) else {
@@ -332,6 +360,16 @@ final class CameraController: NSObject, ObservableObject {
             session.addInput(audio)
             audioInput = audio
         }
+        if depthFormat != nil {
+            if !session.outputs.contains(depthDataOutput), session.canAddOutput(depthDataOutput) {
+                depthDataOutput.isFilteringEnabled = false
+                depthDataOutput.setDelegate(self, callbackQueue: depthDataQueue)
+                session.addOutput(depthDataOutput)
+            }
+        } else if session.outputs.contains(depthDataOutput) {
+            session.removeOutput(depthDataOutput)
+        }
+        let depthConfigured = depthFormat != nil && session.outputs.contains(depthDataOutput)
         session.commitConfiguration()
         activeDevice = device
 
@@ -341,6 +379,9 @@ final class CameraController: NSObject, ObservableObject {
             try device.lockForConfiguration()
             if let matchedVideoFormat {
                 device.activeFormat = matchedVideoFormat
+                if depthConfigured, let depthFormat {
+                    device.activeDepthDataFormat = depthFormat
+                }
                 maxZoom = Self.maxZoom(for: desiredLens, position: desiredPosition, device: device)
                 clampedZoom = max(1.0, min(desiredZoom, maxZoom))
             }
@@ -367,6 +408,7 @@ final class CameraController: NSObject, ObservableObject {
             // Zoom setup failure is non-fatal; capture still works at default zoom.
         }
         desiredZoom = clampedZoom
+        depthOutputConfigured = depthConfigured
         let activeDuration = device.activeVideoMinFrameDuration
         let snapshotFrameRate = (desiredVideoMode && activeDuration.isValid && activeDuration.seconds > 0)
             ? Int((1.0 / activeDuration.seconds).rounded())
@@ -390,10 +432,12 @@ final class CameraController: NSObject, ObservableObject {
         let snapshotVideo = desiredVideoMode
         let snapshotMagnifications = Self.lensMagnifications(for: snapshotPosition)
         let snapshotFPS = snapshotFrameRate
+        let snapshotDepth = depthConfigured
         onMain {
             self.isConfigured = true
             self.isUnavailable = false
             self.isRunning = running
+            self.depthRecordingAvailable = snapshotDepth
             self.position = snapshotPosition
             self.lens = snapshotLens
             self.availableLenses = snapshotLenses
@@ -447,6 +491,19 @@ final class CameraController: NSObject, ObservableObject {
         }
         if let connection = movieOutput.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
             connection.videoRotationAngle = angle
+        }
+        if let connection = depthDataOutput.connection(with: .depthData), connection.isVideoRotationAngleSupported(angle) {
+            connection.videoRotationAngle = angle
+        }
+    }
+
+    func setDepthRecordingEnabled(_ enabled: Bool) {
+        sessionQueue.async { [weak self] in
+            guard let self, self.desiredDepthRecording != enabled else { return }
+            self.desiredDepthRecording = enabled
+            if self.configured {
+                self.applyConfigurationLocked(startIfNeeded: false)
+            }
         }
     }
 
@@ -697,6 +754,12 @@ final class CameraController: NSObject, ObservableObject {
             self.recordingOutputURL = url
             self.recordingHasAudio = self.audioInput != nil
             self.applyVideoRotationAngleLocked()
+            self.depthDataQueue.sync {
+                self.depthWriter?.cancel()
+                self.depthWriter = nil
+                self.depthRecordingActive = false
+                self.depthRecordingArmed = self.depthOutputConfigured
+            }
             self.movieOutput.startRecording(to: url, recordingDelegate: self)
             self.onMain { completion(nil) }
         }
@@ -778,6 +841,9 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
             self.recordingStartDate = Date()
+            self.depthDataQueue.sync {
+                self.depthRecordingActive = self.depthRecordingArmed
+            }
         }
         onMain {
             self.isRecording = true
@@ -792,6 +858,18 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
             let hasAudio = self.recordingHasAudio
             self.recordingStartDate = nil
             self.recordingOutputURL = nil
+            let depthRecording: DepthRecordingInput? = self.depthDataQueue.sync {
+                self.depthRecordingArmed = false
+                self.depthRecordingActive = false
+                guard let writer = self.depthWriter else { return nil }
+                self.depthWriter = nil
+                do {
+                    return try writer.finish()
+                } catch {
+                    try? FileManager.default.removeItem(at: writer.directoryURL)
+                    return nil
+                }
+            }
 
             var succeeded = error == nil
             if let nsError = error as NSError?, (nsError.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool) == true {
@@ -815,7 +893,8 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
                     result = .success(VideoCaptureOutput(
                         fileURL: outputFileURL, duration: duration, hasAudio: hasAudio,
                         capturedAt: Date(), thumbnailJPEG: thumbnail,
-                        pixelWidth: max(1, pixelWidth), pixelHeight: max(1, pixelHeight)
+                        pixelWidth: max(1, pixelWidth), pixelHeight: max(1, pixelHeight),
+                        depthRecording: depthRecording
                     ))
                 } else {
                     result = .failure(CameraControllerError.recordingFailed("The recorded video could not be read."))
@@ -825,6 +904,9 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
             }
             if case .failure = result {
                 try? FileManager.default.removeItem(at: outputFileURL)
+                if let depthRecording {
+                    try? FileManager.default.removeItem(at: depthRecording.frameFileURL.deletingLastPathComponent())
+                }
             }
 
             self.onMain {
@@ -832,5 +914,69 @@ extension CameraController: AVCaptureFileOutputRecordingDelegate {
                 self.onVideoFinished?(result)
             }
         }
+    }
+}
+
+// MARK: - LiDAR depth streaming
+
+extension CameraController: AVCaptureDepthDataOutputDelegate {
+    func depthDataOutput(_ output: AVCaptureDepthDataOutput, didOutput depthData: AVDepthData, timestamp: CMTime, connection: AVCaptureConnection) {
+        guard depthRecordingActive else { return }
+        // The active depth format is selected as DepthFloat16 in applyConfigurationLocked.
+        // AVDepthData.converting(toDepthDataType:) is non-optional in current SDK interfaces, so
+        // take the delivered map directly and refuse anything unexpected rather than crash.
+        let map = depthData.depthDataMap
+        guard CVPixelBufferGetPixelFormatType(map) == kCVPixelFormatType_DepthFloat16 else { return }
+        let width = CVPixelBufferGetWidth(map)
+        let height = CVPixelBufferGetHeight(map)
+        guard width > 0, height > 0, let millimetres = Self.depthMillimetres(from: map) else { return }
+        if depthWriter == nil {
+            let directory = FileManager.default.temporaryDirectory
+                .appendingPathComponent("FieldCam-depth-\(UUID().uuidString)", isDirectory: true)
+            do {
+                depthWriter = try DepthFrameWriter(
+                    directoryURL: directory, width: width, height: height,
+                    accuracy: String(describing: depthData.depthDataAccuracy),
+                    quality: String(describing: depthData.depthDataQuality),
+                    isFiltered: depthData.isDepthDataFiltered, intrinsics: nil
+                )
+            } catch {
+                depthRecordingActive = false
+                return
+            }
+        }
+        let pts = CMTimeGetSeconds(timestamp)
+        do {
+            try depthWriter?.append(
+                timestamp: Date(), presentationTimeSeconds: pts.isFinite ? pts : nil,
+                depthMillimetres: millimetres
+            )
+        } catch {
+            depthRecordingActive = false
+            depthWriter?.cancel()
+            depthWriter = nil
+        }
+        _ = output
+        _ = connection
+    }
+
+    private static func depthMillimetres(from buffer: CVPixelBuffer) -> [UInt16]? {
+        let width = CVPixelBufferGetWidth(buffer)
+        let height = CVPixelBufferGetHeight(buffer)
+        guard CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let wordsPerRow = CVPixelBufferGetBytesPerRow(buffer) / MemoryLayout<UInt16>.stride
+        var result = [UInt16](repeating: 0, count: width * height)
+        for y in 0..<height {
+            let row = base.assumingMemoryBound(to: UInt16.self).advanced(by: y * wordsPerRow)
+            for x in 0..<width {
+                let value = Float(Float16(bitPattern: row[x]))
+                if value.isFinite, value > 0.05, value < 65.5 {
+                    result[y * width + x] = UInt16((value * 1000).rounded())
+                }
+            }
+        }
+        return result
     }
 }

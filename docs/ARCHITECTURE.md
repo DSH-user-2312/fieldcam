@@ -403,6 +403,27 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
   window; larger captures currently show a not-available message rather than streaming analysis.
   LiDAR depth recording, spatial/velocity reconstruction and a non-LiDAR fallback are future phases.
 
+### LiDAR depth capture (phase 2 of #29)
+
+- `AppSettings.recordLiDARDepth` is opt-in (default false). In `CameraController`, depth becomes
+  eligible only for back-wide video: it selects `AVCaptureDevice.default(.builtInLiDARDepthCamera,
+  for: .video, position: .back)`, asks `bestFormat(requireDepth:)` for a format with
+  `supportedDepthDataFormats`, sets `activeDepthDataFormat` (Float16 preferred), and adds one
+  `AVCaptureDepthDataOutput` after the input is configured. If no LiDAR device, format or output is
+  available it falls back to the normal camera and publishes `depthRecordingAvailable = false`.
+  Depth output is removed when disabled; normal Photo/other-lens capture is unchanged. The published
+  state reaches `CameraViewModel.lidarDepthAvailable` and the **LiDAR depth** tile (Off / Video only
+  / On / Unavailable).
+- A `AVCaptureDepthDataOutputDelegate` on `depthDataQueue` converts Float16 depth maps to UInt16
+  millimetres and appends one frame at a time through `DepthFrameWriter` (no frame pixel accumulation
+  in memory). The movie delegate arms it only after recording starts and finishes the writer when
+  recording ends; an optional `DepthRecordingInput` travels through `VideoCaptureOutput` into
+  `CaptureDraft`. `CaptureBuilder` adds `data/depth/index.json` and `data/depth/depth_frames.bin`
+  with roles `depth-index` and `depth-frames`. The temp depth directory is deleted after archival.
+- Camera calibration intrinsics are not populated yet (`intrinsics` is null), and real LiDAR
+  hardware has not been available in CI; the simulator must report Unavailable rather than synth-
+  esize depth. This path needs a physical LiDAR-capable back-wide video test.
+
 ## 8. Settings and design system
 
 - `SettingsScreen` groups Appearance, Storage, Permissions, Bug reports, and About & privacy;

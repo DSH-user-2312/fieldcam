@@ -101,6 +101,8 @@ public struct CaptureOptions: Codable, Equatable, Sendable {
     public var sensorSampleRateHz: Double
     public var preRollSeconds: Double
     public var postRollSeconds: Double
+    /// Optional LiDAR depth stream; absent in older archives, which decode as false.
+    public var recordLiDARDepth: Bool
 
     public init(
         recordLocation: Bool = true,
@@ -109,7 +111,8 @@ public struct CaptureOptions: Codable, Equatable, Sendable {
         videoEnabled: Bool = false,
         sensorSampleRateHz: Double = 20,
         preRollSeconds: Double = 1.5,
-        postRollSeconds: Double = 0.35
+        postRollSeconds: Double = 0.35,
+        recordLiDARDepth: Bool = false
     ) {
         self.recordLocation = recordLocation
         self.recordOrientation = recordOrientation
@@ -118,6 +121,24 @@ public struct CaptureOptions: Codable, Equatable, Sendable {
         self.sensorSampleRateHz = sensorSampleRateHz
         self.preRollSeconds = preRollSeconds
         self.postRollSeconds = postRollSeconds
+        self.recordLiDARDepth = recordLiDARDepth
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case recordLocation, recordOrientation, recordSensors, videoEnabled
+        case sensorSampleRateHz, preRollSeconds, postRollSeconds, recordLiDARDepth
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        recordLocation = try c.decodeIfPresent(Bool.self, forKey: .recordLocation) ?? true
+        recordOrientation = try c.decodeIfPresent(Bool.self, forKey: .recordOrientation) ?? true
+        recordSensors = try c.decodeIfPresent(Bool.self, forKey: .recordSensors) ?? true
+        videoEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoEnabled) ?? false
+        sensorSampleRateHz = try c.decodeIfPresent(Double.self, forKey: .sensorSampleRateHz) ?? 20
+        preRollSeconds = try c.decodeIfPresent(Double.self, forKey: .preRollSeconds) ?? 1.5
+        postRollSeconds = try c.decodeIfPresent(Double.self, forKey: .postRollSeconds) ?? 0.35
+        recordLiDARDepth = try c.decodeIfPresent(Bool.self, forKey: .recordLiDARDepth) ?? false
     }
 
     /// Photo mode, every data recorder on, recording starts off.
@@ -994,6 +1015,8 @@ public struct CaptureDraft: Sendable {
     public var simulation: SimulationInfo?
     public var notes: String?
     public var samples: CaptureSampleClip
+    /// Optional disk-backed LiDAR depth frames recorded with this video.
+    public var depthRecording: DepthRecordingInput?
 
     public init(
         id: UUID = UUID(),
@@ -1016,7 +1039,8 @@ public struct CaptureDraft: Sendable {
         device: DeviceInfo,
         simulation: SimulationInfo? = nil,
         notes: String? = nil,
-        samples: CaptureSampleClip = CaptureSampleClip()
+        samples: CaptureSampleClip = CaptureSampleClip(),
+        depthRecording: DepthRecordingInput? = nil
     ) {
         self.id = id
         self.title = title
@@ -1039,6 +1063,7 @@ public struct CaptureDraft: Sendable {
         self.simulation = simulation
         self.notes = notes
         self.samples = samples
+        self.depthRecording = depthRecording
     }
 }
 

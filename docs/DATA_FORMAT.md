@@ -49,6 +49,8 @@ media, thumbnail, location data, orientation data, then sensor data.
 | `data/estimated_velocity.json` | optional | `application/json` | GPS-independent coarse walking/running speed estimates; separate from GPS speed. |
 | `data/estimated_velocity.csv` | optional | `text/csv` | Estimated speed plus source, quality, step/distance context. |
 | `data/estimated_velocity_summary.json` | optional | `application/json` | Summary of that independent speed dataset. |
+| `data/depth/index.json` | optional | `application/json` | LiDAR depth frame index: dimensions, timestamps, byte offsets, per-frame depth statistics and quality metadata. |
+| `data/depth/depth_frames.bin` | optional | `application/octet-stream` | Raw depth frames as tightly packed little-endian UInt16 millimetres (zero = invalid), row-major. |
 | `data/reconstructed_altitude.json` | optional | `application/json` | Derived GPS-anchored barometric altitude reconstruction; added only after the user runs Analysis. |
 | `data/reconstructed_altitude.csv` | optional | `text/csv` | Reconstructed altitude table (fused value, GPS reference, barometer relative altitude, confidence). |
 | `data/spatial_analysis_summary.json` | optional | `application/json` | Index/provenance for post-capture spatial analyses; phase 1 has the reconstructed-altitude entry. |
@@ -292,6 +294,28 @@ matched original GPS fix, and `gps_reference_time_delta_s` is this row's time mi
 The barometric relative altitude/pressure and `confidence` (0–1) are included for comparison;
 `quality` is `good`, `fair` or `low`. Rows are in ascending timestamp order, one per barometer
 sample, and are not a replacement for `location.csv`.
+
+### LiDAR depth capture (optional)
+
+The `data/depth/` members are present only for a video recorded with **LiDAR depth** enabled on
+an eligible LiDAR-capable back-wide camera. They are absent in Photo mode, on unsupported
+devices/lenses, and in older captures. The setting is `manifest.options.recordLiDARDepth` (defaults
+false; missing in older manifests decodes as false). `manifest.files` records roles `depth-index`
+and `depth-frames` with SHA-256, byte size and frame count.
+
+`data/depth/index.json` contains `{ schemaVersion: 1, captureId, format:
+"uint16_millimetres_little_endian", width, height, frameCount, durationSeconds, startTime, endTime,
+accuracy?, quality?, isFiltered, intrinsics?, frameDataFile: "data/depth/depth_frames.bin", frames }`.
+`accuracy`/`quality` carry AVDepthData's labels; `intrinsics` is reserved for camera calibration
+and may be null. Each `frames[]` item has `index`, `timestamp`, optional
+`presentationTimeSeconds`, `byteOffset`, `byteLength`, `minDepthMeters?`, `maxDepthMeters?` and
+`meanDepthMeters?`. `timestamp` is host-clock receipt time; `presentationTimeSeconds` is the depth
+output's capture-session clock. Depth maps are streamed one frame at a time; offsets index into
+the binary member. `width * height * 2` bytes per frame, row-major, little-endian UInt16
+millimetres; 0 is invalid/missing. Per-frame statistics ignore zeros and the 65535 sentinel.
+
+CaptureBuilder validates frame count, offsets, byte lengths and ascending timestamps before adding
+the members. Original media and all other datasets are untouched.
 
 ### Derived altitude analysis (optional)
 

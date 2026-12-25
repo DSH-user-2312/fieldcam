@@ -108,6 +108,8 @@ struct AppSettings: Codable, Equatable {
     var nightModeEnabled: Bool = false
     /// Opt-in GPS-independent walking/running speed estimate (Core Motion pedometer, coarse).
     var estimateSpeedWithoutGPS: Bool = false
+    /// Opt-in LiDAR depth recording for video (supported back wide camera only).
+    var recordLiDARDepth: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case recordLocation, recordOrientation, recordSensors, sensorSampleRateHz
@@ -117,6 +119,7 @@ struct AppSettings: Codable, Equatable {
         case appearance
         case videoResolution, videoFrameRate, nightModeEnabled
         case estimateSpeedWithoutGPS
+        case recordLiDARDepth
     }
 
     init() {}
@@ -141,6 +144,7 @@ struct AppSettings: Codable, Equatable {
         videoFrameRate = try c.decodeIfPresent(VideoFrameRate.self, forKey: .videoFrameRate) ?? .fps30
         nightModeEnabled = try c.decodeIfPresent(Bool.self, forKey: .nightModeEnabled) ?? false
         estimateSpeedWithoutGPS = try c.decodeIfPresent(Bool.self, forKey: .estimateSpeedWithoutGPS) ?? false
+        recordLiDARDepth = try c.decodeIfPresent(Bool.self, forKey: .recordLiDARDepth) ?? false
     }
 
     var flashSetting: FlashSetting {
@@ -158,7 +162,8 @@ struct AppSettings: Codable, Equatable {
             videoEnabled: videoEnabled,
             sensorSampleRateHz: sensorSampleRateHz,
             preRollSeconds: preRollSeconds,
-            postRollSeconds: postRollSeconds
+            postRollSeconds: postRollSeconds,
+            recordLiDARDepth: recordLiDARDepth
         )
     }
 }

@@ -56,6 +56,8 @@ final class CameraViewModel: ObservableObject {
     /// Latest independent GPS-free speed estimate (Core Motion pedometer; coarse).
     @Published private(set) var estimatedVelocity: EstimatedVelocitySample?
     @Published private(set) var estimatedVelocityStatus: EstimatedVelocityStatus = .off
+    /// True only while the configured back-wide video camera actually delivers LiDAR depth.
+    @Published private(set) var lidarDepthAvailable = false
 
     // MARK: Private runtime state
 
@@ -158,6 +160,7 @@ final class CameraViewModel: ObservableObject {
         flashMode = newSettings.flashSetting
         timerSeconds = newSettings.timerSeconds
         camera.setVideoConfiguration(resolution: newSettings.videoResolution, frameRate: newSettings.videoFrameRate)
+        camera.setDepthRecordingEnabled(newSettings.recordLiDARDepth)
         applySensors()
         camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
@@ -233,6 +236,7 @@ final class CameraViewModel: ObservableObject {
         camera.setVideoConfiguration(resolution: settings.videoResolution, frameRate: settings.videoFrameRate)
         camera.setVideoRotationAngle(app?.orientationController.interfaceOrientation.captureRotationAngle ?? 90)
         camera.setVideoMode(videoEnabled)
+        camera.setDepthRecordingEnabled(settings.recordLiDARDepth)
         camera.setTorch(enabled: videoEnabled && flashMode == .on)
     }
 
@@ -252,6 +256,7 @@ final class CameraViewModel: ObservableObject {
         estimatedVelocity = nil
         estimatedVelocityStatus = .off
         cameraReady = false
+        lidarDepthAvailable = false
     }
 
     private func applySensors() {
@@ -293,6 +298,7 @@ final class CameraViewModel: ObservableObject {
         cameraUnavailable = camera.isUnavailable
         cameraPosition = camera.position
         cameraLens = camera.lens
+        lidarDepthAvailable = camera.depthRecordingAvailable
         zoomChips = chipsForCurrentCamera()
         let display = displayMultiplier(lens: camera.lens, deviceZoom: Double(camera.zoomFactor))
         zoomReadout = display
@@ -925,6 +931,8 @@ final class CameraViewModel: ObservableObject {
             if wait > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
+            let depthRecording = output.depthRecording
+            let depthDirectory = depthRecording?.frameFileURL.deletingLastPathComponent()
             let recorder = telemetryRecorder
             let telemetryDirectory = recorder?.log.directoryURL
             var telemetryLog: CaptureTelemetryLog?
@@ -935,6 +943,7 @@ final class CameraViewModel: ObservableObject {
             defer {
                 try? FileManager.default.removeItem(at: output.fileURL)
                 if let telemetryDirectory { try? FileManager.default.removeItem(at: telemetryDirectory) }
+                if let depthDirectory { try? FileManager.default.removeItem(at: depthDirectory) }
             }
             // Fallback for a telemetry-log failure: the live buffer still holds the recent window.
             let clip = sampleStore.clip(from: windowStart, to: windowEnd)
@@ -965,7 +974,8 @@ final class CameraViewModel: ObservableObject {
                 device: DeviceInfoProvider.current(),
                 simulation: CaptureOrigin.simulationInfo,
                 notes: nil,
-                samples: clip
+                samples: clip,
+                depthRecording: depthRecording
             )
             await persistDraft(draft, locationExpected: options.recordLocation, isVideo: true)
         }
