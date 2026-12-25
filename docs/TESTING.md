@@ -14,15 +14,15 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **36 tests are defined; 31/31 last passed** in [Codemagic build #8](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e7ff72ec2fb6a1d44e05d) (macOS, Xcode 16.4) for `0401eb2`, including the phase-2 depth, phase-3 velocity, pending-recovery and build-progress tests. The five new storage-budget, preflight, diagnostic-journal and cache-cleanup tests await the next Codemagic run. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #8 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
+| Swift core unit tests | **36/36 passed** in [Codemagic build #14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0) (macOS, Xcode 16.4) for `ea4c324`, including the phase-2 depth, phase-3 velocity, pending-recovery, build-progress, storage-budget, diagnostics and cache-cleanup tests. The earlier 1.4.0 release build #8 at `0401eb2` passed the then 31 tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #14 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **68/68 files, exit code 0** (current local parse; includes storage-budget and diagnostics) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **68/68 files, exit code 0** in Codemagic build #14 and local parse (local also parses the core test file, 69 total) | [swift-parse-check.log](../artifacts/verification/swift-parse-check.log) (previous local log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
-| Native Xcode build (`xcodebuild`) | **Passed in GitHub Actions** — both production and virtual targets built and ad-hoc signed for iPhone 12 Pro Max Simulator (Xcode 16.4 / Swift 6.1.2) | [simulator summary](../artifacts/verification/simulator-run-summary.md), [signed build log](../artifacts/verification/simulator-xcodebuild-signed.log) |
-| Signed virtual-device runtime test | **Passed** — iPhone 12 Pro Max Simulator, iOS 18.5; XCUITests 2/2, capture validation 30/30 | [simulator summary](../artifacts/verification/simulator-run-summary.md), [UI test summary](../artifacts/verification/simulator-uitest-summary.json), [capture validation](../artifacts/verification/simulator-capture-validation.log) |
+| Native Xcode build (`xcodebuild`) | **Passed in Codemagic build #14** — both production and virtual targets built and ad-hoc signed for iPhone 12 Pro Max Simulator (Xcode 16.4 / Swift 6.1.2) | [build #14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0); [`simulator-run-summary.md`](../artifacts/verification/simulator-run-summary.md) (historical GitHub Actions evidence) |
+| Signed virtual-device runtime test | **Passed in Codemagic build #14** — iPhone 12 Pro Max Simulator, iOS 17.5; XCUITests 2/2, capture validation 30/30 | [build #14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0); earlier GitHub Actions runtime evidence in [`simulator-run-summary.md`](../artifacts/verification/simulator-run-summary.md) |
 | Production-app runtime on hardware | **Not run** | — |
 | Physical iPhone functional test | **Not run** | — |
 | App Store/TestFlight validation | **Not run** | — |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 36 XCTest cases. **All 31 tests then defined passed in Codemagic build #8** (macOS, Xcode 16.4); the five new storage-budget, preflight, diagnostic-journal and cache-cleanup tests below await the next Codemagic run. Test names:
+`swift test` contains 36 XCTest cases. **All 36 passed in [Codemagic build #14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0)** (macOS, Xcode 16.4). The earlier 1.4.0 release build #8 passed the then 31 tests. Test names:
 
 | Area | Tests |
 |---|---|
@@ -118,7 +118,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
 byte formats, not Apple-platform runtime behavior. Codemagic build #8 (macOS 15, Xcode 16.4 / Swift 6.1.2) passed all 31 tests then defined. The current
-suite defines 36, adding the storage-budget, preflight, diagnostic-journal and cache-cleanup tests. `SensorSimulator.swift` is part of the core package and the virtual
+suite defines 36, adding the storage-budget, preflight, diagnostic-journal and cache-cleanup tests, and Codemagic build #14 passed all 36. `SensorSimulator.swift` is part of the core package and the virtual
 app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
@@ -590,6 +590,8 @@ It took 6m22s. The unsigned IPA is 2,606,441 bytes with SHA-256
 The next green test-enabled build, [#7](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e6d072ec2fb6a1d44d759) at `33f6102`, passed **31/31** FieldCamCore tests (including both new #30 tests), 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. It took 10m4s. The unsigned IPA is 2,649,917 bytes with SHA-256 `39cce50a5502c95f245ed51506f19e76e5b0f71cad9ff27bd105e91e02ee3123`. Its evidence ZIP has 107 CRC-clean entries. That artifact identified itself as 1.3.0 (23); the source version was bumped to 1.4.0 (24) for the subsequent release build. No physical LiDAR device validation was performed.
 
 The release build, [#8](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2e7ff72ec2fb6a1d44e05d) at `0401eb2`, is FieldCam **1.4.0 (24)**. It passed **31/31** FieldCamCore tests, 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package, in 9m18s. The unsigned IPA is 2,649,917 bytes with SHA-256 `f4951a874ba26f541633f6cbb0c55d78576a8bbe36f2ec9e80bbee27dd717748`; its evidence ZIP is 46,958,717 bytes with 107 CRC-clean entries and SHA-256 `51d06601e9bccf388ec7bce1df2d82446c5f031a1ff515505fd4f1336bbb615f`. Relative to build #7, only `Info.plist` changed (`CFBundleShortVersionString` 1.3.0 → 1.4.0 and `CFBundleVersion` 23 → 24); all other IPA members are byte-identical. No physical LiDAR device validation was performed.
+
+The next green run after the release is [#14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0) at `ea4c324` (7m31s), which covers the issue #31 storage/diagnostics fix and Clear Cache work: **36/36 FieldCamCore tests**, 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. The unsigned IPA is 2,712,438 bytes with SHA-256 `51f497859589523e8cf4e6c003e3741b0201c7b852302145ab9f5c4cc7727acf`; it still identifies itself as FieldCam **1.4.0 (24)** and was not separately published as a GitHub release. Builds #9–#13 exposed CI-only integration mistakes that were fixed before #14: a stale diagnostics cap assertion, swapped Pending-count expectations, a missing depth-size mirror on the virtual camera controller, a missing Settings confirmation-state declaration, and an automation screenshot launch that left the new diagnostic crash prompt covering the UI. No physical LiDAR-device validation was performed.
 
 Earlier Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
 SUCCEEDED **`, unsigned IPA 2,606,441 bytes, SHA-256
