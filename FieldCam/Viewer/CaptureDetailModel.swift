@@ -17,6 +17,8 @@ final class CaptureDetailModel: ObservableObject {
 
     private var loadedZipPath: String?
     private weak var app: AppEnvironment?
+    /// Set when the detail view is gone; busy work defers deletion until it is safe.
+    private var wantsUnload = false
 
     /// True while a viewer job still needs its extracted copy (including unload-blocking work).
     var isWorking: Bool { isLoading || isExporting || isAnalyzingAltitude || isAnalyzingSpatial }
@@ -25,28 +27,35 @@ final class CaptureDetailModel: ObservableObject {
     /// global Clear Cache guard accurate until they finish.
     func attach(app: AppEnvironment) {
         self.app = app
+        wantsUnload = false
         publishBusyState()
     }
 
     private func publishBusyState() {
         app?.isViewerProcessing = isWorking
+        if !isWorking && wantsUnload { unloadIfPossible() }
     }
 
-    func load(zipURL: URL) async {
-        if loaded != nil, loadedZipPath == zipURL.path { return }
+    func load(zipURL: URL, force: Bool = false) async {
+        if !force, loaded != nil, loadedZipPath == zipURL.path { return }
         if isLoading { return }
         isLoading = true
         loadError = nil
+        let previous = loaded
         do {
             let capture = try await Task.detached(priority: .userInitiated) {
                 try CaptureBundleLoader.load(zipURL: zipURL)
             }.value
             if Task.isCancelled {
                 try? FileManager.default.removeItem(at: capture.extractionDirectory)
+                // A forced reload reused (and replaced) the old extraction directory.
+                if let previous, previous.extractionDirectory == capture.extractionDirectory {
+                    loaded = nil
+                    loadedZipPath = nil
+                }
                 isLoading = false
                 return
             }
-            let previous = loaded
             loaded = capture
             loadedZipPath = zipURL.path
             if let previous, previous.extractionDirectory != capture.extractionDirectory {
@@ -55,24 +64,31 @@ final class CaptureDetailModel: ObservableObject {
         } catch {
             loadError = error.localizedDescription
             loaded = nil
+            loadedZipPath = nil
+            if let previous { try? FileManager.default.removeItem(at: previous.extractionDirectory) }
         }
         isLoading = false
     }
 
     /// Removes the viewer's extracted copy when leaving the detail screen. It can always be
-    /// re-extracted from the capture ZIP; the archive in Captures/ is never touched.
+    /// re-extracted from the capture ZIP; the archive in Captures/ is never touched. If a
+    /// load/analysis/export is still using it, deletion is deferred until that work ends.
     func unload() {
-        guard !isAnalyzingAltitude, !isAnalyzingSpatial, !isExporting else { return }
+        wantsUnload = true
+        unloadIfPossible()
+    }
+
+    private func unloadIfPossible() {
+        guard wantsUnload, !isWorking else { return }
         if let loaded { try? FileManager.default.removeItem(at: loaded.extractionDirectory) }
         loaded = nil
         loadedZipPath = nil
         loadError = nil
+        wantsUnload = false
     }
 
     func reload(zipURL: URL) async {
-        loaded = nil
-        loadedZipPath = nil
-        await load(zipURL: zipURL)
+        await load(zipURL: zipURL, force: true)
     }
 
     /// Runs the optional, on-device GPS/barometer altitude reconstruction and writes the

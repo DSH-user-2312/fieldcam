@@ -83,6 +83,7 @@ struct CaptureDetailView: View {
     @State private var showDeleteDialog = false
     @State private var showFullScreen = false
     @State private var showRenderedShare = false
+    @State private var isDetailVisible = false
 
     private var currentRecord: CaptureRecord {
         library.records.first { $0.id == record.id } ?? record
@@ -161,12 +162,16 @@ struct CaptureDetailView: View {
                 playback.load(url: loaded.mediaURL)
             }
         }
-        .onAppear { model.attach(app: app) }
+        .onAppear {
+            isDetailVisible = true
+            model.attach(app: app)
+        }
         .onDisappear {
+            isDetailVisible = false
             playback.pause()
             if !showRenderedShare && !showFullScreen && sheet == nil { model.unload() }
         }
-        .sheet(item: $sheet) { active in
+        .sheet(item: $sheet, onDismiss: { cleanupAfterPresentationIfHidden() }) { active in
             switch active.kind {
             case .share(let items):
                 ShareSheet(items: items)
@@ -174,7 +179,7 @@ struct CaptureDetailView: View {
                 RawFileSheet(selection: selection)
             }
         }
-        .sheet(isPresented: $showRenderedShare) {
+        .sheet(isPresented: $showRenderedShare, onDismiss: { cleanupAfterPresentationIfHidden() }) {
             if let loaded = model.loaded {
                 RenderedShareSheet(loaded: loaded)
             }
@@ -192,9 +197,16 @@ struct CaptureDetailView: View {
         } message: {
             Text("The ZIP archive and its thumbnail will be permanently removed from this device.")
         }
-        .fullScreenCover(isPresented: $showFullScreen) {
+        .fullScreenCover(isPresented: $showFullScreen, onDismiss: { cleanupAfterPresentationIfHidden() }) {
             fullScreenMedia
         }
+    }
+
+    /// A presentation can hide the detail screen before its binding flips back. Clean up only
+    /// after it is gone and no other presentation is active; busy jobs defer via unload().
+    private func cleanupAfterPresentationIfHidden() {
+        guard !isDetailVisible, !showRenderedShare, !showFullScreen, sheet == nil else { return }
+        model.unload()
     }
 
     // MARK: Hero

@@ -10,6 +10,8 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var saveProgress: Double?
     @Published private(set) var isExporting = false
     @Published private(set) var isRecoveringPendingCaptures = false
+    @Published private(set) var isClearingCache = false
+    @Published private(set) var cacheUsage = CaptureCacheUsage()
     @Published private(set) var startupWarning: String?
 
     /// Kept so a new save waits for launch-time pending-capture recovery and cannot race it.
