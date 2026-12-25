@@ -989,7 +989,7 @@ public struct CaptureSampleCounts: Codable, Equatable, Sendable {
 }
 
 /// Everything needed to build a capture archive.
-public struct CaptureDraft: Sendable {
+public struct CaptureDraft: Codable, Sendable {
     public var id: UUID
     public var title: String?
     public var createdAt: Date

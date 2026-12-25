@@ -70,12 +70,14 @@ public struct LibraryExportResult: Sendable {
 /// - `Captures/<uuid>.zip`   complete capture archives (source of truth)
 /// - `Thumbnails/<uuid>.jpg` small previews used by the library grid
 /// - `Exports/`            generated "export all" archives
+/// - `Pending/<uuid>/`      crash-safe staged captures awaiting packaging or cleanup
 /// - `library.json`         ordered capture index
 public final class CaptureLibrary {
     public let rootURL: URL
     public let capturesDirectoryURL: URL
     public let thumbnailsDirectoryURL: URL
     public let exportsDirectoryURL: URL
+    public let pendingDirectoryURL: URL
     public let indexURL: URL
     public private(set) var records: [CaptureRecord] = []
 
@@ -84,9 +86,10 @@ public final class CaptureLibrary {
         self.capturesDirectoryURL = rootURL.appendingPathComponent("Captures", isDirectory: true)
         self.thumbnailsDirectoryURL = rootURL.appendingPathComponent("Thumbnails", isDirectory: true)
         self.exportsDirectoryURL = rootURL.appendingPathComponent("Exports", isDirectory: true)
+        self.pendingDirectoryURL = rootURL.appendingPathComponent("Pending", isDirectory: true)
         self.indexURL = rootURL.appendingPathComponent("library.json")
         let fm = FileManager.default
-        for directory in [rootURL, capturesDirectoryURL, thumbnailsDirectoryURL, exportsDirectoryURL] {
+        for directory in [rootURL, capturesDirectoryURL, thumbnailsDirectoryURL, exportsDirectoryURL, pendingDirectoryURL] {
             try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         }
         try load()
@@ -187,16 +190,86 @@ public final class CaptureLibrary {
 
     // MARK: Mutations
 
-    /// Builds the archive into a temporary file first, then atomically moves it into the library.
+    /// Number of durable staging entries currently awaiting packaging, recovery or cleanup.
+    public var pendingCaptureCount: Int {
+        let fm = FileManager.default
+        let urls = (try? fm.contentsOfDirectory(
+            at: pendingDirectoryURL, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
+        )) ?? []
+        return urls.reduce(0) { count, url in
+            var isDirectory: ObjCBool = false
+            return fm.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue ? count + 1 : count
+        }
+    }
+
+    /// Stages the draft in `Pending/<id>/` first, so a crash or termination during ZIP assembly can
+    /// never destroy the only copy of the recording. The staged entry is removed only after the
+    /// final archive and `library.json` have both been committed.
     @discardableResult
-    public func save(draft: CaptureDraft) throws -> CaptureRecord {
+    public func save(draft: CaptureDraft, progress: ((Double) -> Void)? = nil) throws -> CaptureRecord {
+        progress?(0.01)
+        let pendingURL = pendingDirectoryURL.appendingPathComponent(draft.id.uuidString, isDirectory: true)
+        try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
+        let stagedDraft = try PendingCaptureStaging.loadDraft(from: pendingURL)
+        return try publishStagedCapture(stagedDraft, pendingDirectoryURL: pendingURL, progress: progress)
+    }
+
+    /// Retry every durable pending capture. Already-committed captures only lose their left-over
+    /// staging directory; incomplete ones are rebuilt from their staged files and added to the index.
+    @discardableResult
+    public func recoverPendingCaptures() -> CaptureRecoveryReport {
+        let fm = FileManager.default
+        var report = CaptureRecoveryReport()
+        let urls = (try? fm.contentsOfDirectory(
+            at: pendingDirectoryURL, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
+        )) ?? []
+        for directory in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue,
+                  let id = UUID(uuidString: directory.lastPathComponent) else { continue }
+            if let existing = record(withID: id), fm.fileExists(atPath: zipURL(for: existing).path) {
+                do {
+                    try fm.removeItem(at: directory)
+                    report.clearedCaptureIDs.append(id)
+                } catch {
+                    report.failedCaptureIDs.append(id)
+                    report.failures.append(error.localizedDescription)
+                }
+                continue
+            }
+            do {
+                let draft = try PendingCaptureStaging.loadDraft(from: directory)
+                _ = try publishStagedCapture(draft, pendingDirectoryURL: directory)
+                report.recoveredCaptureIDs.append(id)
+            } catch {
+                report.failedCaptureIDs.append(id)
+                report.failures.append(error.localizedDescription)
+            }
+        }
+        return report
+    }
+
+    /// Builds the archive into a temporary file first, then atomically moves it into the library.
+    private func publishStagedCapture(
+        _ draft: CaptureDraft, pendingDirectoryURL: URL, progress: ((Double) -> Void)? = nil
+    ) throws -> CaptureRecord {
         let fm = FileManager.default
         let id = draft.id
         let temporaryURL = rootURL.appendingPathComponent("tmp", isDirectory: true).appendingPathComponent("\(id.uuidString).zip")
         try fm.createDirectory(at: temporaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? fm.removeItem(at: temporaryURL)
 
-        let built = try CaptureBuilder.build(draft: draft, zipURL: temporaryURL)
+        let built: CaptureBuildResult
+        let buildProgress: ((Double) -> Void)? = progress == nil ? nil : { value in
+            progress?(0.02 + 0.92 * min(1, max(0, value)))
+        }
+        do {
+            built = try CaptureBuilder.build(draft: draft, zipURL: temporaryURL, progress: buildProgress)
+        } catch {
+            try? fm.removeItem(at: temporaryURL)
+            throw error
+        }
+        progress?(0.95)
         var record = built.record
         record.zipFileName = "\(id.uuidString).zip"
 
@@ -220,11 +293,15 @@ public final class CaptureLibrary {
         do {
             try persist()
         } catch {
-            // Roll back so memory and disk stay consistent.
+            // Roll back so memory and disk stay consistent. Pending staging remains for retry.
             records.removeAll { $0.id == record.id }
             try? fm.removeItem(at: finalZipURL)
             throw error
         }
+        progress?(0.98)
+        // The archive and index are committed. A leftover pending entry would be cleared on next launch.
+        try? fm.removeItem(at: pendingDirectoryURL)
+        progress?(1)
         return record
     }
 

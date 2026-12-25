@@ -1,0 +1,145 @@
+import Foundation
+
+/// A fully staged capture waiting for ZIP assembly. It lives under the library's Pending/ directory,
+/// so a crash during packaging does not destroy the recording. `draft` contains only staged file
+/// URLs plus all capture metadata; the envelope is written last with an atomic write.
+public struct PendingCaptureEnvelope: Codable, Sendable {
+    public var schemaVersion: Int
+    public var stagedAt: Date
+    public var draft: CaptureDraft
+
+    public init(schemaVersion: Int = 1, stagedAt: Date = Date(), draft: CaptureDraft) {
+        self.schemaVersion = schemaVersion
+        self.stagedAt = stagedAt
+        self.draft = draft
+    }
+}
+
+public struct CaptureRecoveryReport: Equatable, Sendable {
+    public var recoveredCaptureIDs: [UUID]
+    public var clearedCaptureIDs: [UUID]
+    public var failedCaptureIDs: [UUID]
+    public var failures: [String]
+
+    public init(recoveredCaptureIDs: [UUID] = [], clearedCaptureIDs: [UUID] = [], failedCaptureIDs: [UUID] = [], failures: [String] = []) {
+        self.recoveredCaptureIDs = recoveredCaptureIDs
+        self.clearedCaptureIDs = clearedCaptureIDs
+        self.failedCaptureIDs = failedCaptureIDs
+        self.failures = failures
+    }
+
+    public var recoveredCount: Int { recoveredCaptureIDs.count }
+    public var clearedCount: Int { clearedCaptureIDs.count }
+    public var failedCount: Int { failedCaptureIDs.count }
+}
+
+public enum PendingCaptureStagingError: Error, LocalizedError, Equatable {
+    case missingSource(String)
+    case unsupportedSchema(Int)
+    case missingStagedMedia
+    case missingStagedTelemetry
+    case missingStagedDepth
+
+    public var errorDescription: String? {
+        switch self {
+        case .missingSource(let name): return "A recording source is missing: \(name)."
+        case .unsupportedSchema(let version): return "Pending capture has an unsupported schema version: \(version)."
+        case .missingStagedMedia: return "The staged capture has no media file."
+        case .missingStagedTelemetry: return "The staged capture has no telemetry directory."
+        case .missingStagedDepth: return "The staged capture has no depth data file."
+        }
+    }
+}
+
+/// Crash-safe staging for `CaptureLibrary.save`. The staged files use hard links when the default
+/// temp directory and Documents live on the same volume (normal on iOS); otherwise it copies once.
+enum PendingCaptureStaging {
+    static let journalFileName = "pending.json"
+    static let mediaFileName = "media.bin"
+    static let telemetryDirectoryName = "telemetry"
+    static let depthFileName = "depth_frames.bin"
+
+    static func stage(draft: CaptureDraft, directoryURL: URL) throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: directoryURL.path) { try fm.removeItem(at: directoryURL) }
+        try fm.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        do {
+            var staged = draft
+            let mediaURL = directoryURL.appendingPathComponent(mediaFileName)
+            if let source = draft.mediaFileURL {
+                guard fm.fileExists(atPath: source.path) else { throw PendingCaptureStagingError.missingSource(source.lastPathComponent) }
+                try linkOrCopy(from: source, to: mediaURL)
+            } else {
+                guard !draft.mediaData.isEmpty else { throw CaptureBuilderError.emptyMedia }
+                try draft.mediaData.write(to: mediaURL, options: .atomic)
+            }
+            staged.mediaFileURL = mediaURL
+            staged.mediaData = Data()
+
+            if let log = draft.telemetryLog {
+                let telemetryDirectory = directoryURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
+                try fm.createDirectory(at: telemetryDirectory, withIntermediateDirectories: true)
+                for source in log.allFileURLs where fm.fileExists(atPath: source.path) {
+                    try linkOrCopy(from: source, to: telemetryDirectory.appendingPathComponent(source.lastPathComponent))
+                }
+                staged.telemetryLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
+            }
+
+            if var depth = draft.depthRecording {
+                guard fm.fileExists(atPath: depth.frameFileURL.path) else { throw PendingCaptureStagingError.missingSource(depth.frameFileURL.lastPathComponent) }
+                let destination = directoryURL.appendingPathComponent(depthFileName)
+                try linkOrCopy(from: depth.frameFileURL, to: destination)
+                depth.frameFileURL = destination
+                staged.depthRecording = depth
+            }
+
+            let envelope = PendingCaptureEnvelope(draft: staged)
+            let data = try DateCoding.encodeJSON(envelope, prettyPrinted: false)
+            try data.write(to: directoryURL.appendingPathComponent(journalFileName), options: .atomic)
+        } catch {
+            try? fm.removeItem(at: directoryURL)
+            throw error
+        }
+    }
+
+    /// Decode a complete pending capture and rebase all staged URLs onto this directory. The saved
+    /// envelope is never trusted for filesystem paths; it only contributes the capture metadata.
+    static func loadDraft(from directoryURL: URL) throws -> CaptureDraft {
+        let fm = FileManager.default
+        let envelope = try DateCoding.decodeJSON(
+            PendingCaptureEnvelope.self,
+            from: try Data(contentsOf: directoryURL.appendingPathComponent(journalFileName))
+        )
+        guard envelope.schemaVersion == 1 else { throw PendingCaptureStagingError.unsupportedSchema(envelope.schemaVersion) }
+        var draft = envelope.draft
+        let mediaURL = directoryURL.appendingPathComponent(mediaFileName)
+        guard fm.fileExists(atPath: mediaURL.path) else { throw PendingCaptureStagingError.missingStagedMedia }
+        draft.mediaFileURL = mediaURL
+        draft.mediaData = Data()
+        if draft.telemetryLog != nil {
+            let telemetryDirectory = directoryURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: telemetryDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+                throw PendingCaptureStagingError.missingStagedTelemetry
+            }
+            draft.telemetryLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
+        }
+        if var depth = draft.depthRecording {
+            let depthURL = directoryURL.appendingPathComponent(depthFileName)
+            guard fm.fileExists(atPath: depthURL.path) else { throw PendingCaptureStagingError.missingStagedDepth }
+            depth.frameFileURL = depthURL
+            draft.depthRecording = depth
+        }
+        return draft
+    }
+
+    private static func linkOrCopy(from source: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+        do {
+            try fm.linkItem(at: source, to: destination)
+        } catch {
+            try fm.copyItem(at: source, to: destination)
+        }
+    }
+}

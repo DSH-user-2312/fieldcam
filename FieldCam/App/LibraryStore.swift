@@ -7,8 +7,13 @@ final class LibraryStore: ObservableObject {
 
     @Published private(set) var records: [CaptureRecord] = []
     @Published private(set) var isSaving = false
+    @Published private(set) var saveProgress: Double?
     @Published private(set) var isExporting = false
+    @Published private(set) var isRecoveringPendingCaptures = false
     @Published private(set) var startupWarning: String?
+
+    /// Kept so a new save waits for launch-time pending-capture recovery and cannot race it.
+    private var pendingRecoveryTask: Task<Void, Never>?
 
     init() {
         let root = Self.defaultRootURL()
@@ -23,6 +28,30 @@ final class LibraryStore: ObservableObject {
             self.records = opened.records
             self.startupWarning = "Documents storage was unavailable. Captures are being kept in temporary storage for this session."
         }
+        if self.library.pendingCaptureCount > 0 {
+            isRecoveringPendingCaptures = true
+            pendingRecoveryTask = Task { [weak self] in await self?.finishPendingRecovery() }
+        }
+    }
+
+    /// Rebuilds any capture whose ZIP packaging was interrupted, then refreshes the library. The
+    /// staged `Pending/` inputs stay for the next launch if recovery fails.
+    private func finishPendingRecovery() async {
+        let root = library.rootURL
+        let report = await Task.detached(priority: .userInitiated) { () -> CaptureRecoveryReport in
+            guard let background = try? CaptureLibrary(rootURL: root) else {
+                return CaptureRecoveryReport(failures: ["The capture library could not be reopened for pending-capture recovery."])
+            }
+            return background.recoverPendingCaptures()
+        }.value
+        reload()
+        if report.recoveredCount > 0 {
+            startupWarning = "Recovered \(report.recoveredCount) capture\(report.recoveredCount == 1 ? "" : "s") from an interrupted ZIP packaging."
+        }
+        if report.failedCount > 0 || !report.failures.isEmpty {
+            startupWarning = "\(report.failedCount) interrupted capture\(report.failedCount == 1 ? "" : "s") could not be recovered yet. The staged data is still stored and will be retried next launch."
+        }
+        isRecoveringPendingCaptures = false
     }
 
     static func defaultRootURL() -> URL {
@@ -38,12 +67,23 @@ final class LibraryStore: ObservableObject {
 
     /// Builds and stores the capture ZIP off the main thread, then refreshes the published list.
     func save(draft: CaptureDraft) async throws -> CaptureRecord {
+        if let pendingRecoveryTask { await pendingRecoveryTask.value }
         isSaving = true
-        defer { isSaving = false }
+        saveProgress = 0
+        defer {
+            isSaving = false
+            saveProgress = nil
+        }
         let root = library.rootURL
+        let progressHandler: (Double) -> Void = { [weak self] value in
+            Task { @MainActor [weak self] in
+                guard let self, self.isSaving else { return }
+                self.saveProgress = max(self.saveProgress ?? 0, min(1, max(0, value)))
+            }
+        }
         let record = try await Task.detached(priority: .userInitiated) {
             let backgroundLibrary = try CaptureLibrary(rootURL: root)
-            return try backgroundLibrary.save(draft: draft)
+            return try backgroundLibrary.save(draft: draft, progress: progressHandler)
         }.value
         reload()
         return record

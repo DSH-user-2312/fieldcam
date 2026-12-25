@@ -34,7 +34,7 @@ public struct DepthFrameMetadata: Codable, Equatable, Sendable {
     public var meanDepthMeters: Double?
 }
 
-public struct DepthRecordingInput: Equatable, Sendable {
+public struct DepthRecordingInput: Codable, Equatable, Sendable {
     public static let frameDataPath = "data/depth/depth_frames.bin"
     public static let indexPath = "data/depth/index.json"
     public static let formatName = "uint16_millimetres_little_endian"

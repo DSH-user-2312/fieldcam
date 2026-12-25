@@ -43,11 +43,11 @@ can be compiled and tested on Windows, and why the Xcode targets compile its sou
 instead of resolving the Swift package. The package manifest (`FieldCamCore/Package.swift`)
 remains the entry point for `swift test` and `fieldcam-simtest`.
 
-**Production app target:** 53 Swift sources = 29 shared app + 8 real-device + 16 core (all core
+**Production app target:** 54 Swift sources = 29 shared app + 8 real-device + 17 core (all core
 sources except `SensorSimulator.swift`). It contains no virtual-device code, no simulation renderer,
 no Simulation Lab and no simulation environment-variable handling.
 
-**Virtual device target:** 56 Swift sources = 29 shared app + 10 virtual-device + 17 core. It is
+**Virtual device target:** 57 Swift sources = 29 shared app + 10 virtual-device + 18 core. It is
 the app used by `FieldCamUITests` and by scripted simulator runs. The virtual device is an
 application target, not an operating-system camera/sensor virtualization layer; it supplies
 virtual devices through the same controller/API surface the production target implements with
@@ -78,7 +78,9 @@ launches the virtual app directly and runs the same UI test.
   runtime.
 - `LibraryStore` owns the on-disk `CaptureLibrary` and publishes records and busy flags. Save and
   export-all work is done off the main actor with a fresh `CaptureLibrary` instance for the same
-  root directory, then the published records are reloaded.
+  root directory, then the published records are reloaded. On launch it also runs pending-capture
+  recovery off-main, shows the result in the existing library warning banner, and makes a new save
+  wait for that recovery before proceeding.
 
 ## 3. Device backends and camera stack
 
@@ -220,10 +222,20 @@ user shutter / record pressed
         ▼
 LibraryStore.save(draft:) ── off-main ──► CaptureLibrary.save(draft:)
         ▼
+Pending/<uuid>/ staged links/copies + pending.json (durable write-ahead snapshot)
+        ▼
 CaptureBuilder.build ─► stream sidecars/media → ZIP (ZIP64 when needed) + manifest → tmp/<uuid>.zip
         ▼
 move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.json
+        ▼
+remove Pending/<uuid>/ only after both the archive and index are committed
 ```
+
+If the process dies while packaging, the durable `Pending/` directory survives. A new
+`CaptureLibrary` scans it during launch recovery: an incomplete capture is rebuilt from the staged
+files; an already-committed capture only has its leftover staging directory cleared. A staged
+capture is written as `pending.json` after all source links/copies exist, so recovery never trusts
+serialized paths and rebases them to the current pending directory.
 
 - Photo window: shutter minus pre-roll (default 1.5 s) to shutter plus post-roll (default 0.35 s).
   The digital shutter date is the reference; the save waits until the end of the window.
@@ -243,6 +255,14 @@ move to Captures/<uuid>.zip · cache Thumbnails/<uuid>.jpg · persist library.js
   those logs into the normal sidecar formats.
 - `CaptureDraft` can carry in-memory media (photos/small tests) or a media file URL plus telemetry
   logs (video). The core returns a `CaptureRecord` and a manifest rather than exposing UI types.
+- Before building, `PendingCaptureStaging` hard-links the source media, telemetry files and depth
+  data into `Pending/<uuid>/` (copying only when linking is unavailable) and writes the Codable
+  draft envelope atomically. A hard link is cheap and keeps the original source intact until the
+  caller's cleanup. `CaptureLibrary.save` builds from the staged snapshot; a failed build leaves it
+  for launch recovery. `recoverPendingCaptures()` returns recovered/cleared/failed IDs.
+- `CaptureBuilder.build` accepts an optional progress callback. It reports media SHA-256 reading
+  and each streamed ZIP chunk; `CaptureLibrary.save` maps that to its 0–1 progress, `LibraryStore`
+  publishes `saveProgress`, and the existing camera “PACKAGING ZIP…” overlay shows a bar/percent.
 - A recording can stop early for low storage so the video and telemetry can still be finalized into
   a ZIP. Tab change, backgrounding or interruption requests stop/finalization, but background
   finalization has not been runtime-verified.
@@ -306,9 +326,12 @@ schema is documented in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 `CaptureLibrary` is the durable store:
 
-- `Captures/` archives, `Thumbnails/` cached JPEGs, `Exports/` generated bundles, `library.json`
-  ordered index, and a `tmp/` staging folder.
+- `Captures/` archives, `Thumbnails/` cached JPEGs, `Exports/` generated bundles, `Pending/` crash-
+  safe staged captures, `library.json` ordered index, and a `tmp/` staging folder.
 - Captures are built in `tmp/` and moved into place; index writes use Foundation atomic writes.
+  The `Pending/<uuid>/` snapshot exists from before ZIP assembly until after archive + index commit.
+  `pendingCaptureCount` and `recoverPendingCaptures()` are the launch-recovery surface; failure
+  leaves the pending directory for a later retry instead of destroying the only copy.
 - The index is newest-first by `createdAt` (UUID breaks ties). A corrupt index is copied to a
   backup and the library recovers empty; records whose archive disappeared are reconciled on load.
 - `exportAll`/`exportSelection` build README + `export_manifest.json` + `catalog.csv` and stream
@@ -528,11 +551,11 @@ physics; it is a labelled deterministic test feed.
 [`Tools/generate_xcodeproj.py`](../Tools/generate_xcodeproj.py) builds the classic
 `project.pbxproj` and shared `FieldCam` / `FieldCamVirtualDevice` schemes from the files on disk.
 
-- Production `FieldCam` target: 29 shared app files + 8 real-device files + 16 core files (core
+- Production `FieldCam` target: 29 shared app files + 8 real-device files + 17 core files (core
   without `SensorSimulator.swift`), Info.plist `FieldCam/Resources/Info.plist`, bundle id
   `com.fieldcam.app`, display name FieldCam.
 - Virtual `FieldCamVirtualDevice` target: the same 29 shared app files + 10 virtual-device files +
-  all 17 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
+  all 18 core files, Info.plist `FieldCam/Resources/Info-Virtual.plist`, bundle id
   `com.fieldcam.app.virtual`, display name FieldCam Virtual.
 - Both targets compile iOS 17.0, Swift 5.0, iPhone family 1, automatic signing with an intentionally
   empty development team. Both compile `Assets.xcassets` and `PrivacyInfo.xcprivacy` as resources.

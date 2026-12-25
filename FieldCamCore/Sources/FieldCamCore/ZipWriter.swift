@@ -308,7 +308,8 @@ public final class ZipArchiveWriter {
         fileURL: URL,
         modificationDate: Date = Date(),
         compression: ZipCompression = .automatic,
-        digest: FileDigest? = nil
+        digest: FileDigest? = nil,
+        progress: ((Int) -> Void)? = nil
     ) throws -> ZipArchiveEntryInfo {
         let validated = try validatedNewEntry(rawPath)
         let fm = FileManager.default
@@ -380,6 +381,7 @@ public final class ZipArchiveWriter {
             guard consumed <= expected.byteSize else { throw ZipError.fileChanged(validated.path) }
             crc.update(chunk)
             try append(crypto?.encrypt(chunk) ?? chunk)
+            progress?(consumed)
         }
         guard consumed == expected.byteSize, crc.finalize() == expected.crc32 else {
             throw ZipError.fileChanged(validated.path)

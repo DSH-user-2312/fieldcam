@@ -79,7 +79,11 @@ public enum CaptureBuilder {
         )
     }
 
-    public static func build(draft: CaptureDraft, zipURL: URL, exportedAt: Date = Date()) throws -> CaptureBuildResult {
+    public static func build(
+        draft: CaptureDraft, zipURL: URL, exportedAt: Date = Date(),
+        progress: ((Double) -> Void)? = nil
+    ) throws -> CaptureBuildResult {
+        progress?(0.02)
         let date = draft.createdAt
         let mediaName = try sanitizedMediaName(draft.mediaFileName, kind: draft.kind)
         let mediaPath = "media/\(mediaName)"
@@ -111,7 +115,9 @@ public enum CaptureBuilder {
 
         // Media: prefer a recorded file and stream it; photos and small test captures use Data.
         if let mediaFileURL = draft.mediaFileURL {
-            let digest = try FileDigestReader.compute(fileURL: mediaFileURL)
+            let digest = try FileDigestReader.compute(fileURL: mediaFileURL) { fraction in
+                progress?(0.05 + 0.2 * fraction)
+            }
             guard digest.byteSize > 0 else { throw CaptureBuilderError.emptyMedia }
             entries.append(fileEntry(
                 path: mediaPath, role: "media", contentType: draft.mediaContentType,
@@ -276,22 +282,33 @@ public enum CaptureBuilder {
         let readme = makeReadme(manifest: manifest, counts: counts)
         let manifestData = try DateCoding.encodeJSON(manifest, prettyPrinted: true)
 
+        progress?(0.30)
         let writer = try ZipArchiveWriter(outputURL: zipURL)
         try writer.addEntry(path: "README.txt", data: readme, modificationDate: date, compression: .automatic)
         try writer.addEntry(path: "manifest.json", data: manifestData, modificationDate: date, compression: .automatic)
+        let totalBytes = max(1, entries.reduce(0.0) { $0 + Double($1.fileInfo.byteSize) })
+        var completedBytes = 0.0
         for entry in entries {
             if let fileURL = entry.fileURL, let digest = entry.digest {
+                let start = completedBytes
+                let byteProgress: ((Int) -> Void)? = progress == nil ? nil : { copied in
+                    progress?(0.30 + 0.65 * min(1, (start + Double(copied)) / totalBytes))
+                }
                 try writer.addEntry(
                     path: entry.path, fileURL: fileURL, modificationDate: date,
-                    compression: entry.compression, digest: digest
+                    compression: entry.compression, digest: digest, progress: byteProgress
                 )
+                completedBytes += Double(entry.fileInfo.byteSize)
             } else if let data = entry.data {
                 try writer.addEntry(path: entry.path, data: data, modificationDate: date, compression: entry.compression)
+                completedBytes += Double(entry.fileInfo.byteSize)
             } else {
                 throw CaptureBuilderError.emptyMedia
             }
+            progress?(0.30 + 0.65 * min(1, completedBytes / totalBytes))
         }
         let archive = try writer.finish()
+        progress?(1)
 
         let locationSummary = summary.location
         let record = CaptureRecord(

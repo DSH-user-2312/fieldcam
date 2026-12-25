@@ -3,7 +3,7 @@ import Foundation
 /// On-disk JSON-Lines sample logs for a long video recording. The logs are written while the camera records
 /// and are converted to the normal capture sidecar files with constant memory. The directory can be removed
 /// once the capture has been archived.
-public struct CaptureTelemetryLog: Sendable {
+public struct CaptureTelemetryLog: Codable, Sendable {
     public var directoryURL: URL
     public var locationURL: URL
     public var headingURL: URL

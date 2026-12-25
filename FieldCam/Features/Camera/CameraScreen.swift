@@ -421,11 +421,19 @@ struct CameraScreen: View {
             }
         } else if model.isBusySaving {
             VStack(spacing: 10) {
-                ProgressView().tint(Theme.accent).scaleEffect(1.2)
-                Text("PACKAGING ZIP…")
+                if let progress = library.saveProgress {
+                    ProgressView(value: progress)
+                        .progressViewStyle(.linear)
+                        .tint(Theme.accent)
+                        .frame(width: 172)
+                } else {
+                    ProgressView().tint(Theme.accent).scaleEffect(1.2)
+                }
+                Text(library.saveProgress.map { "PACKAGING ZIP… \(Int(($0 * 100).rounded()))%" } ?? "PACKAGING ZIP…")
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(.white)
+                    .monospacedDigit()
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 16)

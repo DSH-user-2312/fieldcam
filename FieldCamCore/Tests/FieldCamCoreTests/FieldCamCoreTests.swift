@@ -525,6 +525,22 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: extract.appendingPathComponent("media/payload.bin")), payload)
     }
 
+    func testCaptureBuildReportsMonotonicProgress() throws {
+        let directory = try makeTempDirectory("build-progress")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let draft = makeDraft(options: .default, samples: CaptureSampleClip())
+        var values: [Double] = []
+        _ = try CaptureBuilder.build(
+            draft: draft, zipURL: directory.appendingPathComponent("progress.zip"),
+            progress: { values.append($0) }
+        )
+        XCTAssertFalse(values.isEmpty)
+        XCTAssertEqual(values.first ?? -1, 0.02, accuracy: 1e-12)
+        XCTAssertEqual(values.last ?? -1, 1, accuracy: 1e-12)
+        XCTAssertTrue(zip(values, values.dropFirst()).allSatisfy { $0 <= $1 }, "progress must be monotonic")
+        XCTAssertTrue(values.contains { $0 > 0.3 && $0 < 1 }, "entry writes should report intermediate progress")
+    }
+
     func testDeviceInfoDecodesLegacyManifestWithoutAppIdentity() throws {
         let legacyJSON = "{\"model\":\"iPhone\",\"systemName\":\"iOS\",\"systemVersion\":\"18.5\",\"appVersion\":\"1.0.0\",\"appBuild\":\"1\",\"localeIdentifier\":\"en_US\",\"timeZoneIdentifier\":\"UTC\"}"
         let decoded = try DateCoding.decodeJSON(DeviceInfo.self, from: Data(legacyJSON.utf8))
@@ -562,6 +578,7 @@ final class FieldCamCoreTests: XCTestCase {
             mediaDurationSeconds: 2.0, thumbnailJPEG: nil, camera: nil, device: .simulatedLab, simulation: nil, samples: clip
         )
         let video = try library.save(draft: videoDraft)
+        XCTAssertEqual(library.pendingCaptureCount, 0, "successful saves must clear pending staging")
         XCTAssertEqual(library.records.map { $0.id }, [video.id, photo.id], "newest first")
         XCTAssertEqual(video.sampleCounts.locations, 41)
         XCTAssertEqual(video.sampleCounts.sensors, 0)
@@ -656,6 +673,86 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertNil(reopened.record(withID: photo.id))
         XCTAssertFalse(FileManager.default.fileExists(atPath: reopened.zipURL(for: photo).path))
         XCTAssertEqual(try CaptureLibrary(rootURL: root).records.map { $0.id }, [video.id])
+    }
+
+    func testPendingCaptureRecoversAfterInterruptedPackaging() throws {
+        let root = try makeTempDirectory("pending-recovery-root")
+        let source = try makeTempDirectory("pending-recovery-source")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: source)
+        }
+        let id = UUID()
+        let mediaURL = source.appendingPathComponent("clip.mov")
+        try Data("video-bytes".utf8).write(to: mediaURL)
+
+        let telemetryURL = source.appendingPathComponent("telemetry", isDirectory: true)
+        let recorder = try CaptureTelemetryRecorder(directoryURL: telemetryURL, id: id)
+        recorder.append(location: LocationSample(
+            timestamp: isoAnchor, latitude: 10.7769, longitude: 106.7009, altitude: 12,
+            horizontalAccuracy: 5, verticalAccuracy: 4, speed: 1.2, course: 90
+        ))
+        recorder.append(sensor: altitudeSensorSample(at: isoAnchor, relativeAltitude: 0))
+        let telemetry = try recorder.finish()
+
+        let depthURL = source.appendingPathComponent("depth", isDirectory: true)
+        let depthWriter = try DepthFrameWriter(
+            directoryURL: depthURL, width: 2, height: 2,
+            accuracy: "absolute", quality: "high", isFiltered: false, intrinsics: nil
+        )
+        try depthWriter.append(timestamp: isoAnchor, depthMillimetres: [1000, 2000, 3000, 4000])
+        let depth = try depthWriter.finish()
+
+        let draft = CaptureDraft(
+            id: id, title: "Recovered capture", createdAt: isoAnchor,
+            kind: .video, source: .device,
+            options: CaptureOptions(
+                recordLocation: true, recordOrientation: false, recordSensors: true, videoEnabled: true,
+                sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0, recordLiDARDepth: true
+            ),
+            window: CaptureWindow(start: isoAnchor, shutter: isoAnchor, end: isoAnchor.addingTimeInterval(1)),
+            mediaFileName: "clip.mov", mediaContentType: "video/quicktime",
+            mediaData: Data(), mediaFileURL: mediaURL, telemetryLog: telemetry,
+            mediaDurationSeconds: 1, mediaPixelWidth: 1080, mediaPixelHeight: 1920,
+            thumbnailJPEG: Data([0xFF, 0xD8, 0xFF, 0xD9]), camera: nil, device: .simulatedLab,
+            simulation: nil, notes: nil, samples: CaptureSampleClip(), depthRecording: depth
+        )
+
+        let library = try CaptureLibrary(rootURL: root)
+        let pendingURL = library.pendingDirectoryURL.appendingPathComponent(id.uuidString, isDirectory: true)
+        try PendingCaptureStaging.stage(draft: draft, directoryURL: pendingURL)
+        XCTAssertEqual(library.pendingCaptureCount, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pendingURL.appendingPathComponent("pending.json").path))
+        // Simulate the OS having removed the original temp sources after a crash; the hard links stay.
+        try FileManager.default.removeItem(at: source)
+
+        let reopened = try CaptureLibrary(rootURL: root)
+        XCTAssertTrue(reopened.records.isEmpty)
+        let report = reopened.recoverPendingCaptures()
+        XCTAssertEqual(report.recoveredCaptureIDs, [id])
+        XCTAssertTrue(report.failedCaptureIDs.isEmpty)
+        XCTAssertEqual(reopened.records.count, 1)
+        let record = try XCTUnwrap(reopened.record(withID: id))
+        XCTAssertEqual(record.title, "Recovered capture")
+        XCTAssertEqual(record.zipFileName, "\(id.uuidString).zip")
+        XCTAssertEqual(reopened.pendingCaptureCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: pendingURL.path))
+
+        let reader = try ZipArchiveReader(url: reopened.zipURL(for: record))
+        let manifest = try DateCoding.decodeJSON(CaptureManifest.self, from: try reader.data(for: "manifest.json"))
+        XCTAssertEqual(manifest.id, id)
+        XCTAssertEqual(try reader.data(for: "media/clip.mov"), Data("video-bytes".utf8))
+        XCTAssertTrue(reader.contains(DepthRecordingInput.frameDataPath))
+        XCTAssertEqual(try reader.data(for: DepthRecordingInput.frameDataPath).count, 8)
+        XCTAssertNotNil(reopened.thumbnailURL(forID: id))
+
+        // A second launch/recovery is a no-op and never creates a duplicate record.
+        let again = try CaptureLibrary(rootURL: root)
+        XCTAssertEqual(again.records.count, 1)
+        XCTAssertEqual(again.pendingCaptureCount, 0)
+        let second = again.recoverPendingCaptures()
+        XCTAssertEqual(second.recoveredCount, 0)
+        XCTAssertEqual(again.records.count, 1)
     }
 
     func testLibraryRecoversFromCorruptIndex() throws {

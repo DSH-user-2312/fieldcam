@@ -206,9 +206,10 @@ public enum FileDigestReader {
     }
 
     /// Reads a file once, computing its size, ZIP CRC-32 and SHA-256 with constant memory.
-    public static func compute(fileURL: URL, chunkSize: Int = 1_048_576) throws -> FileDigest {
+    public static func compute(fileURL: URL, chunkSize: Int = 1_048_576, progress: ((Double) -> Void)? = nil) throws -> FileDigest {
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
+        let expectedSize = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? NSNumber)?.intValue ?? 0
         var state = SHA256State()
         var crc: UInt32 = 0xFFFFFFFF
         var size = 0
@@ -218,8 +219,10 @@ public enum FileDigestReader {
             size += chunk.count
             state.update(chunk)
             crc = CRC32.update(crc, data: chunk)
+            if expectedSize > 0 { progress?(min(1, Double(size) / Double(expectedSize))) }
         }
         let digest = state.finalize().map { String(format: "%02x", $0) }.joined()
+        progress?(1)
         return FileDigest(byteSize: size, crc32: CRC32.finalize(crc), sha256: digest)
     }
 }

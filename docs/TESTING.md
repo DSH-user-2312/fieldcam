@@ -14,10 +14,10 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **29/29 passed** in Codemagic build #5 (macOS, Xcode 16.4) for `4b97ff1`, including the phase-2 depth and phase-3 velocity tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #5 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
+| Swift core unit tests | **31 tests are defined; 29/29 passed** in Codemagic build #5 (macOS, Xcode 16.4) for `4b97ff1`, including the phase-2 depth and phase-3 velocity tests. The two new pending-recovery and build-progress tests await the next Codemagic run. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #5 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
-| Swift syntax parse, app + virtual device + core + UI test | **65/65 files, exit code 0** (includes 3 phase-3 files) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
+| Swift syntax parse, app + virtual device + core + UI test | **66/66 files, exit code 0** (includes pending-capture and phase-3 files) | [`swift-parse-check.log`](../artifacts/verification/swift-parse-check.log) |
 | Xcode project structural and target-separation check | **66/66 checks passed** | [`xcode-project-check.log`](../artifacts/verification/xcode-project-check.log), [`xcode-project-check.json`](../artifacts/verification/xcode-project-check.json) |
 | Browser preview interaction smoke test | **8/8 groups passed, no page errors** | [`preview-smoke.log`](../artifacts/verification/preview-smoke.log) |
 | Browser preview screenshot render | **14 PNGs, no page errors** | [`preview-screenshots.log`](../artifacts/verification/preview-screenshots.log), [`docs/screenshots/`](screenshots/) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 29 XCTest cases. **All 29 passed in Codemagic build #5** (macOS, Xcode 16.4), including the phase-2 depth and phase-3 velocity tests. Test names:
+`swift test` contains 31 XCTest cases. **29/29 passed in Codemagic build #5** (macOS, Xcode 16.4), including the phase-2 depth and phase-3 velocity tests. The two new pending-recovery and build-progress tests await the next Codemagic run. Test names:
 
 | Area | Tests |
 |---|---|
@@ -110,12 +110,14 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Reconstructed altitude / derived archive | `testAltitudeFusionIsGPSAnchoredAndSeparate`, `testAltitudeFusionPenalizesInconsistentGPSAnchors`, `testReconstructedAltitudeArchiveInstallPreservesOriginalsAndReplacesDerivedFiles` |
 | LiDAR depth storage | `testDepthFrameWriterStreamsAndIndexesFrames`, `testDepthArchiveEntriesAreWrittenOnlyWhenEnabledAndVideo` |
 | Reconstructed velocity | `testReconstructedVelocityUsesDepthScaleAndCapsGPSFallback`, `testVelocityArchiveInstallPreservesOriginalsAndMergesSummaryWithAltitude` |
+| Crash-safe packaging / progress | `testPendingCaptureRecoversAfterInterruptedPackaging`, `testCaptureBuildReportsMonotonicProgress` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
-byte formats, not Apple-platform runtime behavior. The same 25 tests last passed in the macOS 15
-GitHub Actions job with Xcode 16.4 / Swift 6.1.2; the four phase-2/3 tests still need that runner. `SensorSimulator.swift` is part of the core
-package and the virtual app target but is excluded from the production app target.
+byte formats, not Apple-platform runtime behavior. Codemagic build #5 (macOS 15, Xcode 16.4 / Swift
+6.1.2) passed all 29 tests then defined, including phase 2/3; the two new recovery/progress tests
+await the next Codemagic run. `SensorSimulator.swift` is part of the core package and the virtual
+app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
 capture twice, once from in-memory samples and once from a file-backed media URL plus JSON-Lines
@@ -176,13 +178,13 @@ reads `verification-report.json`; the harness report is regenerated as part of t
 
 ## 4. Swift syntax parse
 
-`swiftc -parse` over the **65 files** (47 app + 17 core + 1 UI test) returned exit code 0 with no
+`swiftc -parse` over the **66 files** (47 app + 18 core + 1 UI test) returned exit code 0 with no
 diagnostics. The 47 app files are 29 shared app sources + 8 real-device sources + 10 virtual-device
-sources; the production target uses 29 + 8 + 16 core = 53, and the virtual target uses 29 + 10 + 17
-core = 56. The archived log records the command and exit code. It is a local syntax-only check;
+sources; the production target uses 29 + 8 + 17 core = 54, and the virtual target uses 29 + 10 + 18
+core = 57. The archived log records the command and exit code. It is a local syntax-only check;
 full compile and link verification of both apps and the UI-test bundle is the macOS CI job.
 
-The UI-test source is included in the 65-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
+The UI-test source is included in the 66-file parse. The CLI harness (`FieldCamSimTest/main.swift`)
 and core XCTest sources are compiled by `swift test`/`swift run` rather than included in that parse
 count; CI compiles the UI test through the Xcode UI-test target.
 
@@ -193,9 +195,9 @@ count; CI compiles the UI test through the Xcode UI-test target.
 
 - three native targets: production `FieldCam`, virtual `FieldCamVirtualDevice`, and UI-testing
   `FieldCamUITests`, with a target dependency from the UI test to the virtual app;
-- production source phase: 53 unique files matching 29 shared app + 8 real-device + 16 core Swift
+- production source phase: 54 unique files matching 29 shared app + 8 real-device + 17 core Swift
   files on disk; it excludes the virtual-device backend and `SensorSimulator.swift`;
-- virtual source phase: 56 unique files matching 29 shared app + 10 virtual-device + 17 core Swift
+- virtual source phase: 57 unique files matching 29 shared app + 10 virtual-device + 18 core Swift
   files on disk; it excludes the real-device backend;
 - UI-test source phase: the one `FieldCamVirtualDeviceUITests.swift` file;
 - resources exactly `Assets.xcassets` and `PrivacyInfo.xcprivacy`; both `Info.plist` files referenced
@@ -552,8 +554,8 @@ iPhoneSimulator 18.5 SDK, Python 3.15.3. The only build warnings were benign `ap
 processor` messages (no AppIntents.framework dependency) and an `xcodebuild` destination notice.
 Earlier signed-simulator runs (including the historical pre-split runs) are listed in section 11.
 
-The combined job runs, on macOS: the 29 core tests; the fresh five-capture harness and validator
-(176/176 and 571/571); the 65-file syntax parse; `generate_xcodeproj.py` followed by
+The combined job runs, on macOS: the 31 core tests; the fresh five-capture harness and validator
+(176/176 and 571/571); the 66-file syntax parse; `generate_xcodeproj.py` followed by
 `git diff --exit-code -- FieldCam.xcodeproj` and `check_xcode_project.py` (66/66); and
 `bash Tools/run_simulator_tests.sh` (signed build of both apps, `codesign` verification of both,
 virtual-device launch, UI test and capture validation; see section 11). For pushes to `main` and
