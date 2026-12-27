@@ -262,6 +262,7 @@ never trusts serialized paths and rebases them to the current pending directory.
   A hard link is cheap and keeps the original source intact until the caller's cleanup. If a
   pending snapshot already exists for that UUID, staging refuses to replace it. `CaptureLibrary.save`
   builds from the committed staged snapshot; a failed build leaves it for launch recovery.
+  Telemetry files are created under the recorder's provisional UUID and then re-keyed to the capture UUID when staged; all five streams must exist. `loadDraft` also resolves pre-fix v1.4.0 snapshots whose files retained the recorder UUID, but only when all five suffixes carry the same valid UUID. A mixed or incomplete set is rejected and leaves `Pending/<uuid>/` intact for inspection or later recovery.
   `recoverPendingCaptures()` returns recovered/cleared/failed IDs.
 - `CaptureBuilder.build` accepts an optional progress callback. It reports media SHA-256 reading
   and each streamed ZIP chunk; `CaptureLibrary.save` maps that to its 0–1 progress, `LibraryStore`
@@ -539,7 +540,7 @@ physics; it is a labelled deterministic test feed.
 - UI state, view models and the library store are `@MainActor`; AVFoundation session work is on
   its serial queue; hashing, streaming ZIP construction and detail loading use detached tasks or
   async work. A video's media and telemetry temp files are removed after the library archive is
-  saved.
+  saved; if packaging fails, the full Pending snapshot remains for recovery.
 - Reader/writer failures carry typed `LocalizedError` cases; builder/library reject invalid media
   names, titles and unsafe ZIP paths instead of sanitizing them silently.
 - The app degrades rather than crashing for a lack of camera hardware, missing permissions,

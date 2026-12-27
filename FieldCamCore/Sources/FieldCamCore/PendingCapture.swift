@@ -84,10 +84,16 @@ enum PendingCaptureStaging {
             if let log = draft.telemetryLog {
                 let telemetryDirectory = stagingURL.appendingPathComponent(telemetryDirectoryName, isDirectory: true)
                 try fm.createDirectory(at: telemetryDirectory, withIntermediateDirectories: true)
-                for source in log.allFileURLs where fm.fileExists(atPath: source.path) {
-                    try linkOrCopy(from: source, to: telemetryDirectory.appendingPathComponent(source.lastPathComponent), allowCopy: allowCopy)
+                // Telemetry files are named for the running recorder's UUID until capture time.
+                // Re-key every stream to the capture UUID here; `loadDraft` restores those links.
+                let stagedLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
+                for (source, destination) in zip(log.allFileURLs, stagedLog.allFileURLs) {
+                    guard fm.fileExists(atPath: source.path) else {
+                        throw PendingCaptureStagingError.missingSource(source.lastPathComponent)
+                    }
+                    try linkOrCopy(from: source, to: destination, allowCopy: allowCopy)
                 }
-                staged.telemetryLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
+                staged.telemetryLog = stagedLog
             }
 
             if var depth = draft.depthRecording {
@@ -130,7 +136,10 @@ enum PendingCaptureStaging {
             guard fm.fileExists(atPath: telemetryDirectory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
                 throw PendingCaptureStagingError.missingStagedTelemetry
             }
-            draft.telemetryLog = CaptureTelemetryLog(directoryURL: telemetryDirectory, id: draft.id)
+            // v1.4.0 staged telemetry under the recorder's UUID while writing canonical URLs into
+            // pending.json. Resolve those already-stranded snapshots by role suffix; never guess
+            // if a suffix is ambiguous, and never delete the snapshot on a resolution failure.
+            draft.telemetryLog = try resolvedTelemetryLog(directoryURL: telemetryDirectory, draftID: draft.id)
         }
         if var depth = draft.depthRecording {
             let depthURL = directoryURL.appendingPathComponent(depthFileName)
@@ -139,6 +148,50 @@ enum PendingCaptureStaging {
             draft.depthRecording = depth
         }
         return draft
+    }
+
+    /// Returns the expected capture-ID URLs when present, otherwise accepts the sole legacy
+    /// recorder-ID file for each stream role. This recovers snapshots created by v1.4.0's
+    /// mismatched staging names without weakening the all-streams validation for new saves.
+    private static func resolvedTelemetryLog(directoryURL: URL, draftID: UUID) throws -> CaptureTelemetryLog {
+        let fm = FileManager.default
+        let canonical = CaptureTelemetryLog(directoryURL: directoryURL, id: draftID)
+        let expectedURLs = canonical.allFileURLs
+        let missing = expectedURLs.filter { !fm.fileExists(atPath: $0.path) }
+        if missing.isEmpty { return canonical }
+        // Legacy fallback is all-or-nothing. Mixing canonical and external names, or mixing
+        // recorder UUIDs, would mean the snapshot came from different staging runs.
+        guard missing.count == expectedURLs.count else {
+            throw PendingCaptureStagingError.missingSource(missing[0].lastPathComponent)
+        }
+        let children = (try? fm.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil, options: [])) ?? []
+        var resolved = canonical
+        var legacyID: UUID?
+        for index in expectedURLs.indices {
+            let expected = expectedURLs[index]
+            let suffix = String(expected.lastPathComponent.dropFirst(draftID.uuidString.count))
+            let candidates = children.filter { !$0.hasDirectoryPath && $0.lastPathComponent.hasSuffix(suffix) }
+            guard candidates.count == 1,
+                  let candidateID = UUID(uuidString: String(candidates[0].lastPathComponent.dropLast(suffix.count))) else {
+                throw PendingCaptureStagingError.missingSource(expected.lastPathComponent)
+            }
+            if let legacyID {
+                guard legacyID == candidateID else {
+                    throw PendingCaptureStagingError.missingSource(expected.lastPathComponent)
+                }
+            } else {
+                legacyID = candidateID
+            }
+            switch index {
+            case 0: resolved.locationURL = candidates[0]
+            case 1: resolved.headingURL = candidates[0]
+            case 2: resolved.orientationURL = candidates[0]
+            case 3: resolved.sensorURL = candidates[0]
+            case 4: resolved.estimatedVelocityURL = candidates[0]
+            default: break
+            }
+        }
+        return resolved
     }
 
     private static func linkOrCopy(from source: URL, to destination: URL, allowCopy: Bool = true) throws {

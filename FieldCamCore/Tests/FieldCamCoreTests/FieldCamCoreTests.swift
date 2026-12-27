@@ -790,6 +790,81 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertEqual(try repairedReader.data(for: DepthRecordingInput.frameDataPath).count, 8)
     }
 
+    func testPendingTelemetryFilesFollowCaptureIDAndRecoverLegacyNames() throws {
+        let root = try makeTempDirectory("telemetry-id-library")
+        let source = try makeTempDirectory("telemetry-id-source")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: source)
+        }
+        let fm = FileManager.default
+        let anchor = isoAnchor
+        let options = CaptureOptions(
+            recordLocation: true, recordOrientation: false, recordSensors: true, videoEnabled: true,
+            sensorSampleRateHz: 20, preRollSeconds: 0, postRollSeconds: 0
+        )
+        let location = LocationSample(
+            timestamp: anchor, latitude: 10.7769, longitude: 106.7009, altitude: 12,
+            horizontalAccuracy: 5, verticalAccuracy: 4, speed: 1.2, course: 90
+        )
+        let library = try CaptureLibrary(rootURL: root)
+
+        // The app's live recorder uses its own UUID; drafting the capture later uses a different
+        // ID. Staging must still make the files readable under the capture-ID URLs.
+        let captureID = UUID()
+        let recorderID = UUID()
+        XCTAssertNotEqual(captureID, recorderID)
+        let recorder = try CaptureTelemetryRecorder(directoryURL: source.appendingPathComponent("telemetry", isDirectory: true), id: recorderID)
+        recorder.append(location: location)
+        recorder.append(sensor: altitudeSensorSample(at: anchor, relativeAltitude: 0))
+        var draft = makeDraft(id: captureID, kind: .video, options: options)
+        draft.telemetryLog = try recorder.finish()
+        let saved = try library.save(draft: draft)
+        XCTAssertEqual(saved.id, captureID)
+        XCTAssertEqual(saved.sampleCounts.locations, 1)
+        XCTAssertEqual(saved.sampleCounts.sensors, 1)
+        let savedReader = try ZipArchiveReader(url: library.zipURL(for: saved))
+        XCTAssertTrue(savedReader.contains("data/location.json"))
+        XCTAssertTrue(savedReader.contains("data/sensors.json"))
+
+        // v1.4.0 wrote random-recorder-ID filenames into the real Pending/ snapshot while its
+        // journal pointed at capture-ID names. A new build must resolve and recover that snapshot.
+        let legacyCaptureID = UUID()
+        let legacyRecorderID = UUID()
+        let legacyRecorder = try CaptureTelemetryRecorder(directoryURL: source.appendingPathComponent("legacy-telemetry", isDirectory: true), id: legacyRecorderID)
+        legacyRecorder.append(location: location)
+        legacyRecorder.append(sensor: altitudeSensorSample(at: anchor, relativeAltitude: 0))
+        var legacyDraft = makeDraft(id: legacyCaptureID, kind: .video, options: options)
+        legacyDraft.telemetryLog = try legacyRecorder.finish()
+        let pendingURL = library.pendingDirectoryURL.appendingPathComponent(legacyCaptureID.uuidString, isDirectory: true)
+        try PendingCaptureStaging.stage(draft: legacyDraft, directoryURL: pendingURL)
+        let stagedTelemetryDirectory = pendingURL.appendingPathComponent(PendingCaptureStaging.telemetryDirectoryName, isDirectory: true)
+        let canonicalFiles = CaptureTelemetryLog(directoryURL: stagedTelemetryDirectory, id: legacyCaptureID).allFileURLs
+        let legacyFiles = CaptureTelemetryLog(directoryURL: stagedTelemetryDirectory, id: legacyRecorderID).allFileURLs
+        let mixedRecorderID = UUID()
+        let mixedLocationURL = CaptureTelemetryLog(directoryURL: stagedTelemetryDirectory, id: mixedRecorderID).locationURL
+        for index in canonicalFiles.indices {
+            try fm.moveItem(at: canonicalFiles[index], to: index == 0 ? mixedLocationURL : legacyFiles[index])
+        }
+        XCTAssertFalse(fm.fileExists(atPath: canonicalFiles[0].path))
+        XCTAssertThrowsError(try PendingCaptureStaging.loadDraft(from: pendingURL), "mixed recorder IDs must not be combined")
+        try fm.moveItem(at: mixedLocationURL, to: legacyFiles[0])
+        let loadedLegacy = try PendingCaptureStaging.loadDraft(from: pendingURL)
+        XCTAssertEqual(try XCTUnwrap(loadedLegacy.telemetryLog).locationURL, legacyFiles[0])
+
+        let recovered = library.recoverPendingCaptures()
+        XCTAssertTrue(recovered.failures.isEmpty)
+        XCTAssertEqual(recovered.recoveredCaptureIDs, [legacyCaptureID])
+        XCTAssertEqual(recovered.failedCaptureIDs, [])
+        XCTAssertEqual(library.pendingCaptureCount, 0)
+        let legacyRecord = try XCTUnwrap(library.record(withID: legacyCaptureID))
+        XCTAssertEqual(legacyRecord.sampleCounts.locations, 1)
+        XCTAssertEqual(legacyRecord.sampleCounts.sensors, 1)
+        let legacyReader = try ZipArchiveReader(url: library.zipURL(for: legacyRecord))
+        XCTAssertTrue(legacyReader.contains("data/location.json"))
+        XCTAssertTrue(legacyReader.contains("data/sensors.json"))
+    }
+
     func testStorageBudgetIncludesDepthTelemetryAndSaturates() {
         let headroom = CaptureStorageBudget.minimumHeadroomBytes
         XCTAssertEqual(CaptureStorageBudget.requiredFreeBytes(videoBytes: 1_000, depthBytes: 2_000, telemetryBytes: 0), 3_000 + headroom)
