@@ -378,7 +378,7 @@ struct SettingsScreen: View {
             } message: {
                 Text(clearCacheMessage)
             }
-            Text("Clear Cache removes temporary viewer copies, rendered exports, interrupted recording/depth/telemetry files, partial ZIPs and orphaned staging. Saved captures, exports and thumbnails are never touched.")
+            Text("Clear Cache removes temporary viewer copies, rendered exports, interrupted recording/depth/telemetry files, partial ZIPs, interrupted-analysis archives and orphaned staging. Saved captures, exports and thumbnails are never touched.")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

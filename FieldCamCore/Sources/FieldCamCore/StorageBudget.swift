@@ -93,13 +93,16 @@ public enum CaptureStorageBudget {
 public struct CaptureCacheUsage: Equatable, Sendable {
     public var temporaryBytes: Int64
     public var partialArchiveBytes: Int64
+    /// Full-size hidden archive copies left behind by an interrupted altitude/motion replace.
+    public var orphanedAnalysisArchiveBytes: Int64
     public var orphanedStagingBytes: Int64
     public var pendingRecoveryBytes: Int64
     public var pendingRecoveryCount: Int
 
-    public init(temporaryBytes: Int64 = 0, partialArchiveBytes: Int64 = 0, orphanedStagingBytes: Int64 = 0, pendingRecoveryBytes: Int64 = 0, pendingRecoveryCount: Int = 0) {
+    public init(temporaryBytes: Int64 = 0, partialArchiveBytes: Int64 = 0, orphanedStagingBytes: Int64 = 0, pendingRecoveryBytes: Int64 = 0, pendingRecoveryCount: Int = 0, orphanedAnalysisArchiveBytes: Int64 = 0) {
         self.temporaryBytes = temporaryBytes
         self.partialArchiveBytes = partialArchiveBytes
+        self.orphanedAnalysisArchiveBytes = orphanedAnalysisArchiveBytes
         self.orphanedStagingBytes = orphanedStagingBytes
         self.pendingRecoveryBytes = pendingRecoveryBytes
         self.pendingRecoveryCount = pendingRecoveryCount
@@ -109,7 +112,10 @@ public struct CaptureCacheUsage: Equatable, Sendable {
     public var reclaimableBytes: Int64 {
         CaptureStorageBudget.adding(
             temporaryBytes,
-            CaptureStorageBudget.adding(partialArchiveBytes, orphanedStagingBytes)
+            CaptureStorageBudget.adding(
+                partialArchiveBytes,
+                CaptureStorageBudget.adding(orphanedStagingBytes, orphanedAnalysisArchiveBytes)
+            )
         )
     }
 
@@ -148,7 +154,8 @@ public enum CaptureCache {
             partialArchiveBytes: totalBytes(of: tmpChildren) + totalBytes(of: exportPartials),
             orphanedStagingBytes: totalBytes(of: pending.orphanedStaging),
             pendingRecoveryBytes: totalBytes(of: pending.captures),
-            pendingRecoveryCount: pending.captures.count
+            pendingRecoveryCount: pending.captures.count,
+            orphanedAnalysisArchiveBytes: totalBytes(of: orphanedAnalysisArchives(libraryRoot: libraryRoot))
         )
     }
 
@@ -166,6 +173,9 @@ public enum CaptureCache {
             remove(entry, result: &result)
         }
         for entry in directoryChildren(libraryRoot.appendingPathComponent("Exports", isDirectory: true)).filter(isExportPartial) {
+            remove(entry, result: &result)
+        }
+        for entry in orphanedAnalysisArchives(libraryRoot: libraryRoot) {
             remove(entry, result: &result)
         }
         let pending = pendingEntries(libraryRoot: libraryRoot)
@@ -193,6 +203,31 @@ public enum CaptureCache {
         // visible UUID directories are recovery candidates. Hidden non-staging files are left alone.
         return (children.filter { !$0.lastPathComponent.hasPrefix(".") && isDirectory($0) },
                 staging.filter { $0.lastPathComponent.contains(".staging-") && isDirectory($0) })
+    }
+
+    private static let analysisArchiveSuffixes = [".analysis.zip", ".velocity.zip"]
+
+    /// Hidden sibling outputs from `CaptureAnalysisArchive` are named
+    /// `.<capture UUID>-<attempt UUID>.analysis.zip` or `.velocity.zip`. They are disposable
+    /// only if the complete two-UUID naming pattern is present; unrelated hidden capture files
+    /// must never be swept up by Clear Cache.
+    private static func orphanedAnalysisArchives(libraryRoot: URL) -> [URL] {
+        let captures = libraryRoot.appendingPathComponent("Captures", isDirectory: true)
+        return directoryChildren(captures).filter { url in
+            guard !isDirectory(url) else { return false }
+            let name = url.lastPathComponent
+            guard name.hasPrefix(".") else { return false }
+            for suffix in analysisArchiveSuffixes where name.hasSuffix(suffix) {
+                let stem = String(name.dropFirst().dropLast(suffix.count))
+                guard stem.count == 73 else { continue }
+                let divider = stem.index(stem.startIndex, offsetBy: 36)
+                guard stem[divider] == "-" else { continue }
+                let first = String(stem[..<divider])
+                let second = String(stem[stem.index(after: divider)...])
+                if UUID(uuidString: first) != nil, UUID(uuidString: second) != nil { return true }
+            }
+            return false
+        }
     }
 
     private static func isExportPartial(_ url: URL) -> Bool {

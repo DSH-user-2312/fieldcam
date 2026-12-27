@@ -1050,6 +1050,12 @@ final class FieldCamCoreTests: XCTestCase {
         try write(101, library.capturesDirectoryURL.appendingPathComponent("keep.zip"))
         try write(202, library.exportsDirectoryURL.appendingPathComponent("FieldCam-Export-keep.zip"))
         try write(303, library.thumbnailsDirectoryURL.appendingPathComponent("keep.jpg"))
+        let orphanedAnalysisArchive = library.capturesDirectoryURL.appendingPathComponent(".\(UUID().uuidString)-\(UUID().uuidString).analysis.zip")
+        try write(444, orphanedAnalysisArchive)
+        let orphanedVelocityArchive = library.capturesDirectoryURL.appendingPathComponent(".\(UUID().uuidString)-\(UUID().uuidString).velocity.zip")
+        try write(555, orphanedVelocityArchive)
+        let unrelatedHidden = library.capturesDirectoryURL.appendingPathComponent(".keep-hidden.bin")
+        try write(66, unrelatedHidden)
         // Crash remnants that the library does not count.
         try write(33, root.appendingPathComponent("tmp/partial.zip"))
         try write(22, library.exportsDirectoryURL.appendingPathComponent(".FieldCam-Export-x.zip.partial"))
@@ -1072,10 +1078,11 @@ final class FieldCamCoreTests: XCTestCase {
         let before = library.cacheUsage(temporaryDirectory: tempRoot)
         XCTAssertEqual(before.temporaryBytes, 100 + 200 + 50 + 25 + 40 + 35 + 10 + 9)
         XCTAssertEqual(before.partialArchiveBytes, 33 + 22)
+        XCTAssertEqual(before.orphanedAnalysisArchiveBytes, 444 + 555)
         XCTAssertEqual(before.orphanedStagingBytes, 77)
         XCTAssertEqual(before.pendingRecoveryBytes, 123)
         XCTAssertEqual(before.pendingRecoveryCount, 2)
-        XCTAssertEqual(before.reclaimableBytes, 100 + 200 + 50 + 25 + 40 + 35 + 10 + 9 + 33 + 22 + 77)
+        XCTAssertEqual(before.reclaimableBytes, 100 + 200 + 50 + 25 + 40 + 35 + 10 + 9 + 33 + 22 + 77 + 444 + 555)
 
         let safe = library.clearCache(includePendingCaptures: false, temporaryDirectory: tempRoot)
         XCTAssertTrue(safe.failures.isEmpty)
@@ -1087,8 +1094,11 @@ final class FieldCamCoreTests: XCTestCase {
             library.thumbnailsDirectoryURL.appendingPathComponent("keep.jpg"),
             library.pendingDirectoryURL.appendingPathComponent(pendingID.uuidString).appendingPathComponent("pending.json"),
             tempRoot.appendingPathComponent("FieldCam-fallback/library.json"),
-            tempRoot.appendingPathComponent("OtherApp/keep")
+            tempRoot.appendingPathComponent("OtherApp/keep"),
+            unrelatedHidden
         ] { XCTAssertTrue(fm.fileExists(atPath: kept.path), kept.lastPathComponent) }
+        XCTAssertFalse(fm.fileExists(atPath: orphanedAnalysisArchive.path))
+        XCTAssertFalse(fm.fileExists(atPath: orphanedVelocityArchive.path))
 
         let protected = library.cacheUsage(temporaryDirectory: tempRoot)
         XCTAssertEqual(protected.reclaimableBytes, 0)
