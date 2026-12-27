@@ -115,10 +115,12 @@ final class CaptureDetailModel: ObservableObject {
         let sensors = loaded.sensorSamples
         let zipURL = loaded.zipURL
         let extractionDirectory = loaded.extractionDirectory
+        DiagnosticJournal.shared.record("analysis", "altitude start archiveBytes=\(Self.fileBytes(zipURL)) locations=\(locations.count) sensors=\(sensors.count) freeBytes=\(DeviceStorage.availableBytes(at: zipURL) ?? -1)")
 
         let document = try await Task.detached(priority: .userInitiated) {
             try AltitudeFusion.analyze(captureId: captureId, locations: locations, sensors: sensors)
         }.value
+        DiagnosticJournal.shared.record("analysis", "altitude computed samples=\(document.samples.count) anchors=\(document.summary.matchedGPSAnchorCount)")
         altitudeAnalysisProgress = 0.55
         altitudeAnalysisStatus = "Writing separate reconstructed-altitude files…"
 
@@ -127,9 +129,11 @@ final class CaptureDetailModel: ObservableObject {
                 document, in: zipURL, extractedDirectory: extractionDirectory
             )
         }.value
+        DiagnosticJournal.shared.record("analysis", "altitude installed archiveBytes=\(result.archiveByteSize)")
         altitudeAnalysisProgress = 0.9
         altitudeAnalysisStatus = "Reloading the reconstructed result…"
         await reload(zipURL: zipURL)
+        DiagnosticJournal.shared.record("analysis", "altitude complete")
         altitudeAnalysisProgress = 1.0
         return result.archiveByteSize
     }
@@ -159,6 +163,7 @@ final class CaptureDetailModel: ObservableObject {
         let sensors = loaded.sensorSamples
         let zipURL = loaded.zipURL
         let extractionDirectory = loaded.extractionDirectory
+        DiagnosticJournal.shared.record("analysis", "motion start archiveBytes=\(Self.fileBytes(zipURL)) locations=\(locations.count) sensors=\(sensors.count) depthFrames=\(depth?.frames.count ?? 0) durationSeconds=\(String(format: "%.2f", window.durationSeconds)) freeBytes=\(DeviceStorage.availableBytes(at: zipURL) ?? -1)")
 
         let progressHandler: (Double) -> Void = { [weak self] fraction in
             Task { @MainActor [weak self] in
@@ -175,6 +180,7 @@ final class CaptureDetailModel: ObservableObject {
                 progress: progressHandler
             )
         }.value
+        DiagnosticJournal.shared.record("analysis", "motion extracted sampledFrames=\(output.sampledFrameCount) observations=\(output.observations.count) durationSeconds=\(String(format: "%.2f", output.videoDurationSeconds))")
         spatialAnalysisProgress = 0.6
         spatialAnalysisStatus = "Computing sparse speed estimate, image shift and confidence…"
 
@@ -185,6 +191,7 @@ final class CaptureDetailModel: ObservableObject {
                 videoDurationSeconds: output.videoDurationSeconds
             )
         }.value
+        DiagnosticJournal.shared.record("analysis", "motion computed samples=\(document.samples.count) depthBacked=\(document.summary.depthBackedCount) gpsScaled=\(document.summary.gpsScaledCount) skipped=\(document.summary.skippedObservationCount)")
         spatialAnalysisProgress = 0.78
         spatialAnalysisStatus = "Writing separate reconstructed-motion files…"
 
@@ -193,9 +200,11 @@ final class CaptureDetailModel: ObservableObject {
                 document, in: zipURL, extractedDirectory: extractionDirectory
             )
         }.value
+        DiagnosticJournal.shared.record("analysis", "motion installed archiveBytes=\(result.archiveByteSize)")
         spatialAnalysisProgress = 0.92
         spatialAnalysisStatus = "Reloading the reconstructed motion…"
         await reload(zipURL: zipURL)
+        DiagnosticJournal.shared.record("analysis", "motion complete")
         spatialAnalysisProgress = 1.0
         return result.archiveByteSize
     }
@@ -218,6 +227,10 @@ final class CaptureDetailModel: ObservableObject {
         loaded?.mediaURL
     }
 
+    private static func fileBytes(_ url: URL) -> Int64 {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+    }
 }
 
 enum CaptureDetailAnalysisError: LocalizedError {

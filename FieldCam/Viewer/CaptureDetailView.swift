@@ -445,6 +445,7 @@ struct CaptureDetailView: View {
                 try library.syncArchiveByteSize(id: record.id, byteSize: newSize)
                 app.showToast("Reconstructed altitude saved", style: .success, icon: "chart.line.uptrend.xyaxis")
             } catch {
+                DiagnosticJournal.shared.record("analysis", "altitude failed: \(error.localizedDescription)", level: .error)
                 app.showToast(error.localizedDescription, style: .error)
             }
         }
@@ -458,6 +459,7 @@ struct CaptureDetailView: View {
                 try library.syncArchiveByteSize(id: record.id, byteSize: newSize)
                 app.showToast("Reconstructed motion saved", style: .success, icon: "figure.run")
             } catch {
+                DiagnosticJournal.shared.record("analysis", "motion failed: \(error.localizedDescription)", level: .error)
                 app.showToast(error.localizedDescription, style: .error)
             }
         }

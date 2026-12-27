@@ -25,7 +25,7 @@ struct RootView: View {
                 Alert(
                     title: Text("FieldCam ended unexpectedly"),
                     message: Text("FieldCam did not finish its previous foreground session normally. Would you like to open a prefilled GitHub bug report with app/device details and a short diagnostic log? You can review it before submitting."),
-                    primaryButton: .default(Text("Report Bug")) { app.reportPendingCrash() },
+                    primaryButton: .default(Text("Report Bug")) { app.reportPendingCrash(report) },
                     secondaryButton: .cancel(Text("Not Now")) { app.dismissPendingCrashReport() }
                 )
             }

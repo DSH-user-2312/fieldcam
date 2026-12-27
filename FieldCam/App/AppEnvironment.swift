@@ -81,19 +81,32 @@ final class AppEnvironment: ObservableObject {
     }
 
     /// Opens the prefilled GitHub form; the user reviews and submits it. Nothing is posted by the app.
-    func reportPendingCrash() {
-        guard let report = pendingCrashReport else { return }
-        var components = URLComponents(string: "https://github.com/DSH-user-2312/fieldcam/issues/new")
-        components?.queryItems = [
-            URLQueryItem(name: "title", value: report.title),
-            URLQueryItem(name: "body", value: report.body)
-        ]
-        guard let url = components?.url else { return }
-        UIApplication.shared.open(url, options: [:]) { [weak self] opened in
-            guard opened else { return }
+    /// The alert closure captures the report explicitly because SwiftUI may clear the alert item
+    /// binding before the button action executes.
+    func reportPendingCrash(_ report: DiagnosticCrashReport) {
+        guard let issueLink = DiagnosticIssueLinkBuilder.make(for: report) else {
+            pendingCrashReport = report
+            showToast("Could not create the GitHub report link", style: .error, icon: "exclamationmark.triangle.fill")
+            return
+        }
+        if let clipboardText = issueLink.clipboardText {
+            UIPasteboard.general.string = clipboardText
+        }
+        UIApplication.shared.open(issueLink.url, options: [:]) { [weak self] opened in
             Task { @MainActor [weak self] in
-                DiagnosticJournal.shared.acknowledgeCrashReport()
-                if self?.pendingCrashReport?.id == report.id { self?.pendingCrashReport = nil }
+                guard let self else { return }
+                if opened {
+                    DiagnosticJournal.shared.acknowledgeCrashReport()
+                    if self.pendingCrashReport?.id == report.id { self.pendingCrashReport = nil }
+                    if issueLink.bodyWasTruncated {
+                        self.showToast("GitHub opened — paste the copied full report into the body.", style: .info, icon: "doc.on.clipboard")
+                    }
+                } else {
+                    // Writing the report back re-presents the alert and gives the user a visible reason.
+                    UIPasteboard.general.string = report.body
+                    self.pendingCrashReport = report
+                    self.showToast("Could not open GitHub — the report is still pending and on your clipboard.", style: .warning, icon: "doc.on.clipboard")
+                }
             }
         }
     }

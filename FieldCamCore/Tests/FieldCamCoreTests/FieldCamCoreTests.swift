@@ -983,6 +983,29 @@ final class FieldCamCoreTests: XCTestCase {
     }
 
 
+    func testDiagnosticIssueLinkFitsURLBudgetAndKeepsFullReportForClipboard() throws {
+        let log = String(repeating: "[2026-12-27T13:00:00Z] [INFO] [analysis] start kind=altitude locationSamples=50000 sensorSamples=50000 zipBytes=7230000000\n", count: 120)
+        let body = "## What happened?\n\nFieldCam did not finish its previous foreground session normally.\n\n## Recent app log\n```\n" + log + "```\n"
+        let report = DiagnosticCrashReport(title: "Bug report: FieldCam ended unexpectedly during its last session (1.4.0 build 24)", body: body)
+        let link = try XCTUnwrap(DiagnosticIssueLinkBuilder.make(for: report))
+        XCTAssertTrue(link.bodyWasTruncated)
+        XCTAssertLessThanOrEqual(link.url.absoluteString.utf8.count, DiagnosticIssueLinkBuilder.maximumURLUTF8Bytes)
+        XCTAssertEqual(link.clipboardText, report.body)
+        let components = try XCTUnwrap(URLComponents(url: link.url, resolvingAgainstBaseURL: false))
+        let items = components.queryItems ?? []
+        XCTAssertEqual(items.first(where: { $0.name == "title" })?.value, report.title)
+        let postedBody = try XCTUnwrap(items.first(where: { $0.name == "body" })?.value)
+        XCTAssertTrue(postedBody.hasPrefix("## What happened?"))
+        XCTAssertTrue(postedBody.contains("shortened to fit in this link"))
+        XCTAssertEqual(postedBody.components(separatedBy: "```").count % 2, 1, "a clipped code block must be closed before the notice")
+
+        let short = try XCTUnwrap(DiagnosticIssueLinkBuilder.make(for: DiagnosticCrashReport(title: "Short report", body: "Short body")))
+        XCTAssertFalse(short.bodyWasTruncated)
+        XCTAssertNil(short.clipboardText)
+        let shortComponents = try XCTUnwrap(URLComponents(url: short.url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(shortComponents.queryItems?.first(where: { $0.name == "body" })?.value, "Short body")
+    }
+
     func testDiagnosticJournalDetectsAbnormalExitAndBoundsLog() throws {
         let dir = try makeTempDirectory("diagnostic-journal")
         defer { try? FileManager.default.removeItem(at: dir) }

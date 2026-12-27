@@ -14,7 +14,7 @@ in the same CI run but its hardware paths are not executed there.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Swift core unit tests | **37/37 passed** in [Codemagic build #16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e) (macOS, Xcode 16.4) for `d205151`, including the phase-2 depth, phase-3 velocity, pending-recovery, build-progress, storage-budget, diagnostics, cache-cleanup and issue #32 telemetry-ID staging/recovery tests. Build #14 at `ea4c324` previously passed 36 tests; the earlier 1.4.0 release build #8 passed the then 31 tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #16 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
+| Swift core unit tests | **Last full pass: 37/37** in [Codemagic build #16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e) (macOS, Xcode 16.4) for `d205151`, including the phase-2 depth, phase-3 velocity, pending-recovery, build-progress, storage-budget, diagnostics, cache-cleanup and issue #32 telemetry-ID staging/recovery tests. The current suite defines 38 tests, adding the diagnostic-issue-link regression test; it awaits the next Codemagic run. Build #14 at `ea4c324` previously passed 36 tests; the earlier 1.4.0 release build #8 passed the then 31 tests. The [historical GitHub run](https://github.com/DSH-user-2312/fieldcam/actions/runs/51628426743) passed 22/22 before the phase-1 altitude tests. | Codemagic build #16 log; [`artifacts/verification/swift-test.log`](../artifacts/verification/swift-test.log) (previous 25-test log) |
 | Deterministic capture harness | **176/176 checks passed** | [`artifacts/verification/harness-run.log`](../artifacts/verification/harness-run.log), [`verification-report.json`](../artifacts/simtest/verification-report.json) |
 | Independent artifact validator | **571/571 checks passed** | [`artifacts/verification/validator-run.log`](../artifacts/verification/validator-run.log), [`validation-report.json`](../artifacts/simtest/validation-report.json) |
 | Swift syntax parse, app + virtual device + core + UI test | **68/68 files, exit code 0** in Codemagic build #16 and local parse (local also parses the core test file, 69 total) | [swift-parse-check.log](../artifacts/verification/swift-parse-check.log) (previous local log) |
@@ -96,7 +96,7 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 
 ## 1. FieldCamCore unit tests
 
-`swift test` contains 37 XCTest cases. **All 37 passed in [Codemagic build #16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e)** (macOS, Xcode 16.4). Build #14 at `ea4c324` previously passed 36 tests; the earlier 1.4.0 release build #8 passed the then 31 tests. Test names:
+`swift test` contains 38 XCTest cases. **The then 37 passed in [Codemagic build #16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e)** (macOS, Xcode 16.4); the new diagnostic-link test awaits the next Codemagic run. Build #14 at `ea4c324` previously passed 36 tests; the earlier 1.4.0 release build #8 passed the then 31 tests. Test names:
 
 | Area | Tests |
 |---|---|
@@ -113,13 +113,14 @@ the code, evaluate property wrappers, compile the Xcode project, or run anything
 | Crash-safe packaging / progress | `testPendingCaptureRecoversAfterInterruptedPackaging`, `testCaptureBuildReportsMonotonicProgress` |
 | Storage budget / recovery preflight | `testStorageBudgetIncludesDepthTelemetryAndSaturates`, `testStorageBudgetForDraftCountsDepthAndTelemetry`, `testStoragePreflightRefusesExpensivePackagingAndPreservesPendingCapture` |
 | Local diagnostics / crash detection | `testDiagnosticJournalDetectsAbnormalExitAndBoundsLog` |
+| Diagnostic issue link | `testDiagnosticIssueLinkFitsURLBudgetAndKeepsFullReportForClipboard` |
 | Cache cleanup | `testCacheClearOnlyRemovesDisposableFiles` |
 | Pending telemetry identity | `testPendingTelemetryFilesFollowCaptureIDAndRecoverLegacyNames` |
 
 The core is compiled with Swift 6.4.4 in Swift 5 language mode on Windows. It uses only Foundation
 APIs; it does not import UIKit/AVFoundation/CoreLocation/CoreMotion. This proves the pure logic and
 byte formats, not Apple-platform runtime behavior. Codemagic build #8 (macOS 15, Xcode 16.4 / Swift 6.1.2) passed all 31 tests then defined. The current
-suite defines 37, adding the storage-budget, preflight, diagnostic-journal, cache-cleanup and telemetry-ID staging/recovery tests; Codemagic build #16 passed all 37 after build #14 passed the previous 36. `SensorSimulator.swift` is part of the core package and the virtual
+suite defines 38, adding the storage-budget, preflight, diagnostic-journal, cache-cleanup, telemetry-ID staging/recovery and diagnostic-issue-link tests; Codemagic build #16 passed the previous 37 after build #14 passed 36. `SensorSimulator.swift` is part of the core package and the virtual
 app target but is excluded from the production app target.
 
 Long-recording pipeline coverage: `testBuilderStreamsFileMediaAndTelemetry` builds the same video
@@ -594,7 +595,7 @@ The release build, [#8](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/
 
 The next green run after the release is [#14](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b2eb3662ec2fb6a1d44f8e0) at `ea4c324` (7m31s), which covers the issue #31 storage/diagnostics fix and Clear Cache work: **36/36 FieldCamCore tests**, 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. The unsigned IPA is 2,712,438 bytes with SHA-256 `51f497859589523e8cf4e6c003e3741b0201c7b852302145ab9f5c4cc7727acf`; it still identifies itself as FieldCam **1.4.0 (24)** and was not separately published as a GitHub release. Builds #9–#13 exposed CI-only integration mistakes that were fixed before #14: a stale diagnostics cap assertion, swapped Pending-count expectations, a missing depth-size mirror on the virtual camera controller, a missing Settings confirmation-state declaration, and an automation screenshot launch that left the new diagnostic crash prompt covering the UI. No physical LiDAR-device validation was performed.
 
-The latest green run is [#16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e) at `d205151` (7m54s), covering the issue #32 telemetry staging/legacy-recovery fix: **37/37 FieldCamCore tests**, 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. The unsigned IPA is 2,716,755 bytes with SHA-256 `a52cae9935fdcd66144582a202d75b9162585814229f21ac89323ff178194aa4`; it still identifies itself as FieldCam **1.4.0 (24)** and was not separately published as a GitHub release. Build #15 for `7da5392` compiled all 37 tests but failed on a macOS `/private/var` vs `/var` path-alias assertion in the new test; the assertion was corrected in `d205151` without changing production recovery behavior. No physical LiDAR-device validation was performed.
+The latest green run is [#16](https://codemagic.io/app/6b2e39b1155c541dfc7bf101/build/6b310ce32ec2fb6a1d45f12e) at `d205151` (7m54s), covering the issue #32 telemetry staging/legacy-recovery fix: **37/37 FieldCamCore tests**, 176/176 harness checks, 571/571 validator checks, 66/66 project checks, 2/2 Simulator XCUITests and 30/30 simulator-capture checks, then the arm64 production build and IPA package. The unsigned IPA is 2,716,755 bytes with SHA-256 `a52cae9935fdcd66144582a202d75b9162585814229f21ac89323ff178194aa4`; it still identifies itself as FieldCam **1.4.0 (24)** and was not separately published as a GitHub release. Build #15 for `7da5392` compiled all 37 tests but failed on a macOS `/private/var` vs `/var` path-alias assertion in the new test; the assertion was corrected in `d205151` without changing production recovery behavior. No physical LiDAR-device validation was performed. Main after build #16 adds orphan-analysis cache cleanup and the diagnostic-issue-link regression test (38 tests total); these await the next Codemagic run.
 
 Earlier Codemagic build #1 at `1faf272` was the compile-only predecessor and succeeded (`** BUILD
 SUCCEEDED **`, unsigned IPA 2,606,441 bytes, SHA-256

@@ -39,6 +39,60 @@ public struct DiagnosticCrashReport: Codable, Equatable, Identifiable, Sendable 
     }
 }
 
+/// A GitHub new-issue link plus the clipboard fallback needed when the full diagnostic body
+/// is too large to put in a URL query.
+public struct DiagnosticIssueLink: Equatable, Sendable {
+    public let url: URL
+    public let bodyWasTruncated: Bool
+    public let clipboardText: String?
+
+    public init(url: URL, bodyWasTruncated: Bool, clipboardText: String?) {
+        self.url = url
+        self.bodyWasTruncated = bodyWasTruncated
+        self.clipboardText = clipboardText
+    }
+}
+
+public enum DiagnosticIssueLinkBuilder {
+    public static let newIssueBaseURL = "https://github.com/DSH-user-2312/fieldcam/issues/new"
+    public static let maximumURLUTF8Bytes = 6_000
+    private static let truncationNotice = "\n\n---\nThe report was shortened to fit in this link. The full diagnostic report is on your clipboard — paste it into this issue body to replace this shortened text.\n"
+
+    public static func make(for report: DiagnosticCrashReport, maximumURLBytes: Int = maximumURLUTF8Bytes) -> DiagnosticIssueLink? {
+        guard maximumURLBytes > 0 else { return nil }
+        func encodedURL(body: String) -> URL? {
+            var components = URLComponents(string: newIssueBaseURL)
+            components?.queryItems = [
+                URLQueryItem(name: "title", value: report.title),
+                URLQueryItem(name: "body", value: body)
+            ]
+            return components?.url
+        }
+        if let url = encodedURL(body: report.body), url.absoluteString.utf8.count <= maximumURLBytes {
+            return DiagnosticIssueLink(url: url, bodyWasTruncated: false, clipboardText: nil)
+        }
+        // Binary-search the longest prefix that still leaves a URL within the safe budget.
+        var low = 0
+        var high = report.body.count
+        var best: URL?
+        while low <= high {
+            let mid = low + (high - low) / 2
+            let prefix = String(report.body.prefix(mid))
+            let openFences = prefix.components(separatedBy: "```").count - 1
+            let body = prefix + (openFences % 2 == 1 ? "\n```" : "") + truncationNotice
+            guard let url = encodedURL(body: body) else { return nil }
+            if url.absoluteString.utf8.count <= maximumURLUTF8Bytes {
+                best = url
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        guard let best else { return nil }
+        return DiagnosticIssueLink(url: best, bodyWasTruncated: true, clipboardText: report.body)
+    }
+}
+
 /// Tiny, local-only diagnostic journal. It deliberately uses one capped log and one capped pending
 /// crash report, with no media, sensor samples, precise coordinates, or unbounded archives.
 public final class DiagnosticJournal: @unchecked Sendable {
