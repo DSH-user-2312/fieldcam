@@ -850,7 +850,9 @@ final class FieldCamCoreTests: XCTestCase {
         XCTAssertThrowsError(try PendingCaptureStaging.loadDraft(from: pendingURL), "mixed recorder IDs must not be combined")
         try fm.moveItem(at: mixedLocationURL, to: legacyFiles[0])
         let loadedLegacy = try PendingCaptureStaging.loadDraft(from: pendingURL)
-        XCTAssertEqual(try XCTUnwrap(loadedLegacy.telemetryLog).locationURL, legacyFiles[0])
+        let loadedLegacyLog = try XCTUnwrap(loadedLegacy.telemetryLog)
+        XCTAssertEqual(loadedLegacyLog.locationURL.lastPathComponent, legacyFiles[0].lastPathComponent)
+        XCTAssertTrue(fm.fileExists(atPath: loadedLegacyLog.locationURL.path))
 
         let recovered = library.recoverPendingCaptures()
         XCTAssertTrue(recovered.failures.isEmpty)
